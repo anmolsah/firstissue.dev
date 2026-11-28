@@ -17,6 +17,8 @@ import SmartMatchTab from "../components/SmartMatchTab";
 import AppSidebar from "../components/AppSidebar";
 import MobileBottomNav from "../components/MobileBottomNav";
 import ContributionKitModal from "../components/ContributionKitModal";
+import AddProjectModal from "../components/AddProjectModal";
+import prCommunityProjects from "../../data/community-projects.json";
 import {
   buildGitHubIssueSearchQuery,
   filterStaleIssues,
@@ -53,6 +55,7 @@ import {
   Globe,
   Wrench,
   RefreshCw,
+  Plus,
   SlidersHorizontal,
   X,
   MessageSquare,
@@ -427,6 +430,7 @@ const ExplorePage = () => {
   }, []);
 
   const [selectedTab, setSelectedTab] = useState(() => cachedExploreSessionState.selectedTab);
+  const [addProjectOpen, setAddProjectOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [orgSearchQuery, setOrgSearchQuery] = useState("");
 
@@ -532,6 +536,47 @@ const ExplorePage = () => {
         .limit(69);
       if (error) throw error;
       return data || [];
+    },
+    staleTime: EXPLORE_STALE_TIME,
+    gcTime: EXPLORE_GC_TIME,
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+  });
+
+  // Community Submitted Projects (Supabase approved + PR registry fallback)
+  const { data: communityProjects = [] } = useQuery({
+    queryKey: ["explore", "community_projects"],
+    queryFn: async () => {
+      const normalizedPr = (Array.isArray(prCommunityProjects) ? prCommunityProjects : []).map((p) => {
+        const [owner = "", repoName = ""] = String(p.repo || "").split("/");
+        return {
+          id: `pr-${p.repo}`,
+          repo_full_name: p.repo,
+          owner,
+          repo_name: repoName,
+          html_url: `https://github.com/${p.repo}`,
+          description: p.description || "",
+          language: p.language || "",
+          category: p.category || "DevTools",
+          stars: null,
+          good_first_issue_count: null,
+          source: "pr",
+        };
+      });
+
+      const { data, error } = await supabase
+        .from("community_projects")
+        .select("*")
+        .eq("status", "approved")
+        .order("stars", { ascending: false })
+        .limit(100);
+
+      if (error || !Array.isArray(data)) {
+        return normalizedPr;
+      }
+
+      const seen = new Set(data.map((d) => String(d.repo_full_name || "").toLowerCase()));
+      return [...data, ...normalizedPr.filter((p) => !seen.has(String(p.repo_full_name || "").toLowerCase()))];
     },
     staleTime: EXPLORE_STALE_TIME,
     gcTime: EXPLORE_GC_TIME,
@@ -1303,6 +1348,16 @@ const ExplorePage = () => {
               />
             </div>
 
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setAddProjectOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#141518] hover:bg-[#17181B] border border-[#2B2E36] hover:border-[#DAFA9C]/60 rounded-[4px] text-xs font-semibold text-[#F4F4F0] hover:text-[#DAFA9C] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#DAFA9C]" />
+                <span>Add Project</span>
+              </button>
+
             {selectedTab !== "trusted" && selectedTab !== "smart" && selectedTab !== "startups" && (
               <div className="flex items-center gap-2">
                 <div className="relative" ref={sortDropdownRef}>
@@ -1393,6 +1448,7 @@ const ExplorePage = () => {
                 </div>
               </div>
             )}
+            </div>
           </div>
 
           {/* Tab Body */}
@@ -1470,6 +1526,87 @@ const ExplorePage = () => {
                   <p className="text-xs text-[#8C929C]">
                     Curated repositories will appear here.
                   </p>
+                </div>
+              )}
+              {/* Community Submitted Projects (In-App + GitHub PR Registry) */}
+              {communityProjects.length > 0 && (
+                <div className="mt-10 pt-8 border-t border-[#22242A]">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                    <div>
+                      <h3 className="text-base font-semibold text-[#F4F4F0] flex items-center gap-2">
+                        Community Submitted Projects
+                        <span className="px-2 py-0.5 text-[11px] font-mono bg-[#141518] border border-[#2B2E36] rounded-[4px] text-[#DAFA9C] tabular-nums">
+                          {communityProjects.length}
+                        </span>
+                      </h3>
+                      <p className="text-xs text-[#8C929C] mt-0.5">
+                        Open-source repositories added by maintainers via In-App verification or GitHub PR
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAddProjectOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add Your Project
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {communityProjects.map((proj) => (
+                      <div
+                        key={proj.id}
+                        className="bg-[#141518] border border-[#2B2E36] hover:border-[#3A3E48] rounded-[4px] p-4 flex flex-col justify-between gap-3 transition-colors"
+                      >
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <a
+                              href={proj.html_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-sm font-semibold text-[#F4F4F0] hover:text-[#DAFA9C] font-mono truncate transition-colors"
+                            >
+                              {proj.repo_full_name}
+                            </a>
+                            <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] text-[#DAFA9C] shrink-0">
+                              {proj.category || "DevTools"}
+                            </span>
+                          </div>
+                          {proj.description && (
+                            <p className="text-xs text-[#A8ADB6] mt-2 line-clamp-2 leading-relaxed">
+                              {proj.description}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between pt-2.5 border-t border-[#22242A] text-[11px] font-mono text-[#8C929C]">
+                          <div className="flex items-center gap-3 tabular-nums">
+                            {proj.language && <span className="text-[#A8ADB6]">{proj.language}</span>}
+                            {proj.stars != null && (
+                              <span className="inline-flex items-center gap-1">
+                                <Star className="w-3 h-3 text-[#DAFA9C]" />
+                                {formatCompactNumber(proj.stars)}
+                              </span>
+                            )}
+                            {proj.good_first_issue_count != null && (
+                              <span className="text-[#34D399]">
+                                {proj.good_first_issue_count} GFI
+                              </span>
+                            )}
+                          </div>
+                          <a
+                            href={`${proj.html_url}/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[#DAFA9C] hover:underline"
+                          >
+                            Issues <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -1616,6 +1753,15 @@ const ExplorePage = () => {
             handleTogglePreset(preset);
           }
           setSimilarSource(null);
+        }}
+      />
+
+      <AddProjectModal
+        isOpen={addProjectOpen}
+        onClose={() => setAddProjectOpen(false)}
+        user={user}
+        onSubmitted={() => {
+          queryClient.invalidateQueries({ queryKey: ["explore", "community_projects"] });
         }}
       />
 
