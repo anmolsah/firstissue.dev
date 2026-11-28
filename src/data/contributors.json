@@ -55,7 +55,8 @@
     "github": "abhinavgautam08",
     "avatar": "https://github.com/abhinavgautam08.png",
     "role": "Contributor",
-    "message": "Excited to make open source contribution! 🌱",
+    "message": "PR #19: Added abhinavgautam08 to the Contribution Tree",
+    "diff": "+10 / -0 lines",
     "joinedAt": "2026-10-03",
     "branch": "center"
   },
@@ -75,30 +76,31 @@
     "github": "RavananshMukul7",
     "avatar": "https://github.com/RavananshMukul7.png",
     "role": "Contributor",
-    "message": "Excited to make my first open source contribution! 🌱",
-    "joinedAt": "2026-10-16",
+    "message": "PR #21: Added RavananshMukul7 to the Contribution Tree",
+    "diff": "+10 / -0 lines",
+    "joinedAt": "2026-10-17",
     "branch": "center"
   },
-    {
-      "id": "0704",
-      "name": "Kaushik Kumar",
-      "github": "Kaushik1234q",
-      "avatar": "https://github.com/Kaushik1234q.png",
-      "role": "Contributor",
-      "message": "Starting with my first contribution",
-      "joinedAt": "2026-10-28",
-      "branch": "center"
-    },
-    {
-      "id": "10",
-      "name": "CoderVivek108",
-      "github": "CoderVivek108",
-      "avatar": "https://github.com/CoderVivek108.png",
-      "role": "Contributor",
-      "message": "Excited to make my first open source contribution! 🌱",
-      "joinedAt": "2026-11-23",
-      "branch": "center"
-    },
+  {
+    "id": "0704",
+    "name": "Kaushik Kumar",
+    "github": "Kaushik1234q",
+    "avatar": "https://github.com/Kaushik1234q.png",
+    "role": "Contributor",
+    "message": "Starting with my first contribution",
+    "joinedAt": "2026-10-28",
+    "branch": "center"
+  },
+  {
+    "id": "10",
+    "name": "CoderVivek108",
+    "github": "CoderVivek108",
+    "avatar": "https://github.com/CoderVivek108.png",
+    "role": "Contributor",
+    "message": "Excited to make my first open source contribution! 🌱",
+    "joinedAt": "2026-11-23",
+    "branch": "center"
+  },
   {
     "id": "11",
     "name": "Kuntal Kundu",
@@ -117,6 +119,72 @@
     "role": "Contributor",
     "message": "Excited to make my first open source contribution! 🌱",
     "joinedAt": "2026-11-24",
+    "branch": "center"
+  },
+  {
+    "id": "13",
+    "name": "I-Onazi",
+    "github": "I-Onazi",
+    "avatar": "https://github.com/I-Onazi.png?size=150",
+    "role": "Contributor",
+    "message": "PR #5: Improved Support Page UI (2 commits)",
+    "diff": "+104 / -51 lines",
+    "joinedAt": "2025-07-13",
+    "branch": "left"
+  },
+  {
+    "id": "14",
+    "name": "vqol",
+    "github": "vqol",
+    "avatar": "https://github.com/vqol.png?size=150",
+    "role": "Contributor",
+    "message": "PRs #12 & #15: Fixed README.md & icon positioning (2 commits)",
+    "diff": "+87 / -129 lines",
+    "joinedAt": "2026-01-01",
+    "branch": "right"
+  },
+  {
+    "id": "15",
+    "name": "adarshdotdev",
+    "github": "adarshdotdev",
+    "avatar": "https://github.com/adarshdotdev.png?size=150",
+    "role": "Contributor",
+    "message": "PR #4: Added pointer cursor on View Repository button in Trusted Repos card",
+    "diff": "+1 / -1 lines",
+    "joinedAt": "2025-07-13",
+    "branch": "center"
+  },
+  {
+    "id": "16",
+    "name": "Vimalan S",
+    "github": "Vimal-Shady",
+    "avatar": "https://github.com/Vimal-Shady.png?size=150",
+    "role": "Contributor",
+    "message": "PR #8: Removed emojis from CONTRIBUTING.md",
+    "diff": "+10 / -10 lines",
+    "joinedAt": "2025-07-14",
+    "branch": "left"
+  },
+  {
+    "id": "17",
+    "name": "Yash Jha",
+    "github": "meyashjha",
+    "avatar": "https://github.com/meyashjha.png?size=150",
+    "role": "Contributor",
+    "message": "PR #10: Fixed typo in Landing Page heading",
+    "diff": "+2 / -58 lines",
+    "joinedAt": "2026-01-01",
+    "branch": "right"
+  },
+  {
+    "id": "18",
+    "name": "Yohaan Narayanan",
+    "github": "yohaann196",
+    "avatar": "https://github.com/yohaann196.png?size=150",
+    "role": "Contributor",
+    "message": "PR #16: Fixed Landing Page typo in LandingPage.jsx",
+    "diff": "+3 / -3 lines",
+    "joinedAt": "2026-01-08",
     "branch": "center"
   }
 ]
