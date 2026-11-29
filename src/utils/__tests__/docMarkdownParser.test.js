@@ -67,5 +67,5 @@ test("every markdown article in firstissue-doc/ parses cleanly with frontmatter 
     }
   }
 
-  assert.equal(totalArticles, 33);
+  assert.equal(totalArticles, 34);
 });
