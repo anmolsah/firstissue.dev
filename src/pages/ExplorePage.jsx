@@ -1166,17 +1166,7 @@ const ExplorePage = () => {
             )}
           </form>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => setAddProjectOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap min-h-[38px]"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline">Add Project</span>
-              <span className="xs:hidden">Add</span>
-            </button>
-
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
