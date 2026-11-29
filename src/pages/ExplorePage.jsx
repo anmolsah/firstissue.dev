@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "../contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   useBookmarks,
   useAddBookmark,
@@ -410,6 +410,7 @@ const ExplorePage = () => {
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id || null;
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -431,6 +432,17 @@ const ExplorePage = () => {
 
   const [selectedTab, setSelectedTab] = useState(() => cachedExploreSessionState.selectedTab);
   const [addProjectOpen, setAddProjectOpen] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const tabParam = params.get("tab");
+    if (tabParam && ["all", "trending", "trusted", "community", "startups", "smart"].includes(tabParam)) {
+      setSelectedTab(tabParam);
+    }
+    if (params.get("addProject") === "1") {
+      setAddProjectOpen(true);
+    }
+  }, [location.search]);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [orgSearchQuery, setOrgSearchQuery] = useState("");
 
@@ -1154,7 +1166,17 @@ const ExplorePage = () => {
             )}
           </form>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setAddProjectOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap min-h-[38px]"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span className="hidden xs:inline">Add Project</span>
+              <span className="xs:hidden">Add</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
@@ -1331,6 +1353,15 @@ const ExplorePage = () => {
                 icon={Shield}
               />
               <TabButton
+                label="Community"
+                active={selectedTab === "community"}
+                onClick={() => {
+                  setSelectedTab("community");
+                  setOrgSearchQuery("");
+                }}
+                icon={Plus}
+              />
+              <TabButton
                 label="Startup Orgs"
                 active={selectedTab === "startups"}
                 onClick={() => {
@@ -1358,7 +1389,10 @@ const ExplorePage = () => {
                 <span>Add Project</span>
               </button>
 
-            {selectedTab !== "trusted" && selectedTab !== "smart" && selectedTab !== "startups" && (
+            {selectedTab !== "trusted" &&
+              selectedTab !== "community" &&
+              selectedTab !== "smart" &&
+              selectedTab !== "startups" && (
               <div className="flex items-center gap-2">
                 <div className="relative" ref={sortDropdownRef}>
                   <button
@@ -1607,6 +1641,105 @@ const ExplorePage = () => {
                       </div>
                     ))}
                   </div>
+                </div>
+              )}
+            </div>
+          ) : selectedTab === "community" ? (
+            <div className="space-y-6">
+              <div className="bg-[#141518] border border-[#2B2E36] rounded-[4px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-semibold text-[#F4F4F0] flex items-center gap-2">
+                    Community Submitted Projects
+                    <span className="px-2 py-0.5 text-xs font-mono bg-[#0B0C0E] border border-[#22242A] rounded-[4px] text-[#DAFA9C] tabular-nums">
+                      {communityProjects.length}
+                    </span>
+                  </h2>
+                  <p className="text-xs text-[#A8ADB6] mt-1">
+                    Open-source repositories added by maintainers via instant GitHub verification or Pull Request.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAddProjectOpen(true)}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors cursor-pointer shrink-0 min-h-[40px]"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Your Project</span>
+                </button>
+              </div>
+
+              {communityProjects.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {communityProjects.map((proj) => (
+                    <div
+                      key={proj.id}
+                      className="bg-[#141518] border border-[#2B2E36] hover:border-[#3A3E48] rounded-[4px] p-4 flex flex-col justify-between gap-3 transition-colors"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <a
+                            href={proj.html_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm font-semibold text-[#F4F4F0] hover:text-[#DAFA9C] font-mono truncate transition-colors"
+                          >
+                            {proj.repo_full_name}
+                          </a>
+                          <span className="text-[11px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] text-[#DAFA9C] shrink-0">
+                            {proj.category || "DevTools"}
+                          </span>
+                        </div>
+                        {proj.description && (
+                          <p className="text-xs text-[#A8ADB6] mt-2 line-clamp-2 leading-relaxed">
+                            {proj.description}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between pt-2.5 border-t border-[#22242A] text-[11px] font-mono text-[#8C929C]">
+                        <div className="flex items-center gap-3 tabular-nums">
+                          {proj.language && <span className="text-[#A8ADB6]">{proj.language}</span>}
+                          {proj.stars != null && (
+                            <span className="inline-flex items-center gap-1">
+                              <Star className="w-3 h-3 text-[#DAFA9C]" />
+                              {formatCompactNumber(proj.stars)}
+                            </span>
+                          )}
+                          {proj.good_first_issue_count != null && (
+                            <span className="text-[#34D399]">
+                              {proj.good_first_issue_count} GFI
+                            </span>
+                          )}
+                        </div>
+                        <a
+                          href={`${proj.html_url}/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[#DAFA9C] hover:underline"
+                        >
+                          Issues <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-14 bg-[#141518] border border-dashed border-[#2B2E36] rounded-[4px]">
+                  <Plus className="w-8 h-8 text-[#DAFA9C] mx-auto mb-3" />
+                  <h3 className="text-base font-semibold text-[#F4F4F0] mb-1">
+                    No community projects listed yet
+                  </h3>
+                  <p className="text-xs text-[#8C929C] mb-4">
+                    Be the first maintainer to list an open-source repository.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setAddProjectOpen(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Your Project
+                  </button>
                 </div>
               )}
             </div>

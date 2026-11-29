@@ -6,7 +6,8 @@ import TimelineFeatures from "../components/TimelineFeatures";
 import ContributionKitShowcase from "../components/ContributionKitShowcase";
 import ContributionTree from "../components/ContributionTree";
 import TrustedByMarquee from "../components/TrustedByMarquee";
-import { ArrowRight, Check, Copy, ExternalLink, Terminal } from "lucide-react";
+import AddProjectModal from "../components/AddProjectModal";
+import { ArrowRight, Check, Copy, ExternalLink, Plus, Terminal } from "lucide-react";
 
 const DISPATCH_QUEUE = [
   {
@@ -122,6 +123,7 @@ const LandingPage = () => {
   const { user } = useAuth();
   const [selectedId, setSelectedId] = useState(DISPATCH_QUEUE[0].id);
   const [copiedCmds, setCopiedCmds] = useState(false);
+  const [addProjectOpen, setAddProjectOpen] = useState(false);
   const walkthroughVideoRef = useRef(null);
   const [videoSrc, setVideoSrc] = useState(null);
 
@@ -219,6 +221,13 @@ const LandingPage = () => {
                   <strong className="text-[#F4F4F0] font-medium">$0</strong>{" "}
                   core · $9/mo Supporter
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setAddProjectOpen(true)}
+                  className="text-[#DAFA9C] hover:text-[#C7F275] underline underline-offset-4 transition-colors cursor-pointer"
+                >
+                  Maintaining a repo? Add your project →
+                </button>
               </div>
             </div>
           </div>
@@ -479,6 +488,77 @@ const LandingPage = () => {
       {/* Platform Comparison */}
       <ComparisonSection />
 
+      {/* Maintainer & Community Project Submission */}
+      <section className="py-16 px-4 sm:px-6 lg:px-8 border-t border-[#22242A] bg-[#0F0F0F]">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-6 space-y-4">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F0] text-balance">
+              Open your repository to first-time contributors.
+            </h2>
+            <p className="text-sm sm:text-base text-[#A8ADB6] max-w-[56ch] leading-relaxed text-pretty">
+              Maintainers and students can list active open-source projects on FirstIssue.dev so contributors find your starter issues with setup steps, health signals, and zero spam.
+            </p>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setAddProjectOpen(true)}
+                className="px-5 py-3 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] text-sm font-semibold rounded-[4px] transition-colors inline-flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Your Project</span>
+              </button>
+              <Link
+                to="/explore?tab=community"
+                className="px-5 py-3 bg-[#141518] hover:bg-[#1C1E23] border border-[#2B2E36] hover:border-[#3A3E48] text-[#F4F4F0] text-sm font-medium rounded-[4px] transition-colors inline-flex items-center justify-center gap-2 min-h-[44px]"
+              >
+                <span>Browse Community Repos</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 bg-[#141518] border border-[#2B2E36] rounded-[4px] divide-y divide-[#22242A]">
+            <div className="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2.5">
+                  <span className="font-mono text-xs px-2 py-0.5 rounded-[4px] bg-[#34D399]/10 text-[#34D399] border border-[#34D399]/30">
+                    AUTO-CHECKED
+                  </span>
+                  <h3 className="text-sm font-semibold text-[#F4F4F0]">
+                    Instant In-App Submission
+                  </h3>
+                </div>
+                <p className="text-xs text-[#A8ADB6] leading-relaxed max-w-[52ch]">
+                  Paste your GitHub repository URL. We verify OSI license, recent commits (≤6 mo), CONTRIBUTING.md, and ≥3 open beginner issues live via GitHub API.
+                </p>
+              </div>
+              <span className="font-mono text-xs text-[#8C929C] tabular-nums shrink-0">
+                ~10 sec
+              </span>
+            </div>
+
+            <div className="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2.5">
+                  <span className="font-mono text-xs px-2 py-0.5 rounded-[4px] bg-[#DAFA9C]/10 text-[#DAFA9C] border border-[#DAFA9C]/30">
+                    PR REGISTRY
+                  </span>
+                  <h3 className="text-sm font-semibold text-[#F4F4F0]">
+                    Submit via GitHub Pull Request
+                  </h3>
+                </div>
+                <p className="text-xs text-[#A8ADB6] leading-relaxed max-w-[52ch]">
+                  Add your repo to <code className="font-mono text-[#F4F4F0]">data/community-projects.json</code> with our PR checklist—great for earning a merged OSS contribution too.
+                </p>
+              </div>
+              <span className="font-mono text-xs text-[#8C929C] shrink-0">
+                Git PR
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Final Conversion CTA */}
       <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-[#22242A] bg-[#0F0F0F]">
         <div className="max-w-6xl mx-auto bg-[#141518] border border-[#2B2E36] rounded-[4px] p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -523,6 +603,12 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
+
+      <AddProjectModal
+        isOpen={addProjectOpen}
+        onClose={() => setAddProjectOpen(false)}
+        user={user}
+      />
     </main>
   );
 };
