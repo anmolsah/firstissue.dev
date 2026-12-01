@@ -623,6 +623,14 @@ const SmartMatchCard = ({ issue, isBookmarked, onToggleBookmark, onDismiss, onOp
           />
         </div>
         <span className="text-[#A8ADB6] truncate">{issue.repo}</span>
+        {issue._from_community_index && (
+          <span
+            title="Indexed from a community-submitted repository"
+            className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[4px] bg-[#DAFA9C]/10 border border-[#DAFA9C]/35 text-[#DAFA9C] shrink-0"
+          >
+            Community
+          </span>
+        )}
         {starDisplay !== null && (
           <span className="flex items-center gap-1 ml-auto tabular-nums">
             <Star className="w-3 h-3 text-[#DAFA9C]" />

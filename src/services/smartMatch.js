@@ -59,6 +59,74 @@ export async function fetchCandidateIssues(languages, token, preferredLabels) {
   }
 }
 
+/**
+ * Fetches open beginner issues indexed in public.indexed_issues (community_projects
+ * and trusted_repos) so community-submitted repos participate in Smart Match ranking.
+ */
+export async function fetchIndexedCandidateIssues(topLanguages = [], techStack = []) {
+  try {
+    const { data, error } = await supabase
+      .from('indexed_issues')
+      .select('*')
+      .eq('is_open', true)
+      .order('updated_at_upstream', { ascending: false })
+      .limit(60);
+
+    if (error || !Array.isArray(data) || data.length === 0) return [];
+
+    const preferredLangs = new Set(
+      [
+        ...(Array.isArray(topLanguages) ? topLanguages.map((l) => l?.language || l) : []),
+        ...(Array.isArray(techStack) ? techStack : []),
+      ]
+        .filter(Boolean)
+        .map((s) => String(s).trim().toLowerCase())
+    );
+
+    const mapped = data.map((row) => {
+      const numericId = Number(row.external_id);
+      const labelNames = Array.isArray(row.labels)
+        ? row.labels
+            .map((l) => (typeof l === 'string' ? l : l?.name || ''))
+            .filter(Boolean)
+        : [];
+      return {
+        id: Number.isFinite(numericId) && numericId > 0 ? numericId : row.id,
+        number: row.issue_number,
+        title: row.title,
+        body: row.body || '',
+        url: row.issue_url,
+        html_url: row.issue_url,
+        repo: row.repo_full_name,
+        repository_url: `https://api.github.com/repos/${row.repo_full_name}`,
+        language: row.language || null,
+        labels: labelNames,
+        comments: Number(row.comments_count) || 0,
+        created_at: row.created_at_upstream,
+        updated_at: row.updated_at_upstream,
+        author_association: row.author_association || 'NONE',
+        reactions: { total_count: Number(row.reactions_count) || 0 },
+        repo_stars: typeof row.repo_stars === 'number' ? row.repo_stars : null,
+        repo_pushed_at: row.repo_pushed_at || null,
+        repo_archived: false,
+        _source_type: row.source_type,
+        _from_community_index: row.source_type === 'community',
+      };
+    });
+
+    // Prioritize community issues and issues matching the user's languages/stack
+    return mapped.sort((a, b) => {
+      const aLang = a.language && preferredLangs.has(a.language.toLowerCase()) ? 2 : 0;
+      const bLang = b.language && preferredLangs.has(b.language.toLowerCase()) ? 2 : 0;
+      const aComm = a._from_community_index ? 1 : 0;
+      const bComm = b._from_community_index ? 1 : 0;
+      return bLang + bComm - (aLang + aComm);
+    });
+  } catch {
+    return [];
+  }
+}
+
 async function attachSupabaseRepoHealth(candidates) {
   const missingRepos = Array.from(
     new Set(
@@ -149,12 +217,20 @@ export async function runSmartMatch(
   userProfile.techStack = techStack;
   userProfile.affinity = signalsResult?.affinityProfile || null;
 
-  // Step 3: Fetch broader candidate pool and backfill repo_health if needed
-  const rawCandidates = await fetchCandidateIssues(
-    userProfile.topLanguages,
-    token,
-    preferredLabels
-  );
+  // Step 3: Fetch live GitHub candidates + indexed community/trusted issues in parallel
+  const [liveCandidates, indexedCandidates] = await Promise.all([
+    fetchCandidateIssues(userProfile.topLanguages, token, preferredLabels),
+    fetchIndexedCandidateIssues(userProfile.topLanguages, userProfile.techStack),
+  ]);
+
+  const seenUrls = new Set();
+  const rawCandidates = [];
+  for (const item of [...indexedCandidates, ...liveCandidates]) {
+    const key = String(item?.url || item?.html_url || item?.id || '').toLowerCase();
+    if (!key || seenUrls.has(key)) continue;
+    seenUrls.add(key);
+    rawCandidates.push(item);
+  }
   if (rawCandidates.length === 0) throw new Error('No candidate issues found');
 
   const enrichedCandidates = await attachSupabaseRepoHealth(rawCandidates);
