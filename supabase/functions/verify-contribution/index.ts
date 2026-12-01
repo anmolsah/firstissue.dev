@@ -2,6 +2,12 @@ import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createAdminClient, createUserClient } from "../_shared/supabaseClient.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { isActiveSupporter, FREE_ATTESTATION_LIMIT } from "../_shared/supporter.ts";
+import {
+  extractReferencedIssueNumbers,
+  isMissingColumnError,
+  loadUserDiscoverySignals,
+  resolveFirstIssueAttribution,
+} from "../_shared/attribution.ts";
 
 const GITHUB_API_BASE = 'https://api.github.com';
 
@@ -263,8 +269,23 @@ serve(async (req: Request) => {
     const txHash = '0x' + hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
     const attestationIdStr = 'att_' + txHash.substring(2, 18);
 
-    // AI Generation
-    const aiImpact = await generateQuantifiedImpact(prData, repoData);
+    // AI Generation + FirstIssue.dev discovery attribution in parallel
+    const [aiImpact, discoverySignals] = await Promise.all([
+      generateQuantifiedImpact(prData, repoData),
+      loadUserDiscoverySignals(supabaseAdmin, userId),
+    ]);
+
+    const referencedNums = extractReferencedIssueNumbers(prData.title, prData.body);
+    const candidateIssueUrls = [
+      prUrl,
+      ...referencedNums.map((num) => `https://github.com/${repoName}/issues/${num}`),
+    ];
+    const attribution = resolveFirstIssueAttribution({
+      signals: discoverySignals,
+      repoSlug: repoName,
+      issueUrls: candidateIssueUrls,
+      activityAt: prData.created_at || prData.merged_at,
+    });
 
     const attestationData = {
       user_id: userId,
@@ -280,6 +301,9 @@ serve(async (req: Request) => {
       additions: additions,
       deletions: deletions,
       changed_files: changed_files,
+      discovered_on_firstissue: attribution.discovered_on_firstissue,
+      attributed_via: attribution.attributed_via,
+      discovered_at: attribution.discovered_at,
       ...(aiImpact ? {
         headline: aiImpact.headline,
         impact_summary: aiImpact.impact_summary,
@@ -289,9 +313,22 @@ serve(async (req: Request) => {
       } : {})
     };
 
-    const { error: insertError } = await supabaseAdmin
+    let { error: insertError } = await supabaseAdmin
       .from('user_attestations')
       .insert(attestationData);
+
+    if (insertError && isMissingColumnError(insertError)) {
+      const {
+        discovered_on_firstissue: _d,
+        attributed_via: _v,
+        discovered_at: _t,
+        ...legacyAttestationData
+      } = attestationData;
+      const retry = await supabaseAdmin
+        .from('user_attestations')
+        .insert(legacyAttestationData);
+      insertError = retry.error;
+    }
 
     if (insertError) {
       if (insertError.code === '23505') {

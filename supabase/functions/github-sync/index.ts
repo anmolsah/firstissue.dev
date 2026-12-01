@@ -3,6 +3,12 @@
 
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createUserClient } from '../_shared/supabaseClient.ts';
+import {
+  extractReferencedIssueNumbers,
+  isMissingColumnError,
+  loadUserDiscoverySignals,
+  resolveFirstIssueAttribution,
+} from '../_shared/attribution.ts';
 
 const ALLOWED_ORIGINS = [
   "https://firstissue.dev",
@@ -114,10 +120,11 @@ serve(async (req: Request) => {
     const token = profile.github_token;
     const username = await getGitHubUsername(token);
 
-    // 4. Fetch GitHub Data — parallel initial fetches
-    const [assignedIssues, pullRequests] = await Promise.all([
+    // 4. Fetch GitHub Data + FirstIssue discovery signals in parallel
+    const [assignedIssues, pullRequests, discoverySignals] = await Promise.all([
       fetchGitHub(`/search/issues?q=assignee:${username}+is:issue&per_page=100`, token).then(d => d.items || []),
-      fetchGitHub(`/search/issues?q=author:${username}+is:pr&per_page=100&sort=updated`, token).then(d => d.items || [])
+      fetchGitHub(`/search/issues?q=author:${username}+is:pr&per_page=100&sort=updated`, token).then(d => d.items || []),
+      loadUserDiscoverySignals(supabaseClient, user.id),
     ]);
 
     console.log(`Found ${assignedIssues.length} assigned issues and ${pullRequests.length} PRs`);
@@ -195,6 +202,16 @@ serve(async (req: Request) => {
         }
       }
 
+      const attribution = resolveFirstIssueAttribution({
+        signals: discoverySignals,
+        repoSlug: repoKey,
+        issueUrls: [issue.html_url],
+        activityAt: linkedPR?.created_at || issue.created_at,
+      });
+      contribution.discovered_on_firstissue = attribution.discovered_on_firstissue;
+      contribution.attributed_via = attribution.attributed_via;
+      contribution.discovered_at = attribution.discovered_at;
+
       contributions.push(contribution);
     }
 
@@ -244,6 +261,22 @@ serve(async (req: Request) => {
           contribution.pr_status = pr.draft ? 'draft' : pr.state;
         }
 
+        const repoKey = `${parsed.owner}/${parsed.repo}`;
+        const referencedNums = extractReferencedIssueNumbers(pr.title, pr.body);
+        const candidateIssueUrls = [
+          pr.html_url,
+          ...referencedNums.map((num) => `https://github.com/${repoKey}/issues/${num}`),
+        ];
+        const attribution = resolveFirstIssueAttribution({
+          signals: discoverySignals,
+          repoSlug: repoKey,
+          issueUrls: candidateIssueUrls,
+          activityAt: pr.created_at,
+        });
+        contribution.discovered_on_firstissue = attribution.discovered_on_firstissue;
+        contribution.attributed_via = attribution.attributed_via;
+        contribution.discovered_at = attribution.discovered_at;
+
         contributions.push(contribution);
       }
     }
@@ -272,21 +305,37 @@ serve(async (req: Request) => {
       }
     }
 
-    // 9. Upsert to DB
+    // 9. Upsert to DB (gracefully retry without attribution columns if migration hasn't run yet)
     if (contributions.length > 0) {
-      const { error: upsertError } = await supabaseClient
+      let { error: upsertError } = await supabaseClient
         .from("contributions")
         .upsert(contributions, {
           onConflict: "user_id,github_repo_owner,github_repo_name,github_issue_number",
           ignoreDuplicates: false,
         });
 
+      if (upsertError && isMissingColumnError(upsertError)) {
+        const legacyRows = contributions.map(
+          ({ discovered_on_firstissue: _d, attributed_via: _v, discovered_at: _t, ...rest }) => rest
+        );
+        const retry = await supabaseClient
+          .from("contributions")
+          .upsert(legacyRows, {
+            onConflict: "user_id,github_repo_owner,github_repo_name,github_issue_number",
+            ignoreDuplicates: false,
+          });
+        upsertError = retry.error;
+      }
+
       if (upsertError) throw upsertError;
     }
+
+    const attributedCount = contributions.filter((c) => c.discovered_on_firstissue).length;
 
     return new Response(JSON.stringify({ 
       success: true, 
       count: contributions.length,
+      attributedCount,
       lastSynced: new Date().toISOString()
     }), { 
       headers: { ...corsHeaders, "Content-Type": "application/json" } 
