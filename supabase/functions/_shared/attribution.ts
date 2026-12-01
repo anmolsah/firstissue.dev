@@ -7,6 +7,7 @@ export interface DiscoverySignal {
   repo: string;
   created_at: string;
   via: "click" | "bookmark";
+  source?: string | null;
 }
 
 export interface AttributionResult {
@@ -67,7 +68,7 @@ export async function loadUserDiscoverySignals(
   const [clicksRes, bookmarksRes] = await Promise.allSettled([
     supabaseClient
       .from("issue_click_events")
-      .select("issue_url, repo, created_at")
+      .select("issue_url, repo, source, created_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: true })
       .limit(1000),
@@ -89,6 +90,7 @@ export async function loadUserDiscoverySignals(
         repo: normalizeRepoSlug(row.repo || row.issue_url),
         created_at: row.created_at,
         via: "click",
+        source: row.source || null,
       });
     }
   }
@@ -139,9 +141,13 @@ export function resolveFirstIssueAttribution({
       if (!sig.issue_url || !targetUrls.has(sig.issue_url)) continue;
       const sigMs = new Date(sig.created_at).getTime();
       if (activityMs !== null && Number.isFinite(activityMs) && sigMs > activityMs) continue;
+      const attributedVia =
+        sig.via === "click" && sig.source === "smart_match"
+          ? "smart_match_click"
+          : sig.via;
       return {
         discovered_on_firstissue: true,
-        attributed_via: sig.via,
+        attributed_via: attributedVia,
         discovered_at: sig.created_at,
       };
     }
@@ -156,9 +162,15 @@ export function resolveFirstIssueAttribution({
         const diff = activityMs - sigMs;
         if (diff < 0 || diff > REPO_WINDOW_MS) continue;
       }
+      const attributedVia =
+        sig.via === "bookmark"
+          ? "repo_bookmark"
+          : sig.source === "smart_match"
+            ? "smart_match_repo_click"
+            : "repo_click";
       return {
         discovered_on_firstissue: true,
-        attributed_via: sig.via === "bookmark" ? "repo_bookmark" : "repo_click",
+        attributed_via: attributedVia,
         discovered_at: sig.created_at,
       };
     }

@@ -508,6 +508,14 @@ const SMART_MATCH_LABEL_SYNONYMS: Record<string, string[]> = {
   easy: ["easy", "easy-fix", "good first issue"],
   starter: ["starter", "first-timers-only", "good first issue"],
   documentation: ["documentation", "docs"],
+  docs: ["documentation", "docs"],
+  bug: ["bug", "good first issue"],
+  frontend: ["frontend", "ui", "good first issue"],
+  ui: ["ui", "frontend", "good first issue"],
+  testing: ["testing", "tests", "test", "good first issue"],
+  tests: ["tests", "testing", "test", "good first issue"],
+  enhancement: ["enhancement", "feature", "good first issue"],
+  feature: ["feature", "enhancement", "good first issue"],
 };
 
 function interleaveBuckets<T>(buckets: T[][], limit: number): T[] {

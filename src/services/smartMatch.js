@@ -3,12 +3,101 @@ import {
   rankCandidatesForUser,
   buildDeterministicMatchResults,
 } from '../utils/smartMatchRanker';
+import {
+  mapPreferencesToSearchLabels,
+  mapStackToGitHubLanguages,
+  normalizeSmartMatchPreferences,
+} from '../utils/smartMatchPreferences';
 import { fetchUserAffinitySignals } from './userSignals';
+
+const LOCAL_PREFS_KEY = 'firstissue_smart_match_prefs_v1';
+
+function getLocalPreferences() {
+  try {
+    const raw = localStorage.getItem(LOCAL_PREFS_KEY);
+    if (!raw) return null;
+    return normalizeSmartMatchPreferences(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+function setLocalPreferences(prefs) {
+  try {
+    if (prefs) {
+      localStorage.setItem(LOCAL_PREFS_KEY, JSON.stringify(prefs));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+/**
+ * Fetches saved Smart Match preferences from `profiles.smart_match_preferences`,
+ * with graceful fallback to localStorage if unauthenticated or pre-migration.
+ */
+export async function fetchSmartMatchPreferences(userId) {
+  if (!userId) return getLocalPreferences();
+
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('smart_match_preferences')
+      .eq('id', userId)
+      .single();
+
+    if (error) {
+      // Column may not exist prior to migration — fall back cleanly
+      return getLocalPreferences();
+    }
+
+    const normalized = normalizeSmartMatchPreferences(data?.smart_match_preferences);
+    if (normalized) {
+      setLocalPreferences(normalized);
+      return normalized;
+    }
+    return null;
+  } catch {
+    return getLocalPreferences();
+  }
+}
+
+/**
+ * Saves Smart Match preferences to `profiles.smart_match_preferences` (JSONB)
+ * and mirrors them to localStorage for instant resilience.
+ */
+export async function saveSmartMatchPreferences(userId, rawPreferences) {
+  const normalized = normalizeSmartMatchPreferences({
+    ...rawPreferences,
+    updatedAt: new Date().toISOString(),
+  });
+  if (!normalized) throw new Error('Select at least one technology in your stack');
+
+  setLocalPreferences(normalized);
+
+  if (userId) {
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ smart_match_preferences: normalized })
+        .eq('id', userId);
+
+      if (error && import.meta.env.DEV) {
+        console.warn('[smartMatch] Could not persist preferences to DB:', error.message);
+      }
+    } catch {
+      // Tolerate pre-migration environments while local copy persists
+    }
+  }
+
+  return normalized;
+}
 
 /**
  * Smart Match Service
- * Extracts developer profile, pre-ranks candidates using deterministic stack +
- * repo_health + clarity + claim-risk scoring, then calls xAI Grok for final tie-breaking & reasoning.
+ * Extracts developer profile, queries indexed_issues first + live GitHub search using
+ * confirmed intent, pre-ranks candidates using deterministic stack + goal + time +
+ * repo_health + clarity + claim-risk scoring, then calls xAI Grok for final ranking & reasoning.
  */
 
 export async function fetchUserTechStack(userId) {
@@ -63,27 +152,66 @@ export async function fetchCandidateIssues(languages, token, preferredLabels, fo
 }
 
 /**
- * Fetches open beginner issues indexed in public.indexed_issues (community_projects
- * and trusted_repos) so community-submitted repos participate in Smart Match ranking.
+ * Fetches open beginner issues from `public.indexed_issues` FIRST, filtering by
+ * confirmed languages in SQL when available, and widening if the filtered slice is thin.
  */
 export async function fetchIndexedCandidateIssues(
-  topLanguages = [],
+  targetLanguages = [],
   techStack = [],
   preferredLabels = []
 ) {
   try {
-    const { data, error } = await supabase
-      .from('indexed_issues')
-      .select('*')
-      .eq('is_open', true)
-      .order('updated_at_upstream', { ascending: false })
-      .limit(60);
+    const langStrings = Array.from(
+      new Set(
+        (Array.isArray(targetLanguages) ? targetLanguages : [])
+          .map((l) => String(typeof l === 'string' ? l : l?.language || '').trim())
+          .filter((l) => /^[a-zA-Z0-9+#.\- ]+$/.test(l))
+      )
+    ).slice(0, 3);
 
-    if (error || !Array.isArray(data) || data.length === 0) return [];
+    let rows = [];
+
+    // 1. SQL-filtered query by target languages (fast, uses idx_indexed_issues_language)
+    if (langStrings.length > 0) {
+      const orFilter = langStrings.map((lang) => `language.ilike.${lang}`).join(',');
+      const { data: filteredData, error: filteredErr } = await supabase
+        .from('indexed_issues')
+        .select('*')
+        .eq('is_open', true)
+        .or(orFilter)
+        .order('updated_at_upstream', { ascending: false })
+        .limit(45);
+
+      if (!filteredErr && Array.isArray(filteredData)) {
+        rows = filteredData;
+      }
+    }
+
+    // 2. If SQL-filtered pool is thin (< 15), top up with latest open indexed issues
+    if (rows.length < 15) {
+      const { data: broadData, error: broadErr } = await supabase
+        .from('indexed_issues')
+        .select('*')
+        .eq('is_open', true)
+        .order('updated_at_upstream', { ascending: false })
+        .limit(45);
+
+      if (!broadErr && Array.isArray(broadData)) {
+        const seen = new Set(rows.map((r) => r.issue_url));
+        for (const r of broadData) {
+          if (!seen.has(r.issue_url)) {
+            seen.add(r.issue_url);
+            rows.push(r);
+          }
+        }
+      }
+    }
+
+    if (rows.length === 0) return [];
 
     const preferredLangs = new Set(
       [
-        ...(Array.isArray(topLanguages) ? topLanguages.map((l) => l?.language || l) : []),
+        ...langStrings,
         ...(Array.isArray(techStack) ? techStack : []),
       ]
         .filter(Boolean)
@@ -95,7 +223,7 @@ export async function fetchIndexedCandidateIssues(
         .map((s) => String(s).trim().toLowerCase())
     );
 
-    const mapped = data.map((row) => {
+    const mapped = rows.map((row) => {
       const numericId = Number(row.external_id);
       const labelNames = Array.isArray(row.labels)
         ? row.labels
@@ -126,7 +254,7 @@ export async function fetchIndexedCandidateIssues(
       };
     });
 
-    // Prioritize issues matching selected labels, user's languages/stack, and community repos
+    // Prioritize issues matching selected labels, target languages/stack, and community repos
     return mapped.sort((a, b) => {
       const aLabel = a.labels.some((l) => wantedLabels.has(l.toLowerCase())) ? 3 : 0;
       const bLabel = b.labels.some((l) => wantedLabels.has(l.toLowerCase())) ? 3 : 0;
@@ -213,14 +341,37 @@ export async function getAIMatchedIssues(userProfile, candidateIssues) {
   }
 }
 
+function generateRunId() {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+  } catch {
+    // fallback below
+  }
+  return `sm_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
 export async function runSmartMatch(
   username,
   token,
   supabaseUrl,
-  { userId, preferredLabels, isSupporter = false, forceRefresh = false } = {}
+  {
+    userId,
+    preferences = null,
+    preferredLabels = null,
+    isSupporter = false,
+    forceRefresh = false,
+    excludeUrls = [],
+    prefetchedProfile = null,
+  } = {}
 ) {
-  // Step 1: Extract user profile from GitHub (languages + manifest frameworks + external PRs)
-  const userProfile = await extractUserProfile(username, token);
+  const runId = generateRunId();
+
+  // Step 1: Extract user profile from GitHub (or reuse already-detected profile from setup step)
+  const userProfile = prefetchedProfile
+    ? { ...prefetchedProfile }
+    : await extractUserProfile(username, token);
   if (!userProfile) throw new Error('Could not analyze GitHub profile');
 
   // Step 2: Fetch user's declared tech stack + learned affinity signals in parallel
@@ -230,18 +381,36 @@ export async function runSmartMatch(
   ]);
   userProfile.techStack = techStack;
   userProfile.affinity = signalsResult?.affinityProfile || null;
+  userProfile.preferences = preferences || null;
 
-  // Step 3: Fetch live GitHub candidates + indexed community/trusted issues in parallel
-  const [liveResult, indexedCandidates] = await Promise.all([
-    fetchCandidateIssues(userProfile.topLanguages, token, preferredLabels, forceRefresh),
-    fetchIndexedCandidateIssues(userProfile.topLanguages, userProfile.techStack, preferredLabels),
-  ]);
+  // Derive search languages & labels from stated intent (falling back to detected profile)
+  const searchLanguages = preferences?.stack?.length
+    ? mapStackToGitHubLanguages(preferences.stack, userProfile.topLanguages)
+    : userProfile.topLanguages;
+  const searchLabels = preferences?.workTypes?.length
+    ? mapPreferencesToSearchLabels(preferences)
+    : preferredLabels;
+
+  // Step 3: Query indexed_issues FIRST (fast, SQL-filtered, zero GitHub rate limits),
+  // then supplement with live GitHub search per language
+  const indexedCandidates = await fetchIndexedCandidateIssues(
+    searchLanguages,
+    preferences?.stack?.length ? preferences.stack : userProfile.techStack,
+    searchLabels
+  );
+
+  const liveResult = await fetchCandidateIssues(
+    searchLanguages,
+    token,
+    searchLabels,
+    forceRefresh
+  );
   const liveCandidates = liveResult.issues || [];
   const widened = Boolean(liveResult.widened);
 
   const seenUrls = new Set();
   const rawCandidates = [];
-  for (const item of [...liveCandidates, ...indexedCandidates]) {
+  for (const item of [...indexedCandidates, ...liveCandidates]) {
     const key = String(item?.url || item?.html_url || item?.id || '').toLowerCase();
     if (!key || seenUrls.has(key)) continue;
     seenUrls.add(key);
@@ -249,9 +418,26 @@ export async function runSmartMatch(
   }
   if (rawCandidates.length === 0) throw new Error('No candidate issues found');
 
-  const enrichedCandidates = await attachSupabaseRepoHealth(rawCandidates);
+  // On Re-analyze, exclude previously shown issues so users get fresh results
+  // (only if enough fresh candidates remain so we never dead-end)
+  const excludedSet = new Set(
+    (Array.isArray(excludeUrls) ? excludeUrls : [])
+      .filter(Boolean)
+      .map((u) => String(u).toLowerCase())
+  );
+  let candidatePool = rawCandidates;
+  if (forceRefresh && excludedSet.size > 0) {
+    const freshOnly = rawCandidates.filter(
+      (item) => !excludedSet.has(String(item?.url || item?.html_url || '').toLowerCase())
+    );
+    if (freshOnly.length >= 4) {
+      candidatePool = freshOnly;
+    }
+  }
 
-  // Step 4: Per-user deterministic pre-AI ranking (stack + repo health + clarity + claim risk + affinity + diversity)
+  const enrichedCandidates = await attachSupabaseRepoHealth(candidatePool);
+
+  // Step 4: Per-user deterministic pre-AI ranking (stack + goal + time + fast-merge + repo health + clarity + claim risk + affinity + diversity)
   const preRankedCandidates = rankCandidatesForUser(enrichedCandidates, userProfile, {
     maxCandidates: 20,
     affinityProfile: userProfile.affinity,
@@ -269,6 +455,7 @@ export async function runSmartMatch(
     const previewLimit = isSupporter ? null : 2;
     const fallbackIssues = buildDeterministicMatchResults(preRankedCandidates, previewLimit);
     return {
+      runId,
       issues: fallbackIssues,
       userProfile,
       generatedAt: new Date().toISOString(),
@@ -303,6 +490,7 @@ export async function runSmartMatch(
   }
 
   return {
+    runId,
     issues: rankedIssues,
     userProfile,
     generatedAt: new Date().toISOString(),

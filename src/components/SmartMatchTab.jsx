@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSupporter } from "../contexts/SupporterContext";
 import { useSmartMatch } from "../hooks/useSmartMatch";
@@ -17,7 +17,6 @@ import {
   AlertCircle,
   Clock,
   ShieldAlert,
-  Tag,
   Radar,
   Layers,
   BarChart3,
@@ -27,58 +26,69 @@ import {
   EyeOff,
   RotateCcw,
   Wrench,
+  Bug,
+  Palette,
+  FileText,
+  FlaskConical,
+  Sparkles,
+  Calendar,
+  Hammer,
+  Check,
+  X,
+  SlidersHorizontal,
+  GitMerge,
 } from "lucide-react";
 import ContributionKitModal from "./ContributionKitModal";
 import { withUTM } from "../utils/utm";
-import { trackIssueClick } from "../utils/analytics";
+import { trackIssueClick, trackSmartMatchEvent } from "../utils/analytics";
 import { formatCompactNumber } from "../utils/issueQualityFilter";
 import {
   getLocalDismissedUrls,
   recordDismissal,
   undoDismissal,
 } from "../services/userSignals";
+import {
+  extractUserProfile,
+  fetchSmartMatchPreferences,
+  fetchUserTechStack,
+  saveSmartMatchPreferences,
+} from "../services/smartMatch";
+import {
+  DEFAULT_TIME_BUDGET,
+  DEFAULT_WORK_TYPES,
+  MAX_STACK_ITEMS,
+  STACK_CATALOG,
+  TIME_BUDGET_OPTIONS,
+  WORK_TYPE_OPTIONS,
+  deriveDefaultStack,
+  formatPreferencesSummary,
+} from "../utils/smartMatchPreferences";
 
-const LABEL_OPTIONS = [
-  { id: "good first issue", label: "Good First Issue" },
-  { id: "help wanted", label: "Help Wanted" },
-  { id: "beginner", label: "Beginner" },
-  { id: "easy", label: "Easy" },
-  { id: "starter", label: "Starter" },
-  { id: "documentation", label: "Documentation" },
-];
-
-const DEFAULT_LABELS = ["good first issue", "help wanted"];
-
-const getStoredLabels = () => {
-  try {
-    const stored = localStorage.getItem("smartmatch_labels");
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch {
-    /* ignore storage read errors */
-  }
-  return DEFAULT_LABELS;
+const WORK_TYPE_ICONS = {
+  bug_fixes: Bug,
+  ui_frontend: Palette,
+  documentation: FileText,
+  tests: FlaskConical,
+  small_features: Sparkles,
 };
 
-const setStoredLabels = (labels) => {
-  try {
-    localStorage.setItem("smartmatch_labels", JSON.stringify(labels));
-  } catch {
-    /* ignore storage write errors */
-  }
+const TIME_BUDGET_ICONS = {
+  quick: Zap,
+  weekend: Calendar,
+  deep: Hammer,
 };
+
+const SUPPORTER_COOLDOWN_SECONDS = 5;
 
 const LOADING_STATUSES = [
-  { text: "Scanning your GitHub repositories", Icon: Radar },
-  { text: "Mapping primary languages & frameworks", Icon: Layers },
-  { text: "Analyzing contribution history", Icon: BarChart3 },
-  { text: "Querying unassigned open issues", Icon: Search },
-  { text: "Scoring stack and difficulty fit", Icon: Gauge },
+  { text: "Checking indexed community & curated issues", Icon: Radar },
+  { text: "Searching open unassigned issues in your stack", Icon: Search },
+  { text: "Scoring stack, goal & time budget fit", Icon: Layers },
+  { text: "Evaluating repo health & merge velocity", Icon: BarChart3 },
+  { text: "Generating personalized match explanations", Icon: Gauge },
 ];
 
-const SmartMatchLoadingScreen = () => {
+const SmartMatchLoadingScreen = ({ title = "Running Smart Match", subtitle = null }) => {
   const [progress, setProgress] = useState(0);
   const [statusIndex, setStatusIndex] = useState(0);
 
@@ -114,7 +124,7 @@ const SmartMatchLoadingScreen = () => {
               <Loader2 className="w-4 h-4 animate-spin" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-[#F4F4F0]">Running Smart Match</h3>
+              <h3 className="text-sm font-semibold text-[#F4F4F0]">{title}</h3>
             </div>
           </div>
           <span className="text-xl font-bold font-mono tabular-nums text-[#DAFA9C]">
@@ -123,7 +133,8 @@ const SmartMatchLoadingScreen = () => {
         </div>
 
         <p className="text-xs text-[#A8ADB6] leading-relaxed">
-          Comparing your recent commits and repository languages against active unassigned issues.
+          {subtitle ||
+            "Matching your confirmed stack and goals against active unassigned issues, weighted by your GitHub history."}
         </p>
 
         <div className="space-y-3">
@@ -144,25 +155,286 @@ const SmartMatchLoadingScreen = () => {
   );
 };
 
-const LabelPreferences = ({ selectedLabels, onToggle }) => {
+/**
+ * Detect -> Confirm -> Match: 3-step pre-filled setup card
+ */
+const SmartMatchSetupCard = ({
+  detectedProfile,
+  initialPreferences,
+  saving,
+  isEditing,
+  onSave,
+  onCancel,
+}) => {
+  const defaultStack = useMemo(() => {
+    if (initialPreferences?.stack?.length) return initialPreferences.stack;
+    return deriveDefaultStack(detectedProfile);
+  }, [initialPreferences, detectedProfile]);
+
+  const [selectedStack, setSelectedStack] = useState(defaultStack);
+  const [stackQuery, setStackQuery] = useState("");
+  const [selectedWorkTypes, setSelectedWorkTypes] = useState(
+    initialPreferences?.workTypes?.length ? initialPreferences.workTypes : DEFAULT_WORK_TYPES
+  );
+  const [timeBudget, setTimeBudget] = useState(
+    initialPreferences?.timeBudget || DEFAULT_TIME_BUDGET
+  );
+  const [fastMergeOnly, setFastMergeOnly] = useState(
+    Boolean(initialPreferences?.fastMergeOnly)
+  );
+
+  // Sync defaults if detectedProfile resolves after mount
+  useEffect(() => {
+    if (!initialPreferences?.stack?.length && detectedProfile) {
+      setSelectedStack(deriveDefaultStack(detectedProfile));
+    }
+  }, [detectedProfile, initialPreferences]);
+
+  const filteredCatalog = useMemo(() => {
+    const q = stackQuery.trim().toLowerCase();
+    const unselected = STACK_CATALOG.filter((item) => !selectedStack.includes(item.id));
+    if (!q) return unselected.slice(0, 12);
+    return unselected.filter((item) => item.label.toLowerCase().includes(q)).slice(0, 12);
+  }, [stackQuery, selectedStack]);
+
+  const handleAddStack = (id) => {
+    if (selectedStack.includes(id) || selectedStack.length >= MAX_STACK_ITEMS) return;
+    setSelectedStack((prev) => [...prev, id]);
+    setStackQuery("");
+  };
+
+  const handleRemoveStack = (id) => {
+    setSelectedStack((prev) => prev.filter((item) => item !== id));
+  };
+
+  const handleToggleWorkType = (id) => {
+    setSelectedWorkTypes((prev) => {
+      if (prev.includes(id)) {
+        const next = prev.filter((item) => item !== id);
+        return next.length === 0 ? prev : next;
+      }
+      return [...prev, id];
+    });
+  };
+
+  const canSubmit = selectedStack.length >= 1 && selectedWorkTypes.length >= 1 && !saving;
+
+  const detectedSummary = useMemo(() => {
+    const detected = deriveDefaultStack(detectedProfile);
+    return detected.join(", ");
+  }, [detectedProfile]);
+
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {LABEL_OPTIONS.map((opt) => {
-        const isSelected = selectedLabels.includes(opt.id);
-        return (
+    <div className="max-w-2xl mx-auto py-4">
+      <div className="bg-[#141518] border border-[#2B2E36] rounded-[4px] p-5 sm:p-7 space-y-6">
+        <div className="flex items-start justify-between gap-4 border-b border-[#22242A] pb-4">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] flex items-center justify-center shrink-0 text-[#DAFA9C]">
+              <SlidersHorizontal className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-base font-semibold text-[#F4F4F0] tracking-tight">
+                {isEditing ? "Edit Smart Match Preferences" : "Confirm your Smart Match setup"}
+              </h3>
+              <p className="text-xs text-[#A8ADB6] mt-0.5 leading-relaxed">
+                {detectedProfile
+                  ? `We detected ${detectedSummary} from your GitHub repos. Confirm or adjust in 10 seconds — saved across devices.`
+                  : "Pick your stack and goal so Smart Match fetches the right open issues every time."}
+              </p>
+            </div>
+          </div>
+          {isEditing && onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              aria-label="Close setup"
+              className="p-1.5 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] text-[#8C929C] hover:text-[#F4F4F0] hover:border-[#3A3E48] transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Step 1: Stack (1-3 required, searchable catalog) */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-xs font-mono uppercase tracking-wider text-[#F4F4F0]">
+              1. Your stack <span className="text-[#8C929C]">(pick 1–{MAX_STACK_ITEMS})</span>
+            </label>
+            <span className="text-[11px] font-mono text-[#8C929C] tabular-nums">
+              {selectedStack.length}/{MAX_STACK_ITEMS} selected
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {selectedStack.map((item) => (
+              <span
+                key={item}
+                className="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-[4px] bg-[#17181B] text-[#DAFA9C] border border-[#DAFA9C]/50 font-medium"
+              >
+                {item}
+                <button
+                  type="button"
+                  onClick={() => handleRemoveStack(item)}
+                  aria-label={`Remove ${item}`}
+                  className="text-[#DAFA9C]/70 hover:text-[#DAFA9C] cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            ))}
+            {selectedStack.length === 0 && (
+              <span className="text-xs text-[#F59E0B] font-mono">
+                Select at least 1 language or framework below
+              </span>
+            )}
+          </div>
+
+          {selectedStack.length < MAX_STACK_ITEMS && (
+            <div className="space-y-2 pt-1">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[#8C929C] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={stackQuery}
+                  onChange={(e) => setStackQuery(e.target.value)}
+                  placeholder="Search languages & frameworks (e.g. React, Python, Rust)..."
+                  aria-label="Search stack"
+                  className="w-full pl-8 pr-3 py-2 text-xs bg-[#0B0C0E] border border-[#22242A] focus:border-[#DAFA9C]/60 rounded-[4px] text-[#F4F4F0] placeholder-[#6B7280] outline-none font-mono"
+                />
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {filteredCatalog.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleAddStack(item.id)}
+                    className="text-xs font-mono px-2.5 py-1 rounded-[4px] bg-[#0B0C0E] text-[#A8ADB6] border border-[#22242A] hover:border-[#3A3E48] hover:text-[#F4F4F0] transition-colors cursor-pointer"
+                  >
+                    + {item.label}
+                  </button>
+                ))}
+                {filteredCatalog.length === 0 && (
+                  <span className="text-xs text-[#8C929C] font-mono">
+                    No matching stack items found.
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Step 2: What kind of work do you want? */}
+        <div className="space-y-2.5">
+          <label className="block text-xs font-mono uppercase tracking-wider text-[#F4F4F0]">
+            2. What kind of work do you want?
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {WORK_TYPE_OPTIONS.map((opt) => {
+              const Icon = WORK_TYPE_ICONS[opt.id] || Sparkles;
+              const active = selectedWorkTypes.includes(opt.id);
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleToggleWorkType(opt.id)}
+                  className={`inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-[4px] border transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#17181B] text-[#DAFA9C] border-[#DAFA9C]/55 font-medium"
+                      : "bg-[#0B0C0E] text-[#A8ADB6] border-[#22242A] hover:border-[#3A3E48] hover:text-[#F4F4F0]"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{opt.label}</span>
+                  {active && <Check className="w-3 h-3 ml-0.5" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Step 3: How much time do you have? */}
+        <div className="space-y-2.5">
+          <label className="block text-xs font-mono uppercase tracking-wider text-[#F4F4F0]">
+            3. How much time do you have?
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {TIME_BUDGET_OPTIONS.map((opt) => {
+              const Icon = TIME_BUDGET_ICONS[opt.id] || Clock;
+              const active = timeBudget === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTimeBudget(opt.id)}
+                  className={`flex flex-col items-start text-left p-3 rounded-[4px] border transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#17181B] border-[#DAFA9C]/60 text-[#F4F4F0]"
+                      : "bg-[#0B0C0E] border-[#22242A] text-[#A8ADB6] hover:border-[#3A3E48]"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <Icon className={`w-3.5 h-3.5 ${active ? "text-[#DAFA9C]" : "text-[#8C929C]"}`} />
+                    <span className="text-xs font-semibold">{opt.label}</span>
+                  </div>
+                  <span className="text-[11px] font-mono text-[#8C929C]">{opt.sublabel}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Optional toggle: Fast-merging maintainers */}
+        <label className="flex items-start gap-3 p-3.5 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] hover:border-[#3A3E48] transition-colors cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={fastMergeOnly}
+            onChange={(e) => setFastMergeOnly(e.target.checked)}
+            className="mt-0.5 accent-[#DAFA9C] w-4 h-4 cursor-pointer"
+          />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#F4F4F0]">
+              <GitMerge className="w-3.5 h-3.5 text-[#34D399]" />
+              Prioritize maintainers who merge PRs quickly
+            </div>
+            <p className="text-[11px] text-[#8C929C] mt-0.5 leading-relaxed">
+              Boosts repositories with high PR merge rates and recent maintainer activity.
+            </p>
+          </div>
+        </label>
+
+        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[#22242A]">
+          {isEditing && onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="px-4 py-2 text-xs font-medium bg-[#0B0C0E] border border-[#2B2E36] hover:border-[#3A3E48] text-[#A8ADB6] hover:text-[#F4F4F0] rounded-[4px] transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+          )}
           <button
-            key={opt.id}
             type="button"
-            onClick={() => onToggle(opt.id)}
-            className={`text-xs font-mono px-2.5 py-1 rounded-[4px] border transition-colors cursor-pointer ${isSelected
-                ? "bg-[#17181B] text-[#DAFA9C] border-[#DAFA9C]/50 font-medium"
-                : "bg-[#0B0C0E] text-[#8C929C] border-[#22242A] hover:border-[#3A3E48] hover:text-[#F4F4F0]"
-              }`}
+            disabled={!canSubmit}
+            onClick={() =>
+              onSave({
+                stack: selectedStack,
+                workTypes: selectedWorkTypes,
+                timeBudget,
+                fastMergeOnly,
+              })
+            }
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] transition-colors cursor-pointer disabled:opacity-50"
           >
-            {opt.label}
+            {saving ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Target className="w-3.5 h-3.5" />
+            )}
+            {saving ? "Saving..." : "Save & Find Matches"}
           </button>
-        );
-      })}
+        </div>
+      </div>
     </div>
   );
 };
@@ -170,13 +442,26 @@ const LabelPreferences = ({ selectedLabels, onToggle }) => {
 const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBookmark }) => {
   const navigate = useNavigate();
   const { isSupporter, loading: supporterLoading } = useSupporter();
-  const [preferredLabels, setPreferredLabels] = useState(getStoredLabels);
-  const [draftLabels, setDraftLabels] = useState(getStoredLabels);
+
+  const [preferences, setPreferences] = useState(null);
+  const [prefsLoading, setPrefsLoading] = useState(true);
+  const [editingPrefs, setEditingPrefs] = useState(false);
+  const [savingPrefs, setSavingPrefs] = useState(false);
+
+  const [detectedProfile, setDetectedProfile] = useState(null);
+  const [detectingProfile, setDetectingProfile] = useState(false);
+  const [freeSetupStarted, setFreeSetupStarted] = useState(false);
+
   const [hiddenUrls, setHiddenUrls] = useState(() => getLocalDismissedUrls());
   const [lastDismissed, setLastDismissed] = useState(null);
   const [kitIssue, setKitIssue] = useState(null);
 
+  // Short anti-spam cooldown for Supporters (5s) instead of 2-per-5m lockout
+  const [supporterCooldown, setSupporterCooldown] = useState(0);
+  const trackedRunIdRef = useRef(null);
+
   const {
+    runId,
     matches,
     userProfile,
     loading,
@@ -189,7 +474,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     totalAvailable,
     fallbackUsed,
     widened,
-  } = useSmartMatch(username, token, { userId, preferredLabels, isSupporter });
+  } = useSmartMatch(username, token, { userId, preferences, isSupporter });
 
   const { isRateLimited, remainingCooldown, checkRateLimit, recordAttempt } = useRateLimiter({
     maxAttempts: 2,
@@ -197,50 +482,179 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     cooldownMs: 60 * 1000,
   });
 
-  const effectiveRateLimited = !isSupporter && isRateLimited;
+  const effectiveRateLimited = isSupporter ? supporterCooldown > 0 : isRateLimited;
+  const effectiveCooldownSeconds = isSupporter ? supporterCooldown : remainingCooldown;
 
-  const labelsDirty =
-    [...draftLabels].sort().join(",") !== [...preferredLabels].sort().join(",");
+  // Countdown timer for Supporter 5s anti-spam cooldown
+  useEffect(() => {
+    if (supporterCooldown <= 0) return undefined;
+    const timer = setInterval(() => {
+      setSupporterCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [supporterCooldown]);
 
-  const handleLabelToggle = (labelId) => {
-    setDraftLabels((prev) => {
-      if (prev.includes(labelId)) {
-        const next = prev.filter((l) => l !== labelId);
-        return next.length === 0 ? prev : next;
-      }
-      return [...prev, labelId];
+  // 1. Load saved preferences from profiles.smart_match_preferences
+  useEffect(() => {
+    let cancelled = false;
+    setPrefsLoading(true);
+    fetchSmartMatchPreferences(userId)
+      .then((saved) => {
+        if (!cancelled) {
+          setPreferences(saved);
+          setPrefsLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPrefsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  // 2. When no preferences are saved (for Supporters immediately, or for Free users once they start),
+  //    detect their GitHub profile first to pre-fill the 3-step setup card.
+  const needsSetup =
+    !prefsLoading && !preferences && (isSupporter || freeSetupStarted);
+
+  useEffect(() => {
+    if (!needsSetup || !username || detectedProfile || detectingProfile) return;
+    let cancelled = false;
+    setDetectingProfile(true);
+
+    Promise.all([
+      extractUserProfile(username, token),
+      userId ? fetchUserTechStack(userId) : Promise.resolve([]),
+    ])
+      .then(([profile, techStack]) => {
+        if (cancelled) return;
+        const merged = profile
+          ? { ...profile, techStack }
+          : { username, topLanguages: [], detectedFrameworks: [], techStack };
+        setDetectedProfile(merged);
+      })
+      .finally(() => {
+        if (!cancelled) setDetectingProfile(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [needsSetup, username, token, userId, detectedProfile, detectingProfile]);
+
+  // 3. Auto-run for Supporters once preferences are confirmed and no cached result exists
+  useEffect(() => {
+    if (
+      !prefsLoading &&
+      preferences &&
+      !editingPrefs &&
+      isSupporter &&
+      username &&
+      !isCached &&
+      !loading
+    ) {
+      fetchMatches(false, { preferencesOverride: preferences });
+    }
+  }, [prefsLoading, preferences, editingPrefs, isSupporter, username]);
+
+  // 4. Log `matches_shown` funnel event once per Smart Match run
+  useEffect(() => {
+    if (!runId || !matches || matches.length === 0) return;
+    if (trackedRunIdRef.current === runId) return;
+    trackedRunIdRef.current = runId;
+
+    trackSmartMatchEvent({
+      eventType: "matches_shown",
+      runId,
+      userId,
+      metadata: {
+        count: matches.length,
+        isSupporter,
+        limited,
+        widened,
+        fallbackUsed,
+        stack: preferences?.stack || [],
+        workTypes: preferences?.workTypes || [],
+        timeBudget: preferences?.timeBudget || null,
+        fastMergeOnly: Boolean(preferences?.fastMergeOnly),
+      },
     });
-  };
+  }, [runId, matches, userId, isSupporter, limited, widened, fallbackUsed, preferences]);
 
-  const handleApplyLabels = () => {
+  const handleSavePreferences = async (draft) => {
     if (!isSupporter && !checkRateLimit()) return;
-    if (!isSupporter) recordAttempt();
-    setPreferredLabels(draftLabels);
-    setStoredLabels(draftLabels);
-    refresh(draftLabels);
-  };
+    setSavingPrefs(true);
+    try {
+      const saved = await saveSmartMatchPreferences(userId, draft);
+      setPreferences(saved);
+      setEditingPrefs(false);
 
-  const handleResetLabelsAndRetry = () => {
-    setDraftLabels(DEFAULT_LABELS);
-    setPreferredLabels(DEFAULT_LABELS);
-    setStoredLabels(DEFAULT_LABELS);
-    refresh(DEFAULT_LABELS);
+      trackSmartMatchEvent({
+        eventType: "preferences_saved",
+        userId,
+        metadata: {
+          stack: saved.stack,
+          workTypes: saved.workTypes,
+          timeBudget: saved.timeBudget,
+          fastMergeOnly: saved.fastMergeOnly,
+        },
+      });
+
+      if (isSupporter) {
+        setSupporterCooldown(SUPPORTER_COOLDOWN_SECONDS);
+      } else {
+        recordAttempt();
+      }
+
+      refresh({
+        preferencesOverride: saved,
+        prefetchedProfile: detectedProfile || userProfile || null,
+      });
+    } finally {
+      setSavingPrefs(false);
+    }
   };
 
   const handleRefresh = () => {
-    if (!isSupporter && !checkRateLimit()) return;
-    if (!isSupporter) recordAttempt();
-    const nextLabels = labelsDirty ? draftLabels : preferredLabels;
-    if (labelsDirty) {
-      setPreferredLabels(nextLabels);
-      setStoredLabels(nextLabels);
+    if (isSupporter) {
+      if (supporterCooldown > 0) return;
+      setSupporterCooldown(SUPPORTER_COOLDOWN_SECONDS);
+    } else {
+      if (!checkRateLimit()) return;
+      recordAttempt();
     }
-    refresh(nextLabels);
+
+    // Pass currently visible issue URLs so Re-analyze returns fresh issues
+    const currentlyShownUrls = (matches || []).map((m) => m.url).filter(Boolean);
+    refresh({
+      preferencesOverride: preferences,
+      excludeUrls: currentlyShownUrls,
+      prefetchedProfile: userProfile || detectedProfile || null,
+    });
+  };
+
+  const handleAnalyzeFreePreview = () => {
+    if (!preferences) {
+      setFreeSetupStarted(true);
+      return;
+    }
+    if (!checkRateLimit()) return;
+    recordAttempt();
+    refresh({ preferencesOverride: preferences });
   };
 
   const handleDismissMatch = async (issue) => {
     const issueUrl = issue.url;
     setLastDismissed({ url: issueUrl, title: issue.title });
+    trackSmartMatchEvent({
+      eventType: "issue_dismissed",
+      runId,
+      issueUrl,
+      repo: issue.repo,
+      userId,
+      metadata: { matchScore: issue.matchScore ?? null },
+    });
     const nextSet = await recordDismissal({
       userId,
       issue,
@@ -259,19 +673,28 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     setLastDismissed(null);
   };
 
-  const visibleMatches = (matches || []).filter((issue) => !hiddenUrls.has(issue.url));
-
-  const handleAnalyze = () => {
-    if (!isSupporter && !checkRateLimit()) return;
-    if (!isSupporter) recordAttempt();
-    refresh(draftLabels);
+  const handleOpenKit = (issue) => {
+    trackSmartMatchEvent({
+      eventType: "kit_opened",
+      runId,
+      issueUrl: issue.url,
+      repo: issue.repo,
+      userId,
+      metadata: { matchScore: issue.matchScore ?? null },
+    });
+    setKitIssue({
+      url: issue.url,
+      title: issue.title,
+      body: issue.body,
+      repo: issue.repo,
+      language:
+        issue.language ||
+        userProfile?.topLanguages?.[0]?.language ||
+        "",
+    });
   };
 
-  useEffect(() => {
-    if (isSupporter && username && !isCached && !loading) {
-      fetchMatches();
-    }
-  }, [isSupporter, username]);
+  const visibleMatches = (matches || []).filter((issue) => !hiddenUrls.has(issue.url));
 
   const getTimeAgo = (timestamp) => {
     if (!timestamp) return "";
@@ -283,8 +706,24 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     return `${hours}h ago`;
   };
 
-  // Free preview intro for non-supporters
-  if (!supporterLoading && !isSupporter && (!matches || matches.length === 0) && !loading) {
+  // Initial preferences check
+  if (prefsLoading || supporterLoading) {
+    return (
+      <div className="flex items-center justify-center py-20 text-xs font-mono text-[#8C929C] gap-2">
+        <Loader2 className="w-4 h-4 animate-spin text-[#DAFA9C]" />
+        Loading Smart Match...
+      </div>
+    );
+  }
+
+  // Free preview intro for non-supporters before they start setup or run preview
+  if (
+    !isSupporter &&
+    !freeSetupStarted &&
+    (!matches || matches.length === 0) &&
+    !loading &&
+    !editingPrefs
+  ) {
     return (
       <div className="py-8">
         <div className="bg-[#141518] border border-[#2B2E36] rounded-[4px] p-6 sm:p-8 max-w-md mx-auto">
@@ -296,15 +735,15 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
             Preview AI Smart Matching
           </h3>
           <p className="text-xs sm:text-sm text-[#A8ADB6] mb-5 leading-relaxed">
-            Analyze your GitHub repositories and surface your{" "}
-            <span className="text-[#F4F4F0] font-medium">top 2 matched issues</span> for free. Supporters unlock the full ranked queue and unlimited re-scans.
+            Analyze your GitHub repositories, confirm your stack & goal in 10 seconds, and surface your{" "}
+            <span className="text-[#F4F4F0] font-medium">top 2 matched issues</span> for free. Supporters unlock the full ranked queue and instant re-scans.
           </p>
 
           <ul className="space-y-2 mb-6">
             {[
-              "Matches stack from your actual GitHub repos",
-              "Scores codebase scope against your experience",
-              "Includes concrete reasoning for each match",
+              "Pre-fills your stack from your actual GitHub repos",
+              "Matches by work type, time budget & repo merge velocity",
+              "Includes concrete AI reasoning for each match",
             ].map((feature, i) => (
               <li key={i} className="flex items-center gap-2 text-xs text-[#A8ADB6]">
                 <Zap className="w-3.5 h-3.5 text-[#DAFA9C] shrink-0" />
@@ -312,6 +751,19 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
               </li>
             ))}
           </ul>
+
+          {preferences && (
+            <div className="mb-4 px-3 py-2 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] flex items-center justify-between gap-2 text-xs font-mono text-[#A8ADB6]">
+              <span className="truncate">{formatPreferencesSummary(preferences)}</span>
+              <button
+                type="button"
+                onClick={() => setEditingPrefs(true)}
+                className="text-[#DAFA9C] hover:underline shrink-0 cursor-pointer"
+              >
+                Edit
+              </button>
+            </div>
+          )}
 
           {isRateLimited ? (
             <div className="inline-flex items-center gap-2 text-[#F59E0B] text-xs font-mono mb-2">
@@ -321,7 +773,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
           ) : (
             <button
               type="button"
-              onClick={handleAnalyze}
+              onClick={handleAnalyzeFreePreview}
               disabled={loading}
               className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold transition-colors cursor-pointer disabled:opacity-50 text-xs min-h-[44px]"
             >
@@ -342,6 +794,30 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     );
   }
 
+  // Detecting GitHub profile before showing the pre-filled 3-step setup
+  if (detectingProfile && !detectedProfile) {
+    return (
+      <SmartMatchLoadingScreen
+        title="Analyzing your GitHub profile"
+        subtitle="Scanning your public repositories and manifests so we can pre-fill your Smart Match setup."
+      />
+    );
+  }
+
+  // Detect -> Confirm setup step (first-time or editing)
+  if (needsSetup || editingPrefs) {
+    return (
+      <SmartMatchSetupCard
+        detectedProfile={userProfile || detectedProfile}
+        initialPreferences={preferences}
+        saving={savingPrefs}
+        isEditing={Boolean(preferences)}
+        onSave={handleSavePreferences}
+        onCancel={preferences ? () => setEditingPrefs(false) : null}
+      />
+    );
+  }
+
   if (loading && (!matches || matches.length === 0)) {
     return <SmartMatchLoadingScreen />;
   }
@@ -355,15 +831,11 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
         <h3 className="text-base font-semibold text-[#F4F4F0] mb-1.5">Smart Match failed</h3>
         <p className="text-xs text-[#A8ADB6] mb-5 text-center max-w-sm">{error}</p>
 
-        <div className="w-full max-w-md mb-5 p-3.5 rounded-[4px] bg-[#0B0C0E] border border-[#22242A]">
-          <div className="flex items-center gap-2 mb-2 select-none">
-            <Tag className="w-3.5 h-3.5 text-[#8C929C]" />
-            <span className="text-[11px] font-mono text-[#8C929C] uppercase tracking-wider">
-              Adjust Issue Labels
-            </span>
+        {preferences && (
+          <div className="mb-5 px-3.5 py-2 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] text-xs font-mono text-[#A8ADB6]">
+            {formatPreferencesSummary(preferences)}
           </div>
-          <LabelPreferences selectedLabels={draftLabels} onToggle={handleLabelToggle} />
-        </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-center gap-2.5">
           <button
@@ -373,16 +845,16 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
             className="flex items-center gap-2 px-4 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] transition-colors cursor-pointer text-xs font-semibold disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            {labelsDirty ? "Apply Labels & Retry" : "Try Again"}
+            {effectiveRateLimited ? `Wait ${effectiveCooldownSeconds}s` : "Try Again"}
           </button>
           <button
             type="button"
-            onClick={handleResetLabelsAndRetry}
+            onClick={() => setEditingPrefs(true)}
             disabled={loading}
             className="flex items-center gap-2 px-4 py-2 bg-[#17181B] border border-[#2B2E36] hover:border-[#3A3E48] text-[#F4F4F0] rounded-[4px] transition-colors cursor-pointer text-xs font-medium disabled:opacity-50"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Reset to Default Labels
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            Edit Preferences
           </button>
         </div>
       </div>
@@ -391,49 +863,54 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
 
   return (
     <div>
-      {userProfile && (
+      {/* Compact Confirmed Summary Bar */}
+      {preferences && (
         <div className="bg-[#141518] border border-[#2B2E36] rounded-[4px] p-4 sm:p-5 mb-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+            <div className="flex items-start sm:items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] flex items-center justify-center shrink-0 text-[#DAFA9C]">
                 <Target className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-xs font-mono uppercase tracking-wider text-[#F4F4F0]">
-                  Detected Stack Profile
-                </h3>
-                <div className="flex flex-wrap gap-1.5 mt-1.5">
-                  {Array.from(
-                    new Set([
-                      ...(userProfile.techStack || []),
-                      ...(userProfile.detectedFrameworks || []),
-                      ...(userProfile.techStack?.length || userProfile.detectedFrameworks?.length
-                        ? []
-                        : (userProfile.topLanguages || []).map((lang) => lang.language)),
-                    ])
-                  )
-                    .slice(0, 10)
-                    .map((tech) => (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs sm:text-sm font-medium text-[#F4F4F0] truncate">
+                    {formatPreferencesSummary(preferences)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingPrefs(true)}
+                    className="text-xs font-mono text-[#DAFA9C] hover:underline cursor-pointer shrink-0"
+                  >
+                    (Edit)
+                  </button>
+                </div>
+
+                {userProfile && (
+                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span className="text-[11px] font-mono text-[#8C929C]">GitHub signals:</span>
+                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-[4px] bg-[#17181B] text-[#DAFA9C] border border-[#2B2E36]">
+                      {userProfile.experienceLevel}
+                    </span>
+                    {typeof userProfile.externalPRCount === "number" &&
+                      userProfile.externalPRCount > 0 && (
+                        <span className="text-[11px] font-mono px-2 py-0.5 rounded-[4px] bg-[#0B0C0E] text-[#34D399] border border-[#34D399]/30 tabular-nums">
+                          {userProfile.externalPRCount} external PRs
+                        </span>
+                      )}
+                    {(userProfile.detectedFrameworks || []).slice(0, 4).map((fw) => (
                       <span
-                        key={tech}
-                        className="text-xs font-mono px-2 py-0.5 rounded-[4px] bg-[#0B0C0E] text-[#A8ADB6] border border-[#22242A]"
+                        key={fw}
+                        className="text-[11px] font-mono px-2 py-0.5 rounded-[4px] bg-[#0B0C0E] text-[#A8ADB6] border border-[#22242A]"
                       >
-                        {tech}
+                        {fw}
                       </span>
                     ))}
-                  <span className="text-xs font-mono px-2 py-0.5 rounded-[4px] bg-[#17181B] text-[#DAFA9C] border border-[#2B2E36]">
-                    {userProfile.experienceLevel}
-                  </span>
-                  {typeof userProfile.externalPRCount === "number" && userProfile.externalPRCount > 0 && (
-                    <span className="text-xs font-mono px-2 py-0.5 rounded-[4px] bg-[#0B0C0E] text-[#34D399] border border-[#34D399]/30 tabular-nums">
-                      {userProfile.externalPRCount} external PRs
-                    </span>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t border-[#22242A] sm:border-0">
+            <div className="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t border-[#22242A] sm:border-0 shrink-0">
               {lastAnalyzedAt && (
                 <span className="flex items-center gap-1.5 text-xs font-mono text-[#8C929C] tabular-nums">
                   <Clock className="w-3.5 h-3.5" />
@@ -443,7 +920,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
               {effectiveRateLimited ? (
                 <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-[#0B0C0E] text-[#F59E0B] border border-[#F59E0B]/30 rounded-[4px] tabular-nums">
                   <ShieldAlert className="w-3.5 h-3.5" />
-                  Wait {remainingCooldown}s
+                  Wait {effectiveCooldownSeconds}s
                 </div>
               ) : (
                 <button
@@ -451,7 +928,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
                   onClick={handleRefresh}
                   disabled={loading}
                   className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] transition-colors cursor-pointer disabled:opacity-50"
-                  title="Re-analyze your profile and find new matches"
+                  title="Fetch fresh issues and skip previously shown matches"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
                   {loading ? "Analyzing..." : "Re-analyze"}
@@ -459,41 +936,18 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
               )}
             </div>
           </div>
-
-          <div className="mt-4 pt-3.5 border-t border-[#22242A]">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <div className="flex items-center gap-2 select-none">
-                <Tag className="w-3.5 h-3.5 text-[#8C929C]" />
-                <span className="text-[11px] font-mono text-[#8C929C] uppercase tracking-wider">
-                  Issue Labels
-                </span>
-              </div>
-              {labelsDirty && (
-                <button
-                  type="button"
-                  onClick={handleApplyLabels}
-                  disabled={loading || effectiveRateLimited}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} />
-                  Apply Labels & Re-scan
-                </button>
-              )}
-            </div>
-            <LabelPreferences selectedLabels={draftLabels} onToggle={handleLabelToggle} />
-          </div>
         </div>
       )}
 
       {widened && matches && matches.length > 0 && (
         <div className="mb-4 px-3.5 py-2.5 rounded-[4px] bg-[#141518] border border-[#2B2E36] text-xs text-[#A8ADB6] font-mono">
-          Few exact matches for those labels — widened to include closely related beginner issues in your stack.
+          Few exact matches for that narrow combo — widened to include closely related beginner issues in your stack.
         </div>
       )}
 
       {fallbackUsed && matches && matches.length > 0 && (
         <div className="mb-4 px-3.5 py-2.5 rounded-[4px] bg-[#141518] border border-[#F59E0B]/30 text-xs text-[#A8ADB6] font-mono">
-          AI explanation service timed out — showing deterministic ranking scored by stack fit, repo health, clarity, and claim risk.
+          AI explanation service timed out — showing deterministic ranking scored by stack fit, goal, repo health, clarity, and claim risk.
         </div>
       )}
 
@@ -525,18 +979,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
                   isBookmarked={bookmarkedIssues?.has(issue.url)}
                   onToggleBookmark={() => onToggleBookmark?.(issue)}
                   onDismiss={() => handleDismissMatch(issue)}
-                  onOpenKit={() =>
-                    setKitIssue({
-                      url: issue.url,
-                      title: issue.title,
-                      body: issue.body,
-                      repo: issue.repo,
-                      language:
-                        issue.language ||
-                        userProfile?.topLanguages?.[0]?.language ||
-                        "",
-                    })
-                  }
+                  onOpenKit={() => handleOpenKit(issue)}
                 />
               ))}
               {limited && (
@@ -568,18 +1011,18 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
           <GitPullRequest className="w-10 h-10 text-[#DAFA9C] mx-auto mb-3" />
           <h3 className="text-base font-semibold text-[#F4F4F0] mb-1.5">No matches generated yet</h3>
           <p className="text-xs text-[#A8ADB6] mb-5">
-            Run a quick scan of your public GitHub repos to rank matching open issues.
+            Run a quick scan to rank matching open issues for your confirmed stack and goal.
           </p>
           {effectiveRateLimited && (
             <div className="inline-flex items-center gap-2 text-[#F59E0B] text-xs font-mono mb-4">
               <ShieldAlert className="w-4 h-4" />
-              Rate limited — try again in {remainingCooldown}s
+              Rate limited — try again in {effectiveCooldownSeconds}s
             </div>
           )}
           <div>
             <button
               type="button"
-              onClick={handleAnalyze}
+              onClick={handleRefresh}
               disabled={loading || effectiveRateLimited}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold transition-colors cursor-pointer disabled:opacity-50 text-xs"
             >
@@ -590,7 +1033,11 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
               ) : (
                 <GitPullRequest className="w-4 h-4" />
               )}
-              {loading ? "Analyzing..." : effectiveRateLimited ? `Wait ${remainingCooldown}s` : "Analyze My Profile"}
+              {loading
+                ? "Analyzing..."
+                : effectiveRateLimited
+                  ? `Wait ${effectiveCooldownSeconds}s`
+                  : "Find Matching Issues"}
             </button>
           </div>
         </div>
@@ -815,7 +1262,7 @@ const UpgradeMatchCard = ({ moreCount, onUpgrade }) => (
       {moreCount ? `${moreCount}+ additional matches` : "Full match queue locked"}
     </h3>
     <p className="text-xs text-[#A8ADB6] mb-5 leading-relaxed max-w-[230px]">
-      Core previews your top 2 matched issues. Upgrade to unlock the full ranked list and unlimited re-scans.
+      Core previews your top 2 matched issues. Upgrade to unlock the full ranked list and instant re-scans.
     </p>
     <button
       type="button"

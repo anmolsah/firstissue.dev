@@ -74,16 +74,16 @@ serve(async (req: Request) => {
 Given a developer's profile (including their self-declared tech stack) and a list of open GitHub issues, score each issue from 0.0 to 1.0 on how well it matches the developer.
 
 Scoring criteria (in order of importance):
-1. **Tech Stack Alignment** (highest weight): Match the developer's declared tech stack and frameworks. A React developer should score React issues much higher than Vue issues. Language match alone is not enough — framework matters most.
-2. **Difficulty Appropriateness**: Match issue complexity to the developer's experience level. Beginners should get simple, well-documented issues. Advanced developers should get meatier challenges.
-3. **Repo Quality**: Prefer issues from repos with 10+ stars, recent activity, and responsive maintainers. Penalize issues from very low-quality repos (< 5 stars, no recent updates).
+1. **Stated Goal & Tech Stack Alignment** (highest weight): Match the developer's confirmed stack, desired work types (e.g., bug fixes, UI/frontend, documentation, tests, small features), and frameworks from their GitHub repos. Framework and goal match matter most.
+2. **Time Budget & Difficulty Fit**: Respect their stated time budget (Quick win <2h = tightly scoped/docs/tests/small fix; A weekend = medium bug fix or small feature; Something deeper = larger feature or architecture) alongside their experience level.
+3. **Repo Quality & Merge Speed**: Prefer active repos with 10+ stars and responsive maintainers. If the developer enabled "Prioritize fast-merging maintainers", heavily reward repos with strong merge rates and quick turnaround.
 4. **Issue Quality**: Prefer issues with clear, detailed descriptions over vague one-liners. Issues with 0 comments and poor descriptions should score lower.
 5. **Uniqueness**: If multiple issues are nearly identical tasks (e.g., "Create X Theme: Y Section"), they should NOT all get the same high score. Give the BEST one a high score and progressively lower scores to the rest. Developers want variety.
 
 CRITICAL RULES:
 - Do NOT give the same score to multiple similar issues. Differentiate them.
 - Scores should span a wide range (use the full 0.0 to 1.0 scale).
-- Every reason must be specific to the issue, not generic.
+- Every reason must be specific to the issue AND connect the user's GitHub history or stated goal (e.g. "Matches your React/Tailwind repos and fits a quick UI fix in a fast-merging repo").
 
 Return ONLY valid JSON, no markdown, no explanation. Format:
 {
@@ -107,9 +107,27 @@ Sort by matchScore descending. Include ALL issues from the input.`;
       ? `- External Open-Source PR Contributions (12mo): ${userProfile.externalPRCount} (total PRs: ${userProfile.totalPRCount ?? userProfile.externalPRCount})`
       : "";
 
+    const prefs = userProfile.preferences || null;
+    const confirmedStackDisplay = prefs?.stack?.length
+      ? `- Confirmed Target Stack: ${prefs.stack.join(", ")}`
+      : "";
+    const workTypesDisplay = prefs?.workTypes?.length
+      ? `- Desired Work Types: ${prefs.workTypes.join(", ")}`
+      : "";
+    const timeBudgetDisplay = prefs?.timeBudget
+      ? `- Time Budget: ${prefs.timeBudget === "quick" ? "Quick win (< 2 hours)" : prefs.timeBudget === "weekend" ? "A weekend" : "Something deeper"}`
+      : "";
+    const fastMergeDisplay = prefs?.fastMergeOnly
+      ? `- Maintainer Preference: Prioritize maintainers who merge PRs quickly`
+      : "";
+
     const userPrompt = `## Developer Profile
 - Username: ${userProfile.username}
 - Top Languages: ${userProfile.topLanguages.map((l: any) => `${l.language} (${l.repoCount} repos)`).join(", ")}
+${confirmedStackDisplay}
+${workTypesDisplay}
+${timeBudgetDisplay}
+${fastMergeDisplay}
 ${techStackDisplay}
 ${frameworksDisplay}
 ${externalPrDisplay}

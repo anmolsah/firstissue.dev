@@ -1,23 +1,24 @@
 import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { runSmartMatch } from '../services/smartMatch';
+import { buildPreferencesCacheKey } from '../utils/smartMatchPreferences';
 
 /**
  * Query key factory for smart match
  */
 const smartMatchKeys = {
-  forUser: (username, preferredLabels, userId) => [
+  forUser: (username, preferences, userId) => [
     'smartMatch',
     username,
     userId || 'anon',
-    [...(preferredLabels || [])].sort().join(',') || 'default',
+    buildPreferencesCacheKey(preferences),
   ],
 };
 
-export const useSmartMatch = (username, token, { userId, preferredLabels, isSupporter = false } = {}) => {
+export const useSmartMatch = (username, token, { userId, preferences, isSupporter = false } = {}) => {
   const queryClient = useQueryClient();
 
-  const queryKey = smartMatchKeys.forUser(username, preferredLabels, userId);
+  const queryKey = smartMatchKeys.forUser(username, preferences, userId);
 
   const {
     data,
@@ -30,11 +31,11 @@ export const useSmartMatch = (username, token, { userId, preferredLabels, isSupp
     queryFn: () =>
       runSmartMatch(username, token, import.meta.env.VITE_SUPABASE_URL, {
         userId,
-        preferredLabels,
+        preferences,
         isSupporter,
         forceRefresh: false,
       }),
-    enabled: false, // Manual trigger only — don't auto-fetch
+    enabled: false, // Manual trigger only — orchestrated by Detect -> Confirm -> Match flow
     staleTime: 10 * 60 * 1000, // 10 minutes
     gcTime: 15 * 60 * 1000,    // 15 minutes
     retry: false,
@@ -43,13 +44,14 @@ export const useSmartMatch = (username, token, { userId, preferredLabels, isSupp
   const loading = isLoading || isFetching;
   const error = queryError?.message || null;
 
-  const fetchMatches = useCallback(async (forceRefresh = false, labelsOverride = null) => {
+  const fetchMatches = useCallback(async (
+    forceRefresh = false,
+    { preferencesOverride = null, excludeUrls = [], prefetchedProfile = null } = {}
+  ) => {
     if (!username) return;
 
-    const targetLabels = Array.isArray(labelsOverride) && labelsOverride.length > 0
-      ? labelsOverride
-      : preferredLabels;
-    const targetKey = smartMatchKeys.forUser(username, targetLabels, userId);
+    const targetPrefs = preferencesOverride || preferences;
+    const targetKey = smartMatchKeys.forUser(username, targetPrefs, userId);
 
     if (forceRefresh) {
       await queryClient.invalidateQueries({ queryKey: targetKey });
@@ -61,24 +63,27 @@ export const useSmartMatch = (username, token, { userId, preferredLabels, isSupp
         queryFn: () =>
           runSmartMatch(username, token, import.meta.env.VITE_SUPABASE_URL, {
             userId,
-            preferredLabels: targetLabels,
+            preferences: targetPrefs,
             isSupporter,
             forceRefresh,
+            excludeUrls,
+            prefetchedProfile,
           }),
         staleTime: forceRefresh ? 0 : 10 * 60 * 1000,
       });
     } catch {
       // Error state is automatically captured by TanStack Query's queryError
     }
-  }, [username, token, userId, preferredLabels, isSupporter, queryClient]);
+  }, [username, token, userId, preferences, isSupporter, queryClient]);
 
-  const refresh = useCallback((labelsOverride = null) => {
-    return fetchMatches(true, labelsOverride);
+  const refresh = useCallback((options = {}) => {
+    return fetchMatches(true, options);
   }, [fetchMatches]);
 
   const isCached = !!data && dataUpdatedAt && (Date.now() - dataUpdatedAt) < 10 * 60 * 1000;
 
   return {
+    runId: data?.runId || null,
     matches: data?.issues || null,
     userProfile: data?.userProfile || null,
     loading,
