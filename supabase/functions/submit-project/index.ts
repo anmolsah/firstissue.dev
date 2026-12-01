@@ -6,6 +6,7 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createUserClient, createAdminClient } from "../_shared/supabaseClient.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { indexRepoBeginnerIssues } from "../_shared/issueIndexer.ts";
 
 const VALID_CATEGORIES = new Set([
   "DevTools",
@@ -225,13 +226,36 @@ serve(async (req: Request) => {
       );
     }
 
+    // Immediately index open beginner issues into public.indexed_issues for approved repos
+    let indexedIssuesCount = 0;
+    if (autoApproved) {
+      const idxResult = await indexRepoBeginnerIssues({
+        adminClient,
+        repoFullName: canonicalFullName,
+        sourceType: "community",
+        language: record.language,
+        repoStars: record.stars,
+        repoPushedAt: record.last_pushed_at,
+        ghHeaders,
+        maxIssues: 25,
+      });
+      if (idxResult.error) {
+        console.warn("[submit-project] Issue indexing skipped/failed:", idxResult.error);
+      } else {
+        indexedIssuesCount = idxResult.indexed;
+      }
+    }
+
     return new Response(
       JSON.stringify({
         project: inserted,
         status,
         quality_checks: qualityChecks,
+        indexed_issues_count: indexedIssuesCount,
         message: autoApproved
-          ? `${canonicalFullName} passed all automated checks and is now live in Explore!`
+          ? indexedIssuesCount > 0
+            ? `${canonicalFullName} passed all checks — ${indexedIssuesCount} beginner issues are now live in Explore!`
+            : `${canonicalFullName} passed all automated checks and is now live in Explore!`
           : `${canonicalFullName} was submitted for maintainer review (needs ≥3 open beginner issues, a valid license, and recent activity for instant approval).`,
       }),
       { status: 201, headers: { ...corsHeaders, "Content-Type": "application/json" } }

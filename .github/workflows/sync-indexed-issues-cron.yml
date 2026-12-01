@@ -1,0 +1,18 @@
+name: Scheduled Indexed Issues Sync
+
+on:
+  schedule:
+    # Run every 6 hours to keep community & trusted beginner issues fresh in public.indexed_issues
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync-indexed-issues:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Invoke sync-indexed-issues Edge Function
+        run: |
+          curl --fail-with-body -sS -X POST "${{ secrets.VITE_SUPABASE_URL }}/functions/v1/sync-indexed-issues" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{"limit": 25, "maxIssuesPerRepo": 20}'

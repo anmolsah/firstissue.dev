@@ -670,25 +670,122 @@ const ExplorePage = () => {
     refetchOnWindowFocus: false,
   });
 
+  // Indexed community issues stored in public.indexed_issues (extracted from approved community_projects)
+  const { data: indexedCommunityIssues = [] } = useQuery({
+    queryKey: [
+      "explore",
+      "indexed_community_issues",
+      filters.language,
+      debouncedInput.keywords,
+      debouncedInput.minStars,
+      filters.labels.join("|"),
+    ],
+    queryFn: async () => {
+      try {
+        let query = supabase
+          .from("indexed_issues")
+          .select("*")
+          .eq("is_open", true)
+          .eq("source_type", "community")
+          .order("updated_at_upstream", { ascending: false })
+          .limit(30);
+
+        if (filters.language) {
+          query = query.ilike("language", filters.language);
+        }
+        const minStarsInt = Math.max(0, parseInt(String(debouncedInput.minStars || 0), 10) || 0);
+        if (minStarsInt > 0) {
+          query = query.gte("repo_stars", minStarsInt);
+        }
+
+        const { data, error } = await query;
+        if (error || !Array.isArray(data)) return [];
+
+        const kw = String(debouncedInput.keywords || "").trim().toLowerCase();
+        const requiredLabels = (filters.labels || []).map((l) => String(l).toLowerCase());
+
+        return data
+          .map((row) => ({
+            id: `indexed-${row.id}`,
+            number: row.issue_number,
+            title: row.title,
+            body: row.body || "",
+            html_url: row.issue_url,
+            repository_url: `https://api.github.com/repos/${row.repo_full_name}`,
+            labels: Array.isArray(row.labels) ? row.labels : [],
+            comments: Number(row.comments_count) || 0,
+            created_at: row.created_at_upstream,
+            updated_at: row.updated_at_upstream,
+            author_association: row.author_association || "NONE",
+            reactions: { total_count: Number(row.reactions_count) || 0 },
+            user: {
+              login: row.author_login || row.repo_full_name?.split("/")[0] || "maintainer",
+              avatar_url:
+                row.author_avatar_url ||
+                `https://github.com/${row.repo_full_name?.split("/")[0] || "github"}.png?size=64`,
+            },
+            repo_stars: typeof row.repo_stars === "number" ? row.repo_stars : null,
+            repo_pushed_at: row.repo_pushed_at || null,
+            repo_archived: false,
+            _from_community_index: true,
+          }))
+          .filter((item) => {
+            if (kw) {
+              const hay = `${item.title} ${item.body} ${item.repository_url}`.toLowerCase();
+              if (!hay.includes(kw)) return false;
+            }
+            if (requiredLabels.length > 0) {
+              const itemLabels = (item.labels || []).map((l) =>
+                String(typeof l === "string" ? l : l?.name || "").toLowerCase()
+              );
+              const matchesAny = requiredLabels.some((req) => itemLabels.includes(req));
+              if (!matchesAny) return false;
+            }
+            return true;
+          });
+      } catch {
+        return [];
+      }
+    },
+    enabled: selectedTab === "all",
+    staleTime: EXPLORE_STALE_TIME,
+    gcTime: EXPLORE_GC_TIME,
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+  });
+
   const issues = useMemo(() => {
     const pages = issuesInfiniteData?.pages || [];
-    if (pages.length === 0) return [];
+    const seenUrls = new Set();
     const seenIds = new Set();
     const merged = [];
-    for (const page of pages) {
-      for (const item of page.items || []) {
-        if (!seenIds.has(item.id)) {
-          seenIds.add(item.id);
-          merged.push(item);
-        }
+
+    // Surface freshly indexed community project issues inside the All Issues feed
+    if (selectedTab === "all" && indexedCommunityIssues.length > 0) {
+      for (const item of indexedCommunityIssues) {
+        if (!item?.html_url || seenUrls.has(item.html_url)) continue;
+        seenUrls.add(item.html_url);
+        seenIds.add(item.id);
+        merged.push(item);
       }
     }
+
+    for (const page of pages) {
+      for (const item of page.items || []) {
+        if (seenIds.has(item.id) || (item.html_url && seenUrls.has(item.html_url))) continue;
+        seenIds.add(item.id);
+        if (item.html_url) seenUrls.add(item.html_url);
+        merged.push(item);
+      }
+    }
+
+    if (merged.length === 0) return [];
     return applyUserAffinity(
       enrichAndSortIssues(merged, filters.sort),
       filters.sort,
       affinityProfile
     );
-  }, [issuesInfiniteData, filters.sort, affinityProfile]);
+  }, [issuesInfiniteData, indexedCommunityIssues, selectedTab, filters.sort, affinityProfile]);
 
   const visibleIssues = useMemo(
     () => issues.filter((issue) => !dismissedUrls.has(issue.html_url)),
@@ -1885,6 +1982,7 @@ const ExplorePage = () => {
         user={user}
         onSubmitted={() => {
           queryClient.invalidateQueries({ queryKey: ["explore", "community_projects"] });
+          queryClient.invalidateQueries({ queryKey: ["explore", "indexed_community_issues"] });
         }}
       />
 
@@ -1952,22 +2050,32 @@ const IssueCard = ({ issue, activeLanguage, isBookmarked, onToggleBookmark, onDi
             <img src={issue.user.avatar_url} alt="" className="w-6 h-6 rounded-[2px] object-cover" />
           </div>
           <div className="min-w-0">
-            <a
-              href={withUTM(issue.html_url, { medium: "explore", content: "repo_link" })}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-[#A8ADB6] hover:text-[#F4F4F0] font-mono font-medium transition-colors block truncate"
-              onClick={() =>
-                trackIssueClick({
-                  issueUrl: issue.html_url,
-                  source: "explore",
-                  repo: repoName,
-                  action: "repo_link",
-                })
-              }
-            >
-              {repoName}
-            </a>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <a
+                href={withUTM(issue.html_url, { medium: "explore", content: "repo_link" })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-[#A8ADB6] hover:text-[#F4F4F0] font-mono font-medium transition-colors block truncate"
+                onClick={() =>
+                  trackIssueClick({
+                    issueUrl: issue.html_url,
+                    source: "explore",
+                    repo: repoName,
+                    action: "repo_link",
+                  })
+                }
+              >
+                {repoName}
+              </a>
+              {issue._from_community_index && (
+                <span
+                  title="Indexed directly from a community-submitted repository"
+                  className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[4px] bg-[#DAFA9C]/10 border border-[#DAFA9C]/35 text-[#DAFA9C] shrink-0"
+                >
+                  Community
+                </span>
+              )}
+            </div>
             <div className="flex items-center gap-2.5 text-xs text-[#8C929C] font-mono mt-0.5 tabular-nums">
               {starLabel !== null && (
                 <span className="inline-flex items-center gap-1" title={`${issue.repo_stars} GitHub stars`}>
