@@ -171,6 +171,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
   const navigate = useNavigate();
   const { isSupporter, loading: supporterLoading } = useSupporter();
   const [preferredLabels, setPreferredLabels] = useState(getStoredLabels);
+  const [draftLabels, setDraftLabels] = useState(getStoredLabels);
   const [hiddenUrls, setHiddenUrls] = useState(() => getLocalDismissedUrls());
   const [lastDismissed, setLastDismissed] = useState(null);
   const [kitIssue, setKitIssue] = useState(null);
@@ -187,6 +188,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     limited,
     totalAvailable,
     fallbackUsed,
+    widened,
   } = useSmartMatch(username, token, { userId, preferredLabels, isSupporter });
 
   const { isRateLimited, remainingCooldown, checkRateLimit, recordAttempt } = useRateLimiter({
@@ -195,24 +197,45 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     cooldownMs: 60 * 1000,
   });
 
+  const effectiveRateLimited = !isSupporter && isRateLimited;
+
+  const labelsDirty =
+    [...draftLabels].sort().join(",") !== [...preferredLabels].sort().join(",");
+
   const handleLabelToggle = (labelId) => {
-    setPreferredLabels((prev) => {
-      let next;
+    setDraftLabels((prev) => {
       if (prev.includes(labelId)) {
-        next = prev.filter((l) => l !== labelId);
-        if (next.length === 0) return prev;
-      } else {
-        next = [...prev, labelId];
+        const next = prev.filter((l) => l !== labelId);
+        return next.length === 0 ? prev : next;
       }
-      setStoredLabels(next);
-      return next;
+      return [...prev, labelId];
     });
   };
 
+  const handleApplyLabels = () => {
+    if (!isSupporter && !checkRateLimit()) return;
+    if (!isSupporter) recordAttempt();
+    setPreferredLabels(draftLabels);
+    setStoredLabels(draftLabels);
+    refresh(draftLabels);
+  };
+
+  const handleResetLabelsAndRetry = () => {
+    setDraftLabels(DEFAULT_LABELS);
+    setPreferredLabels(DEFAULT_LABELS);
+    setStoredLabels(DEFAULT_LABELS);
+    refresh(DEFAULT_LABELS);
+  };
+
   const handleRefresh = () => {
-    if (!checkRateLimit()) return;
-    recordAttempt();
-    refresh();
+    if (!isSupporter && !checkRateLimit()) return;
+    if (!isSupporter) recordAttempt();
+    const nextLabels = labelsDirty ? draftLabels : preferredLabels;
+    if (labelsDirty) {
+      setPreferredLabels(nextLabels);
+      setStoredLabels(nextLabels);
+    }
+    refresh(nextLabels);
   };
 
   const handleDismissMatch = async (issue) => {
@@ -239,9 +262,9 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
   const visibleMatches = (matches || []).filter((issue) => !hiddenUrls.has(issue.url));
 
   const handleAnalyze = () => {
-    if (!checkRateLimit()) return;
-    recordAttempt();
-    refresh();
+    if (!isSupporter && !checkRateLimit()) return;
+    if (!isSupporter) recordAttempt();
+    refresh(draftLabels);
   };
 
   useEffect(() => {
@@ -325,20 +348,43 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 bg-[#141518] border border-[#2B2E36] rounded-[4px] px-4">
+      <div className="flex flex-col items-center justify-center py-12 bg-[#141518] border border-[#2B2E36] rounded-[4px] px-4">
         <div className="w-12 h-12 rounded-[4px] bg-[#F87171]/10 flex items-center justify-center border border-[#F87171]/30 mb-4">
           <AlertCircle className="w-6 h-6 text-[#F87171]" />
         </div>
         <h3 className="text-base font-semibold text-[#F4F4F0] mb-1.5">Smart Match failed</h3>
         <p className="text-xs text-[#A8ADB6] mb-5 text-center max-w-sm">{error}</p>
-        <button
-          type="button"
-          onClick={refresh}
-          className="flex items-center gap-2 px-4 py-2 bg-[#17181B] border border-[#2B2E36] hover:border-[#3A3E48] text-[#F4F4F0] rounded-[4px] transition-colors cursor-pointer text-xs font-medium"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          Try Again
-        </button>
+
+        <div className="w-full max-w-md mb-5 p-3.5 rounded-[4px] bg-[#0B0C0E] border border-[#22242A]">
+          <div className="flex items-center gap-2 mb-2 select-none">
+            <Tag className="w-3.5 h-3.5 text-[#8C929C]" />
+            <span className="text-[11px] font-mono text-[#8C929C] uppercase tracking-wider">
+              Adjust Issue Labels
+            </span>
+          </div>
+          <LabelPreferences selectedLabels={draftLabels} onToggle={handleLabelToggle} />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={loading || effectiveRateLimited}
+            className="flex items-center gap-2 px-4 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] transition-colors cursor-pointer text-xs font-semibold disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            {labelsDirty ? "Apply Labels & Retry" : "Try Again"}
+          </button>
+          <button
+            type="button"
+            onClick={handleResetLabelsAndRetry}
+            disabled={loading}
+            className="flex items-center gap-2 px-4 py-2 bg-[#17181B] border border-[#2B2E36] hover:border-[#3A3E48] text-[#F4F4F0] rounded-[4px] transition-colors cursor-pointer text-xs font-medium disabled:opacity-50"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Reset to Default Labels
+          </button>
+        </div>
       </div>
     );
   }
@@ -394,7 +440,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
                   {getTimeAgo(lastAnalyzedAt)}
                 </span>
               )}
-              {isRateLimited ? (
+              {effectiveRateLimited ? (
                 <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-[#0B0C0E] text-[#F59E0B] border border-[#F59E0B]/30 rounded-[4px] tabular-nums">
                   <ShieldAlert className="w-3.5 h-3.5" />
                   Wait {remainingCooldown}s
@@ -415,14 +461,33 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
           </div>
 
           <div className="mt-4 pt-3.5 border-t border-[#22242A]">
-            <div className="flex items-center gap-2 mb-2 select-none">
-              <Tag className="w-3.5 h-3.5 text-[#8C929C]" />
-              <span className="text-[11px] font-mono text-[#8C929C] uppercase tracking-wider">
-                Issue Labels
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2 select-none">
+                <Tag className="w-3.5 h-3.5 text-[#8C929C]" />
+                <span className="text-[11px] font-mono text-[#8C929C] uppercase tracking-wider">
+                  Issue Labels
+                </span>
+              </div>
+              {labelsDirty && (
+                <button
+                  type="button"
+                  onClick={handleApplyLabels}
+                  disabled={loading || effectiveRateLimited}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} />
+                  Apply Labels & Re-scan
+                </button>
+              )}
             </div>
-            <LabelPreferences selectedLabels={preferredLabels} onToggle={handleLabelToggle} />
+            <LabelPreferences selectedLabels={draftLabels} onToggle={handleLabelToggle} />
           </div>
+        </div>
+      )}
+
+      {widened && matches && matches.length > 0 && (
+        <div className="mb-4 px-3.5 py-2.5 rounded-[4px] bg-[#141518] border border-[#2B2E36] text-xs text-[#A8ADB6] font-mono">
+          Few exact matches for those labels — widened to include closely related beginner issues in your stack.
         </div>
       )}
 
@@ -489,7 +554,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
               <button
                 type="button"
                 onClick={handleRefresh}
-                disabled={loading || isRateLimited}
+                disabled={loading || effectiveRateLimited}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] hover:border-[#3A3E48] text-xs text-[#F4F4F0] cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
@@ -505,7 +570,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
           <p className="text-xs text-[#A8ADB6] mb-5">
             Run a quick scan of your public GitHub repos to rank matching open issues.
           </p>
-          {isRateLimited && (
+          {effectiveRateLimited && (
             <div className="inline-flex items-center gap-2 text-[#F59E0B] text-xs font-mono mb-4">
               <ShieldAlert className="w-4 h-4" />
               Rate limited — try again in {remainingCooldown}s
@@ -515,17 +580,17 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
             <button
               type="button"
               onClick={handleAnalyze}
-              disabled={loading || isRateLimited}
+              disabled={loading || effectiveRateLimited}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold transition-colors cursor-pointer disabled:opacity-50 text-xs"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
-              ) : isRateLimited ? (
+              ) : effectiveRateLimited ? (
                 <ShieldAlert className="w-4 h-4" />
               ) : (
                 <GitPullRequest className="w-4 h-4" />
               )}
-              {loading ? "Analyzing..." : isRateLimited ? `Wait ${remainingCooldown}s` : "Analyze My Profile"}
+              {loading ? "Analyzing..." : effectiveRateLimited ? `Wait ${remainingCooldown}s` : "Analyze My Profile"}
             </button>
           </div>
         </div>

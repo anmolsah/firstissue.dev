@@ -43,19 +43,22 @@ export async function extractUserProfile(username, token) {
   }
 }
 
-export async function fetchCandidateIssues(languages, token, preferredLabels) {
+export async function fetchCandidateIssues(languages, token, preferredLabels, forceRefresh = false) {
   try {
     const { data, error } = await supabase.functions.invoke('github-data', {
-      body: { action: 'fetchIssues', languages, token, preferredLabels }
+      body: { action: 'fetchIssues', languages, token, preferredLabels, forceRefresh }
     });
 
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
 
-    return data?.issues || [];
+    return {
+      issues: data?.issues || [],
+      widened: Boolean(data?.widened),
+    };
   } catch (error) {
     console.error('Error fetching candidate issues:', error);
-    return [];
+    return { issues: [], widened: false };
   }
 }
 
@@ -63,7 +66,11 @@ export async function fetchCandidateIssues(languages, token, preferredLabels) {
  * Fetches open beginner issues indexed in public.indexed_issues (community_projects
  * and trusted_repos) so community-submitted repos participate in Smart Match ranking.
  */
-export async function fetchIndexedCandidateIssues(topLanguages = [], techStack = []) {
+export async function fetchIndexedCandidateIssues(
+  topLanguages = [],
+  techStack = [],
+  preferredLabels = []
+) {
   try {
     const { data, error } = await supabase
       .from('indexed_issues')
@@ -79,6 +86,11 @@ export async function fetchIndexedCandidateIssues(topLanguages = [], techStack =
         ...(Array.isArray(topLanguages) ? topLanguages.map((l) => l?.language || l) : []),
         ...(Array.isArray(techStack) ? techStack : []),
       ]
+        .filter(Boolean)
+        .map((s) => String(s).trim().toLowerCase())
+    );
+    const wantedLabels = new Set(
+      (Array.isArray(preferredLabels) ? preferredLabels : [])
         .filter(Boolean)
         .map((s) => String(s).trim().toLowerCase())
     );
@@ -114,13 +126,15 @@ export async function fetchIndexedCandidateIssues(topLanguages = [], techStack =
       };
     });
 
-    // Prioritize community issues and issues matching the user's languages/stack
+    // Prioritize issues matching selected labels, user's languages/stack, and community repos
     return mapped.sort((a, b) => {
+      const aLabel = a.labels.some((l) => wantedLabels.has(l.toLowerCase())) ? 3 : 0;
+      const bLabel = b.labels.some((l) => wantedLabels.has(l.toLowerCase())) ? 3 : 0;
       const aLang = a.language && preferredLangs.has(a.language.toLowerCase()) ? 2 : 0;
       const bLang = b.language && preferredLangs.has(b.language.toLowerCase()) ? 2 : 0;
       const aComm = a._from_community_index ? 1 : 0;
       const bComm = b._from_community_index ? 1 : 0;
-      return bLang + bComm - (aLang + aComm);
+      return bLabel + bLang + bComm - (aLabel + aLang + aComm);
     });
   } catch {
     return [];
@@ -203,7 +217,7 @@ export async function runSmartMatch(
   username,
   token,
   supabaseUrl,
-  { userId, preferredLabels, isSupporter = false } = {}
+  { userId, preferredLabels, isSupporter = false, forceRefresh = false } = {}
 ) {
   // Step 1: Extract user profile from GitHub (languages + manifest frameworks + external PRs)
   const userProfile = await extractUserProfile(username, token);
@@ -218,14 +232,16 @@ export async function runSmartMatch(
   userProfile.affinity = signalsResult?.affinityProfile || null;
 
   // Step 3: Fetch live GitHub candidates + indexed community/trusted issues in parallel
-  const [liveCandidates, indexedCandidates] = await Promise.all([
-    fetchCandidateIssues(userProfile.topLanguages, token, preferredLabels),
-    fetchIndexedCandidateIssues(userProfile.topLanguages, userProfile.techStack),
+  const [liveResult, indexedCandidates] = await Promise.all([
+    fetchCandidateIssues(userProfile.topLanguages, token, preferredLabels, forceRefresh),
+    fetchIndexedCandidateIssues(userProfile.topLanguages, userProfile.techStack, preferredLabels),
   ]);
+  const liveCandidates = liveResult.issues || [];
+  const widened = Boolean(liveResult.widened);
 
   const seenUrls = new Set();
   const rawCandidates = [];
-  for (const item of [...indexedCandidates, ...liveCandidates]) {
+  for (const item of [...liveCandidates, ...indexedCandidates]) {
     const key = String(item?.url || item?.html_url || item?.id || '').toLowerCase();
     if (!key || seenUrls.has(key)) continue;
     seenUrls.add(key);
@@ -259,6 +275,7 @@ export async function runSmartMatch(
       limited: !isSupporter && preRankedCandidates.length > fallbackIssues.length,
       totalAvailable: preRankedCandidates.length,
       fallbackUsed: true,
+      widened,
     };
   }
 
@@ -292,5 +309,6 @@ export async function runSmartMatch(
     limited,
     totalAvailable,
     fallbackUsed: false,
+    widened,
   };
 }

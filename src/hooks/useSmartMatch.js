@@ -21,7 +21,8 @@ export const useSmartMatch = (username, token, { userId, preferredLabels, isSupp
 
   const {
     data,
-    isLoading: loading,
+    isLoading,
+    isFetching,
     error: queryError,
     dataUpdatedAt,
   } = useQuery({
@@ -31,35 +32,48 @@ export const useSmartMatch = (username, token, { userId, preferredLabels, isSupp
         userId,
         preferredLabels,
         isSupporter,
+        forceRefresh: false,
       }),
     enabled: false, // Manual trigger only — don't auto-fetch
     staleTime: 10 * 60 * 1000, // 10 minutes
     gcTime: 15 * 60 * 1000,    // 15 minutes
+    retry: false,
   });
 
+  const loading = isLoading || isFetching;
   const error = queryError?.message || null;
 
-  const fetchMatches = useCallback(async (forceRefresh = false) => {
+  const fetchMatches = useCallback(async (forceRefresh = false, labelsOverride = null) => {
     if (!username) return;
 
+    const targetLabels = Array.isArray(labelsOverride) && labelsOverride.length > 0
+      ? labelsOverride
+      : preferredLabels;
+    const targetKey = smartMatchKeys.forUser(username, targetLabels, userId);
+
     if (forceRefresh) {
-      await queryClient.invalidateQueries({ queryKey });
+      await queryClient.invalidateQueries({ queryKey: targetKey });
     }
 
-    await queryClient.fetchQuery({
-      queryKey,
-      queryFn: () =>
-        runSmartMatch(username, token, import.meta.env.VITE_SUPABASE_URL, {
-          userId,
-          preferredLabels,
-          isSupporter,
-        }),
-      staleTime: forceRefresh ? 0 : 10 * 60 * 1000,
-    });
-  }, [username, token, userId, preferredLabels, isSupporter, queryClient, queryKey]);
+    try {
+      await queryClient.fetchQuery({
+        queryKey: targetKey,
+        queryFn: () =>
+          runSmartMatch(username, token, import.meta.env.VITE_SUPABASE_URL, {
+            userId,
+            preferredLabels: targetLabels,
+            isSupporter,
+            forceRefresh,
+          }),
+        staleTime: forceRefresh ? 0 : 10 * 60 * 1000,
+      });
+    } catch {
+      // Error state is automatically captured by TanStack Query's queryError
+    }
+  }, [username, token, userId, preferredLabels, isSupporter, queryClient]);
 
-  const refresh = useCallback(() => {
-    return fetchMatches(true);
+  const refresh = useCallback((labelsOverride = null) => {
+    return fetchMatches(true, labelsOverride);
   }, [fetchMatches]);
 
   const isCached = !!data && dataUpdatedAt && (Date.now() - dataUpdatedAt) < 10 * 60 * 1000;
@@ -76,5 +90,6 @@ export const useSmartMatch = (username, token, { userId, preferredLabels, isSupp
     limited: data?.limited ?? false,
     totalAvailable: data?.totalAvailable ?? null,
     fallbackUsed: data?.fallbackUsed ?? false,
+    widened: data?.widened ?? false,
   };
 };

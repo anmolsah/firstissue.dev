@@ -501,74 +501,120 @@ async function enrichReposWithHealth(
   return result;
 }
 
-async function fetchIssues(languages: any[], token?: string, preferredLabels?: string[]) {
+const SMART_MATCH_LABEL_SYNONYMS: Record<string, string[]> = {
+  "good first issue": ["good first issue"],
+  "help wanted": ["help wanted"],
+  beginner: ["beginner", "beginner-friendly", "good first issue"],
+  easy: ["easy", "easy-fix", "good first issue"],
+  starter: ["starter", "first-timers-only", "good first issue"],
+  documentation: ["documentation", "docs"],
+};
+
+function interleaveBuckets<T>(buckets: T[][], limit: number): T[] {
+  const result: T[] = [];
+  const maxLen = Math.max(0, ...buckets.map((b) => b.length));
+  for (let i = 0; i < maxLen && result.length < limit; i++) {
+    for (const bucket of buckets) {
+      if (i < bucket.length && result.length < limit) {
+        result.push(bucket[i]);
+      }
+    }
+  }
+  return result;
+}
+
+async function fetchIssues(
+  languages: any[],
+  token?: string,
+  preferredLabels?: string[],
+  forceRefresh = false
+): Promise<{ issues: any[]; widened: boolean }> {
   // Default labels if not specified
   const labels = preferredLabels && preferredLabels.length > 0
     ? preferredLabels
     : ["good first issue", "help wanted"];
 
-  const langList = languages.slice(0, 3).map((l: any) => l.language.toLowerCase());
-  const cacheKey = `issues:v5:${langList.join('_')}:${[...labels].sort().join('_')}`;
+  const langList = languages
+    .slice(0, 3)
+    .map((l: any) => String(typeof l === "string" ? l : l?.language || "").trim().toLowerCase())
+    .filter(Boolean);
+  const cacheKey = `issues:v6:${langList.join('_') || 'any'}:${[...labels].sort().join('_')}`;
 
-  // 1. Check Cache
-  const cached = await redisGet(cacheKey);
-  if (cached) {
-    console.log(`[Cache Hit] Issues for ${langList.join(', ')} with labels ${labels.join(', ')}`);
-    return cached;
-  }
-
-  // 2. Run queries across labels + trusted repos pool
-  const allIssues: any[] = [];
-  const seenIds = new Set<number>();
-
-  const ghToken = token || Deno.env.get("GITHUB_API_TOKEN");
-
-  const topLangs = langList.slice(0, 2).filter(Boolean);
-  const langParts = topLangs.map((l: string) => (/\s/.test(l) ? `language:"${l}"` : `language:${l}`));
-  const langFilter =
-    langParts.length === 1
-      ? langParts[0]
-      : langParts.length > 1
-        ? `(${langParts.join(' OR ')})`
-        : '';
-
-  for (const label of labels) {
-    const query = `state:open type:issue label:"${label}" ${langFilter} is:public no:assignee -linked:pr archived:false -label:wontfix -label:invalid -label:duplicate -label:stale`
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    try {
-      const response = await fetch(
-        `${GITHUB_API_BASE}/search/issues?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=30`,
-        {
-          headers: {
-            Accept: 'application/vnd.github.v3+json',
-            ...(ghToken ? { Authorization: `Bearer ${ghToken}` } : {}),
-          },
-        }
-      );
-
-      if (!response.ok) {
-        console.error(`GitHub search error for label "${label}":`, response.status);
-        continue;
-      }
-
-      const data = await response.json();
-      for (const issue of (data.items || [])) {
-        if (!seenIds.has(issue.id) && !issue.pull_request && !issue.locked) {
-          seenIds.add(issue.id);
-          allIssues.push(issue);
-        }
-      }
-    } catch (e) {
-      console.error(`Error fetching issues for label "${label}":`, e);
+  // 1. Check Cache (skip when user explicitly requested a fresh re-scan)
+  if (!forceRefresh) {
+    const cached = await redisGet(cacheKey);
+    if (Array.isArray(cached) && cached.length > 0) {
+      console.log(`[Cache Hit] Issues for ${langList.join(', ')} with labels ${labels.join(', ')}`);
+      return { issues: cached, widened: false };
     }
   }
 
-  // Pull additional vetted issues from matching trusted_repos (capped to stay under 256-char limit)
+  const ghToken = token || Deno.env.get("GITHUB_API_TOKEN");
+  const ghHeaders: Record<string, string> = {
+    Accept: 'application/vnd.github.v3+json',
+    'User-Agent': 'firstissue.dev',
+    ...(ghToken ? { Authorization: `Bearer ${ghToken}` } : {}),
+  };
+
+  const formatLangQualifier = (lang: string) =>
+    /\s/.test(lang) ? `language:"${lang}"` : `language:${lang}`;
+
+  const topLangs = langList.slice(0, 2);
+  const seenIds = new Set<number>();
+  const labelBuckets: any[][] = [];
+
+  const runSearch = async (query: string, perPage = 25): Promise<any[]> => {
+    try {
+      const response = await fetch(
+        `${GITHUB_API_BASE}/search/issues?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=${perPage}`,
+        { headers: ghHeaders }
+      );
+      if (!response.ok) {
+        console.error(`GitHub search error (${response.status}) for query:`, query);
+        return [];
+      }
+      const data = await response.json();
+      return Array.isArray(data?.items) ? data.items : [];
+    } catch (e) {
+      console.error(`Error fetching issues for query "${query}":`, e);
+      return [];
+    }
+  };
+
+  // 2. Run valid single-language queries per selected label (avoiding broken parenthesized OR syntax)
+  const searchLangs = topLangs.length > 0 ? topLangs : [""];
+  for (const label of labels) {
+    const bucket: any[] = [];
+    const synonyms = SMART_MATCH_LABEL_SYNONYMS[label.toLowerCase()] || [label];
+    const labelFilter =
+      synonyms.length === 1
+        ? `label:"${synonyms[0]}"`
+        : `label:${synonyms.map((s) => `"${s}"`).join(",")}`;
+
+    for (const lang of searchLangs) {
+      const langQualifier = lang ? formatLangQualifier(lang) : "";
+      const query = `state:open type:issue ${labelFilter} ${langQualifier} is:public no:assignee -linked:pr archived:false -label:wontfix -label:invalid -label:duplicate -label:stale`
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const items = await runSearch(query, searchLangs.length > 1 ? 18 : 25);
+      for (const issue of items) {
+        if (!seenIds.has(issue.id) && !issue.pull_request && !issue.locked) {
+          seenIds.add(issue.id);
+          bucket.push(issue);
+        }
+      }
+    }
+    if (bucket.length > 0) {
+      labelBuckets.push(bucket);
+    }
+  }
+
+  // Pull additional vetted issues from matching trusted_repos (only when keptSlugs is non-empty!)
+  const trustedBucket: any[] = [];
   const trustedSlugs = await fetchTrustedRepoSlugsForLanguages(langList);
   if (trustedSlugs.length > 0) {
-    const labelUnion = `label:${labels.map((l) => `"${l}"`).join(',')}`;
+    const labelUnion = `label:${labels.slice(0, 3).map((l) => `"${l}"`).join(',')}`;
     const baseTrusted = `state:open type:issue ${labelUnion} is:public no:assignee -linked:pr archived:false`;
     const keptSlugs: string[] = [];
     let len = baseTrusted.length;
@@ -578,33 +624,54 @@ async function fetchIssues(languages: any[], token?: string, preferredLabels?: s
       keptSlugs.push(part);
       len += part.length + 1;
     }
-    const repoFilter = keptSlugs.join(' ');
-    const trustedQuery = `${baseTrusted} ${repoFilter}`.trim();
-    try {
-      const trustedRes = await fetch(
-        `${GITHUB_API_BASE}/search/issues?q=${encodeURIComponent(trustedQuery)}&sort=updated&order=desc&per_page=25`,
-        {
-          headers: {
-            Accept: 'application/vnd.github.v3+json',
-            ...(ghToken ? { Authorization: `Bearer ${ghToken}` } : {}),
-          },
-        }
-      );
-      if (trustedRes.ok) {
-        const trustedData = await trustedRes.json();
-        for (const issue of (trustedData.items || [])) {
-          if (!seenIds.has(issue.id) && !issue.pull_request && !issue.locked) {
-            seenIds.add(issue.id);
-            allIssues.push({ ...issue, _fromTrustedRepo: true });
-          }
+    if (keptSlugs.length > 0) {
+      const trustedQuery = `${baseTrusted} ${keptSlugs.join(' ')}`.trim();
+      const trustedItems = await runSearch(trustedQuery, 20);
+      for (const issue of trustedItems) {
+        if (!seenIds.has(issue.id) && !issue.pull_request && !issue.locked) {
+          seenIds.add(issue.id);
+          trustedBucket.push({ ...issue, _fromTrustedRepo: true });
         }
       }
-    } catch (e) {
-      console.warn('[fetchIssues] trusted_repos enrichment skipped:', e);
+    }
+  }
+  if (trustedBucket.length > 0) {
+    labelBuckets.push(trustedBucket);
+  }
+
+  // Round-robin interleave across label buckets so later labels are never starved by slicing
+  let allIssues = interleaveBuckets(labelBuckets, 60);
+  let widened = false;
+
+  // 2b. Automatic widening cascade so paying users never dead-end on narrow label/language combos
+  if (allIssues.length < 8) {
+    widened = true;
+    const primaryLang = topLangs[0] ? formatLangQualifier(topLangs[0]) : "";
+    const wideQueries = [
+      primaryLang
+        ? `state:open type:issue label:"good first issue","help wanted" ${primaryLang} is:public no:assignee -linked:pr archived:false`
+        : "",
+      `state:open type:issue label:"good first issue" is:public no:assignee -linked:pr archived:false`,
+    ].filter(Boolean);
+
+    for (const wq of wideQueries) {
+      if (allIssues.length >= 20) break;
+      const fallbackItems = await runSearch(wq, 25);
+      for (const issue of fallbackItems) {
+        if (!seenIds.has(issue.id) && !issue.pull_request && !issue.locked) {
+          seenIds.add(issue.id);
+          allIssues.push(issue);
+        }
+      }
     }
   }
 
-  console.log(`[fetchIssues] Total unique issues fetched: ${allIssues.length}`);
+  console.log(`[fetchIssues] Total unique issues fetched: ${allIssues.length} (widened=${widened})`);
+
+  if (allIssues.length === 0) {
+    // NEVER cache empty arrays in Redis
+    return { issues: [], widened };
+  }
 
   const repoNames = allIssues.map((issue: any) => issue.repository_url.split('/').slice(-2).join('/'));
   const healthMap = await enrichReposWithHealth(repoNames, ghToken);
@@ -658,10 +725,12 @@ async function fetchIssues(languages: any[], token?: string, preferredLabels?: s
 
   console.log(`[fetchIssues] After filters: ${filtered.length} quality, ${diverseIssues.length} pool`);
 
-  // 6. Cache (TTL: 2 hours = 7200s)
-  await redisSet(cacheKey, diverseIssues, 7200);
+  // 6. Only cache non-empty results (2h for exact matches, 15m for widened fallback)
+  if (diverseIssues.length > 0) {
+    await redisSet(cacheKey, diverseIssues, widened ? 900 : 7200);
+  }
 
-  return diverseIssues;
+  return { issues: diverseIssues, widened };
 }
 
 const EXPLORE_QUERY_EXCLUDED_LABELS = ["wontfix", "invalid", "duplicate", "stale"];
@@ -1195,8 +1264,13 @@ serve(async (req: Request) => {
     
     if (action === "fetchIssues") {
       if (!languages || !Array.isArray(languages)) throw new Error("Missing or invalid languages");
-      const issues = await fetchIssues(languages, token, preferredLabels);
-      return new Response(JSON.stringify({ issues }), {
+      const { issues, widened } = await fetchIssues(
+        languages,
+        token,
+        preferredLabels,
+        Boolean(body.forceRefresh)
+      );
+      return new Response(JSON.stringify({ issues, widened }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" }
       });
     }
