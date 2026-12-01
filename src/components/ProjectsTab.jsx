@@ -22,6 +22,17 @@ import {
 import TechStackInput from "./TechStackInput";
 import { normalizeExternalHttpUrl, formatCompactUrl } from "../utils/socialLinks";
 
+const getProjectLogoUrl = (url) => {
+  if (!url) return "";
+  try {
+    const { hostname } = new URL(url);
+    if (!hostname) return "";
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=64`;
+  } catch {
+    return "";
+  }
+};
+
 /**
  * Shared project card used in both the private Projects tab and PublicProfilePage.
  */
@@ -35,32 +46,42 @@ export const LiveProjectCard = ({
   const safeLiveUrl = normalizeExternalHttpUrl(project.live_url);
   const safeRepoUrl = project.repo_url ? normalizeExternalHttpUrl(project.repo_url) : "";
   const stack = Array.isArray(project.tech_stack) ? project.tech_stack : [];
+  const logoUrl = getProjectLogoUrl(safeLiveUrl || safeRepoUrl);
+  const [logoError, setLogoError] = useState(false);
 
   return (
     <div className="bg-[#141518] border border-[#2B2E36] hover:border-[#3A3E48] rounded-[4px] p-5 flex flex-col justify-between gap-4 transition-colors">
       <div>
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span
-                className="w-2 h-2 rounded-full bg-[#34D399] shrink-0"
-                title="Live deployment"
-              />
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-[6px] bg-[#0B0C0E] border border-[#2B2E36] flex items-center justify-center overflow-hidden shrink-0 mt-0.5">
+              {logoUrl && !logoError ? (
+                <img
+                  src={logoUrl}
+                  alt=""
+                  className="w-5 h-5 object-contain rounded-[2px]"
+                  loading="lazy"
+                  onError={() => setLogoError(true)}
+                />
+              ) : (
+                <Globe className="w-4 h-4 text-[#DAFA9C]" aria-hidden="true" />
+              )}
+            </div>
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-[#F4F4F0] truncate">
                 {project.title}
               </h3>
+              {safeLiveUrl && (
+                <a
+                  href={safeLiveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-0.5 inline-flex items-center gap-1 text-xs font-mono text-[#8C929C] hover:text-[#DAFA9C] transition-colors max-w-full"
+                >
+                  <span className="truncate">{formatCompactUrl(safeLiveUrl)}</span>
+                </a>
+              )}
             </div>
-            {safeLiveUrl && (
-              <a
-                href={safeLiveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-1 inline-flex items-center gap-1 text-xs font-mono text-[#8C929C] hover:text-[#DAFA9C] transition-colors max-w-full"
-              >
-                <Globe className="w-3 h-3 shrink-0" />
-                <span className="truncate">{formatCompactUrl(safeLiveUrl)}</span>
-              </a>
-            )}
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">

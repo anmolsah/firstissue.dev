@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion as Motion } from "framer-motion";
 import { useAuth } from "../contexts/AuthContext";
 import ComparisonSection from "../components/ComparisonSection";
 import TimelineFeatures from "../components/TimelineFeatures";
@@ -119,13 +120,91 @@ const WALKTHROUGH_OPTIMIZED_URL =
 const WALKTHROUGH_RAW_URL =
   "https://res.cloudinary.com/dl3czd3ib/video/upload/v1795534742/Screen_Recording_2026-11-24_205943_hwbvkn.mp4";
 
+const AUTO_CYCLE_MS = 4500;
+
 const LandingPage = () => {
   const { user } = useAuth();
   const [selectedId, setSelectedId] = useState(DISPATCH_QUEUE[0].id);
+  const [isQueuePaused, setIsQueuePaused] = useState(false);
   const [copiedCmds, setCopiedCmds] = useState(false);
   const [addProjectOpen, setAddProjectOpen] = useState(false);
   const walkthroughVideoRef = useRef(null);
   const [videoSrc, setVideoSrc] = useState(null);
+  const contributorCounterRef = useRef(null);
+  const [contributorCount, setContributorCount] = useState(0);
+
+  // Auto-cycle the interactive dispatch queue & kit preview
+  useEffect(() => {
+    if (isQueuePaused) return undefined;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return undefined;
+    }
+
+    const timer = setInterval(() => {
+      setSelectedId((currentId) => {
+        const currentIndex = DISPATCH_QUEUE.findIndex((item) => item.id === currentId);
+        const nextIndex = (currentIndex + 1) % DISPATCH_QUEUE.length;
+        return DISPATCH_QUEUE[nextIndex].id;
+      });
+    }, AUTO_CYCLE_MS);
+
+    return () => clearInterval(timer);
+  }, [isQueuePaused]);
+
+  // Animate the 2,000+ contributor counter from 0 to 2000 when scrolled into view
+  useEffect(() => {
+    const el = contributorCounterRef.current;
+    const target = 2000;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced || !el || typeof IntersectionObserver === "undefined") {
+      setContributorCount(target);
+      return undefined;
+    }
+
+    let rafId = null;
+    let hasAnimated = false;
+
+    const startAnimation = () => {
+      if (hasAnimated) return;
+      hasAnimated = true;
+      const duration = 1500;
+      const startTime = performance.now();
+
+      const tick = (now) => {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        setContributorCount(Math.round(eased * target));
+        if (progress < 1) {
+          rafId = requestAnimationFrame(tick);
+        }
+      };
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          startAnimation();
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.2 }
+    );
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   useEffect(() => {
     const videoEl = walkthroughVideoRef.current;
@@ -212,12 +291,6 @@ const LandingPage = () => {
                   active beginner issues
                 </span>
                 <span>
-                  <strong className="text-[#F4F4F0] font-medium">
-                    GitHub API
-                  </strong>{" "}
-                  verified PR records
-                </span>
-                <span>
                   <strong className="text-[#F4F4F0] font-medium">$0</strong>{" "}
                   core · $9/mo Supporter
                 </span>
@@ -237,6 +310,14 @@ const LandingPage = () => {
             className="bg-[#141518] border border-[#2B2E36] rounded-[4px] grid grid-cols-1 lg:grid-cols-12 overflow-hidden"
             role="region"
             aria-label="Interactive issue dispatch queue"
+            onMouseEnter={() => setIsQueuePaused(true)}
+            onMouseLeave={() => setIsQueuePaused(false)}
+            onFocus={() => setIsQueuePaused(true)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) {
+                setIsQueuePaused(false);
+              }
+            }}
           >
             {/* Left Queue (7 cols) */}
             <div className="lg:col-span-7 border-b lg:border-b-0 lg:border-r border-[#2B2E36] flex flex-col">
@@ -256,15 +337,25 @@ const LandingPage = () => {
                       type="button"
                       onClick={() => setSelectedId(row.id)}
                       aria-pressed={active}
-                      className={`w-full text-left px-4 sm:px-5 py-3.5 transition-colors cursor-pointer grid grid-cols-1 sm:grid-cols-12 gap-1.5 sm:gap-3 items-center ${
+                      className={`relative w-full text-left px-4 sm:px-5 py-3.5 transition-colors cursor-pointer grid grid-cols-1 sm:grid-cols-12 gap-1.5 sm:gap-3 items-center overflow-hidden ${
                         active
                           ? "bg-[#1C1E23]"
                           : "bg-transparent hover:bg-[#17181B]"
                       }`}
                     >
+                      {active && !isQueuePaused && (
+                        <Motion.span
+                          key={`${row.id}-progress`}
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: 1 }}
+                          transition={{ duration: AUTO_CYCLE_MS / 1000, ease: "linear" }}
+                          className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#DAFA9C]/60 origin-left pointer-events-none"
+                          aria-hidden="true"
+                        />
+                      )}
                       <span className="sm:col-span-3 font-mono text-xs text-[#F4F4F0] flex items-center gap-2 min-w-0">
                         <span
-                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${
                             active ? "bg-[#DAFA9C]" : "bg-[#3A3E48]"
                           }`}
                           aria-hidden="true"
@@ -302,70 +393,76 @@ const LandingPage = () => {
 
             {/* Right Kit Inspector (5 cols) */}
             <div className="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between gap-4 bg-[#17181B]">
-              <div className="space-y-4">
-                <div className="flex flex-wrap justify-between items-center gap-2 pb-3 border-b border-[#22242A]">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Terminal className="w-4 h-4 text-[#DAFA9C] shrink-0" />
-                    <h2 className="text-sm font-semibold text-[#F4F4F0] truncate">
-                      Contribution Kit · {selectedDispatch.repo}{" "}
-                      {selectedDispatch.issueNum}
-                    </h2>
-                  </div>
-                  <span className="font-mono text-xs text-[#DAFA9C] tabular-nums shrink-0">
-                    {selectedDispatch.estTime}
-                  </span>
-                </div>
-
-                <p className="text-sm leading-relaxed text-[#A8ADB6] max-w-[60ch] text-pretty">
-                  {selectedDispatch.summary}
-                </p>
-
-                <div className="bg-[#0B0C0E] border-y border-[#22242A] -mx-5 sm:-mx-6 overflow-hidden">
-                  <div className="flex items-center justify-between px-5 sm:px-6 py-2 border-b border-[#22242A] bg-[#141518]">
-                    <span className="font-mono text-xs text-[#8C929C] uppercase tracking-wider">
-                      Setup Commands
+              <AnimatePresence mode="wait">
+                <Motion.div
+                  key={selectedDispatch.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: "easeOut" }}
+                  className="space-y-4"
+                >
+                  <div className="flex flex-wrap justify-between items-center gap-2 pb-3 border-b border-[#22242A]">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Terminal className="w-4 h-4 text-[#DAFA9C] shrink-0" />
+                      <h2 className="text-sm font-semibold text-[#F4F4F0] truncate">
+                        Contribution Kit · {selectedDispatch.repo}{" "}
+                        {selectedDispatch.issueNum}
+                      </h2>
+                    </div>
+                    <span className="font-mono text-xs text-[#DAFA9C] tabular-nums shrink-0">
+                      {selectedDispatch.estTime}
                     </span>
-                    <button
-                      type="button"
-                      onClick={handleCopyCommands}
-                      className="inline-flex items-center gap-1 font-mono text-xs text-[#A8ADB6] hover:text-[#DAFA9C] transition-colors cursor-pointer"
-                    >
-                      {copiedCmds ? (
-                        <>
-                          <Check className="w-3 h-3 text-[#34D399]" />
-                          <span className="text-[#34D399]">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3" />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
                   </div>
-                  <pre className="px-5 sm:px-6 py-3.5 font-mono text-xs leading-relaxed text-[#F4F4F0] overflow-x-auto">
-                    <code>{selectedDispatch.commands.join("\n")}</code>
-                  </pre>
-                </div>
 
-                <div className="space-y-1.5">
-                  <p className="font-mono text-xs text-[#8C929C] uppercase tracking-wider">
-                    Candidate Files
+                  <p className="text-sm leading-relaxed text-[#A8ADB6] max-w-[60ch] text-pretty">
+                    {selectedDispatch.summary}
                   </p>
-                  <div className="flex flex-col gap-1 font-mono text-xs text-[#DAFA9C]">
-                    {selectedDispatch.files.map((file) => (
-                      <span key={file} className="truncate" title={file}>
-                        {file}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
 
-              <div className="pt-3 border-t border-[#22242A] flex items-center justify-between gap-3">
-                <span className="font-mono text-xs text-[#8C929C]">
-                  Click a row to swap kit preview
-                </span>
+                  <div className="bg-[#0B0C0E] border-y border-[#22242A] -mx-5 sm:-mx-6 overflow-hidden">
+                    <div className="flex items-center justify-between px-5 sm:px-6 py-2 border-b border-[#22242A] bg-[#141518]">
+                      <span className="font-mono text-xs text-[#8C929C] uppercase tracking-wider">
+                        Setup Commands
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCopyCommands}
+                        className="inline-flex items-center gap-1 font-mono text-xs text-[#A8ADB6] hover:text-[#DAFA9C] transition-colors cursor-pointer"
+                      >
+                        {copiedCmds ? (
+                          <>
+                            <Check className="w-3 h-3 text-[#34D399]" />
+                            <span className="text-[#34D399]">Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <pre className="px-5 sm:px-6 py-3.5 font-mono text-xs leading-relaxed text-[#F4F4F0] overflow-x-auto">
+                      <code>{selectedDispatch.commands.join("\n")}</code>
+                    </pre>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="font-mono text-xs text-[#8C929C] uppercase tracking-wider">
+                      Candidate Files
+                    </p>
+                    <div className="flex flex-col gap-1 font-mono text-xs text-[#DAFA9C]">
+                      {selectedDispatch.files.map((file) => (
+                        <span key={file} className="truncate" title={file}>
+                          {file}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </Motion.div>
+              </AnimatePresence>
+
+              <div className="pt-3 border-t border-[#22242A] flex items-center justify-end gap-3">
                 <Link
                   to="/explore"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#DAFA9C] hover:text-[#C7F275] transition-colors shrink-0"
@@ -456,10 +553,13 @@ const LandingPage = () => {
             </p>
           </div>
 
-          <div className="lg:col-span-7 border border-[#2B2E36] bg-[#141518] rounded-[4px] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#22242A]">
+          <div
+            ref={contributorCounterRef}
+            className="lg:col-span-7 border border-[#2B2E36] bg-[#141518] rounded-[4px] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#22242A]"
+          >
             <div className="p-5">
               <p className="font-mono text-xl font-bold tabular-nums text-[#F4F4F0]">
-                2,000+
+                {contributorCount.toLocaleString()}+
               </p>
               <p className="text-xs text-[#A8ADB6] mt-1 leading-relaxed text-pretty">
                 Active student and early-career open-source contributors
