@@ -23,7 +23,11 @@ import {
   Wrench,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { FREE_DAILY_COPILOT_MESSAGES, FREE_MONTHLY_KITS } from "../lib/limits";
+import {
+  FREE_ATTESTATION_LIMIT,
+  FREE_DAILY_COPILOT_MESSAGES,
+  FREE_MONTHLY_KITS,
+} from "../lib/limits";
 
 const SupportPage = () => {
   const { user } = useAuth();
@@ -147,7 +151,7 @@ const SupportPage = () => {
     },
     {
       q: "What is included in the $0 Core tier?",
-      a: `Core accounts can browse curated beginner-friendly issues, generate ${FREE_MONTHLY_KITS} AI Contribution Kit${FREE_MONTHLY_KITS === 1 ? "" : "s"} per month, bookmark and track PR statuses, verify up to 5 Proof of Work credentials, and send ${FREE_DAILY_COPILOT_MESSAGES} FirstMate messages per day (resetting at midnight UTC).`,
+      a: `Core accounts can browse curated beginner-friendly issues, generate ${FREE_MONTHLY_KITS} AI Contribution Kit${FREE_MONTHLY_KITS === 1 ? "" : "s"} per month, bookmark and track PR statuses, verify up to ${FREE_ATTESTATION_LIMIT} Proof of Work credentials, and send ${FREE_DAILY_COPILOT_MESSAGES} FirstMate messages per day (resetting at midnight UTC).`,
     },
     {
       q: "Can I cancel my subscription anytime?",
@@ -164,7 +168,7 @@ const SupportPage = () => {
     { feature: "PR status & contribution tracker", free: "Yes", supporter: "Yes" },
     { feature: "AI Contribution Kits", free: `${FREE_MONTHLY_KITS}/month`, supporter: "Unlimited" },
     { feature: "Pre-submit PR diff review", free: "No", supporter: "Yes" },
-    { feature: "Verified Proof of Work limit", free: "Up to 5", supporter: "Unlimited" },
+    { feature: "Verified Proof of Work limit", free: `Up to ${FREE_ATTESTATION_LIMIT}`, supporter: "Unlimited" },
     { feature: "FirstMate AI Copilot allowance", free: `${FREE_DAILY_COPILOT_MESSAGES}/day`, supporter: "Unlimited" },
     { feature: "AI Smart Matching by repo history", free: "No", supporter: "Yes" },
     { feature: "Tech stack & language fit scoring", free: "No", supporter: "Yes" },
@@ -305,7 +309,7 @@ const SupportPage = () => {
                   "Verify merged GitHub PRs with live diff stats and repository stars",
                   "SHA-256 attestation digest and impact breakdown per pull request",
                   "Shareable public profile and downloadable PDF résumé",
-                  "Core tier: up to 5 PRs · Supporter tier: unlimited PRs",
+                  `Core tier: up to ${FREE_ATTESTATION_LIMIT} PRs · Supporter tier: unlimited PRs`,
                 ].map((text, i) => (
                   <li key={i} className="flex items-start gap-2.5 text-sm text-[#F4F4F0]">
                     <Check className="w-4 h-4 text-[#34D399] shrink-0 mt-0.5" />
