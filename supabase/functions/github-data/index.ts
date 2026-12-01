@@ -996,12 +996,12 @@ async function exploreSearch({
   };
 }
 
-// Public contribution totals for any GitHub user, via the GraphQL
-// contributionsCollection (past 12 months). Works for a logged-out visitor
-// because it uses a SERVER token (GITHUB_API_TOKEN) rather than the viewer's —
-// the numbers returned are the target user's PUBLIC contributions.
+// Public all-time contribution totals (account creation through today) for any
+// GitHub user, via GraphQL contributionsCollection across contributionYears.
+// Works for a logged-out visitor because it uses a SERVER token (GITHUB_API_TOKEN)
+// rather than the viewer's — numbers reflect PUBLIC contributions up to date.
 async function getContributionStats(username: string, token?: string) {
-  const cacheKey = `contribstats:v1:${username}`;
+  const cacheKey = `contribstats:v2:${username}`;
   const cached = await redisGet(cacheKey);
   if (cached) {
     console.log(`[Cache Hit] Contribution stats for ${username}`);
@@ -1011,9 +1011,18 @@ async function getContributionStats(username: string, token?: string) {
   const ghToken = token || Deno.env.get("GITHUB_API_TOKEN");
   if (!ghToken) throw new Error("No GitHub token available for contribution stats");
 
-  const query = `query($login:String!){
+  const headers = {
+    Authorization: `Bearer ${ghToken}`,
+    "Content-Type": "application/json",
+    "User-Agent": "firstissue.dev",
+  };
+
+  // Step 1: Fetch contributionYears + bio (+ default 1y collection as fallback)
+  const yearsQuery = `query($login:String!){
     user(login:$login){
+      bio
       contributionsCollection{
+        contributionYears
         totalCommitContributions
         totalPullRequestContributions
         contributionCalendar{ totalContributions }
@@ -1023,23 +1032,78 @@ async function getContributionStats(username: string, token?: string) {
 
   const res = await fetch(`${GITHUB_API_BASE}/graphql`, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${ghToken}`,
-      "Content-Type": "application/json",
-      "User-Agent": "firstissue.dev",
-    },
-    body: JSON.stringify({ query, variables: { login: username } }),
+    headers,
+    body: JSON.stringify({ query: yearsQuery, variables: { login: username } }),
   });
 
   if (!res.ok) throw new Error(`GitHub GraphQL error: ${res.status}`);
   const json = await res.json();
-  const cc = json?.data?.user?.contributionsCollection;
+  const ghUser = json?.data?.user;
+  const cc = ghUser?.contributionsCollection;
   if (!cc) throw new Error("User not found or no contribution data");
 
+  const years: number[] = Array.isArray(cc.contributionYears)
+    ? cc.contributionYears.filter((y: unknown): y is number => typeof y === "number")
+    : [];
+
+  let totalContributions = cc.contributionCalendar?.totalContributions || 0;
+  let totalCommits = cc.totalCommitContributions || 0;
+  let totalPRs = cc.totalPullRequestContributions || 0;
+
+  // Step 2: Query every contribution year in a single aliased GraphQL request
+  if (years.length > 0) {
+    const now = new Date();
+    const currentYear = now.getUTCFullYear();
+    const nowIso = now.toISOString();
+
+    const yearSelections = years.map((yr) => {
+      const from = `${yr}-01-01T00:00:00Z`;
+      const to = yr >= currentYear ? nowIso : `${yr}-12-31T23:59:59Z`;
+      return `y${yr}: contributionsCollection(from:"${from}", to:"${to}"){
+        totalCommitContributions
+        totalPullRequestContributions
+        contributionCalendar{ totalContributions }
+      }`;
+    });
+
+    const allTimeQuery = `query($login:String!){
+      user(login:$login){
+        ${yearSelections.join("\n")}
+      }
+    }`;
+
+    const allTimeRes = await fetch(`${GITHUB_API_BASE}/graphql`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ query: allTimeQuery, variables: { login: username } }),
+    });
+
+    if (allTimeRes.ok) {
+      const allTimeJson = await allTimeRes.json();
+      const userData = allTimeJson?.data?.user;
+      if (userData) {
+        let sumContributions = 0;
+        let sumCommits = 0;
+        let sumPRs = 0;
+        for (const yr of years) {
+          const slice = userData[`y${yr}`];
+          if (!slice) continue;
+          sumContributions += slice.contributionCalendar?.totalContributions || 0;
+          sumCommits += slice.totalCommitContributions || 0;
+          sumPRs += slice.totalPullRequestContributions || 0;
+        }
+        totalContributions = sumContributions;
+        totalCommits = sumCommits;
+        totalPRs = sumPRs;
+      }
+    }
+  }
+
   const stats = {
-    totalContributions: cc.contributionCalendar?.totalContributions || 0,
-    totalCommits: cc.totalCommitContributions || 0,
-    totalPRs: cc.totalPullRequestContributions || 0,
+    totalContributions,
+    totalCommits,
+    totalPRs,
+    bio: typeof ghUser?.bio === "string" ? ghUser.bio.trim() : "",
   };
 
   // Cache 6h — contribution graph doesn't change minute-to-minute.

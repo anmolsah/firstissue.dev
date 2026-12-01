@@ -30,7 +30,7 @@ const PublicProfilePage = () => {
   const [ghStats, setGhStats] = useState(null);
   const [activeTab, setActiveTab] = useState("proof-of-work");
 
-  // Live GitHub contribution totals (past 12 months).
+  // Live GitHub all-time contribution totals (account creation through today).
   // Strategy: edge function -> GraphQL (client token) -> REST events API -> graceful zeros.
   useEffect(() => {
     if (!username) return;
@@ -52,9 +52,15 @@ const PublicProfilePage = () => {
         const clientToken = import.meta.env.VITE_GITHUB_TOKEN;
         if (clientToken) {
           try {
-            const query = `query($login:String!){
+            const headers = {
+              Authorization: `Bearer ${clientToken}`,
+              "Content-Type": "application/json",
+            };
+            const yearsQuery = `query($login:String!){
               user(login:$login){
+                bio
                 contributionsCollection{
+                  contributionYears
                   totalCommitContributions
                   totalPullRequestContributions
                   contributionCalendar{ totalContributions }
@@ -63,20 +69,70 @@ const PublicProfilePage = () => {
             }`;
             const res = await fetch("https://api.github.com/graphql", {
               method: "POST",
-              headers: {
-                Authorization: `Bearer ${clientToken}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({ query, variables: { login: username } }),
+              headers,
+              body: JSON.stringify({ query: yearsQuery, variables: { login: username } }),
             });
             if (res.ok) {
               const json = await res.json();
-              const cc = json?.data?.user?.contributionsCollection;
+              const ghUser = json?.data?.user;
+              const cc = ghUser?.contributionsCollection;
               if (cc) {
+                const years = Array.isArray(cc.contributionYears)
+                  ? cc.contributionYears.filter((y) => typeof y === "number")
+                  : [];
+                let totalContributions = cc.contributionCalendar?.totalContributions || 0;
+                let totalCommits = cc.totalCommitContributions || 0;
+                let totalPRs = cc.totalPullRequestContributions || 0;
+
+                if (years.length > 0) {
+                  const now = new Date();
+                  const currentYear = now.getUTCFullYear();
+                  const nowIso = now.toISOString();
+                  const yearSelections = years.map((yr) => {
+                    const from = `${yr}-01-01T00:00:00Z`;
+                    const to = yr >= currentYear ? nowIso : `${yr}-12-31T23:59:59Z`;
+                    return `y${yr}: contributionsCollection(from:"${from}", to:"${to}"){
+                      totalCommitContributions
+                      totalPullRequestContributions
+                      contributionCalendar{ totalContributions }
+                    }`;
+                  });
+                  const allTimeQuery = `query($login:String!){
+                    user(login:$login){
+                      ${yearSelections.join("\n")}
+                    }
+                  }`;
+                  const allTimeRes = await fetch("https://api.github.com/graphql", {
+                    method: "POST",
+                    headers,
+                    body: JSON.stringify({ query: allTimeQuery, variables: { login: username } }),
+                  });
+                  if (allTimeRes.ok) {
+                    const allTimeJson = await allTimeRes.json();
+                    const userData = allTimeJson?.data?.user;
+                    if (userData) {
+                      let sumContributions = 0;
+                      let sumCommits = 0;
+                      let sumPRs = 0;
+                      for (const yr of years) {
+                        const slice = userData[`y${yr}`];
+                        if (!slice) continue;
+                        sumContributions += slice.contributionCalendar?.totalContributions || 0;
+                        sumCommits += slice.totalCommitContributions || 0;
+                        sumPRs += slice.totalPullRequestContributions || 0;
+                      }
+                      totalContributions = sumContributions;
+                      totalCommits = sumCommits;
+                      totalPRs = sumPRs;
+                    }
+                  }
+                }
+
                 stats = {
-                  totalContributions: cc.contributionCalendar?.totalContributions || 0,
-                  totalCommits: cc.totalCommitContributions || 0,
-                  totalPRs: cc.totalPullRequestContributions || 0,
+                  totalContributions,
+                  totalCommits,
+                  totalPRs,
+                  bio: typeof ghUser?.bio === "string" ? ghUser.bio.trim() : "",
                 };
               }
             }
@@ -261,7 +317,10 @@ const PublicProfilePage = () => {
               Verified Open-Source Contributor
             </p>
             <p className="text-[#A8ADB6] text-sm mt-3 md:mt-2 max-w-2xl leading-relaxed">
-              Verified pull request record generated from live GitHub API merge data, diff metrics, and SHA-256 attestation digests stored in PostgreSQL.
+              {profile.bio?.trim() ||
+                ghStats?.bio?.trim() ||
+                profile.open_to_work_blurb?.trim() ||
+                `${profile.name || `@${profile.github_username}`} is an open-source contributor building public projects and shipping verified pull requests on GitHub.`}
             </p>
           </div>
 
@@ -316,12 +375,12 @@ const PublicProfilePage = () => {
           />
           <PublicStat
             icon={Activity}
-            label="Contributions (1y)"
+            label="Total Contributions"
             value={ghStats ? ghStats.totalContributions.toLocaleString() : null}
           />
           <PublicStat
             icon={GitCommit}
-            label="Commits (1y)"
+            label="Total Commits"
             value={ghStats ? ghStats.totalCommits.toLocaleString() : null}
           />
         </div>
