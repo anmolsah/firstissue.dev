@@ -518,21 +518,45 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
   const needsSetup =
     !prefsLoading && !preferences && (isSupporter || freeSetupStarted);
 
+  const profileDetectStartedForRef = useRef(null);
+
   useEffect(() => {
-    if (!needsSetup || !username || detectedProfile || detectingProfile) return;
+    if (!needsSetup || !username || detectedProfile) return;
+    const detectKey = `${username}:${userId || "anon"}`;
+    if (profileDetectStartedForRef.current === detectKey) return;
+    profileDetectStartedForRef.current = detectKey;
+
     let cancelled = false;
     setDetectingProfile(true);
 
-    Promise.all([
-      extractUserProfile(username, token),
-      userId ? fetchUserTechStack(userId) : Promise.resolve([]),
+    const fallbackProfile = {
+      username,
+      topLanguages: [],
+      detectedFrameworks: [],
+      techStack: [],
+    };
+
+    const timeoutPromise = new Promise((resolve) =>
+      setTimeout(() => resolve([null, []]), 12000)
+    );
+
+    Promise.race([
+      Promise.all([
+        extractUserProfile(username, token),
+        userId ? fetchUserTechStack(userId) : Promise.resolve([]),
+      ]),
+      timeoutPromise,
     ])
       .then(([profile, techStack]) => {
         if (cancelled) return;
         const merged = profile
-          ? { ...profile, techStack }
-          : { username, topLanguages: [], detectedFrameworks: [], techStack };
+          ? { ...profile, techStack: techStack || [] }
+          : { ...fallbackProfile, techStack: techStack || [] };
         setDetectedProfile(merged);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setDetectedProfile(fallbackProfile);
       })
       .finally(() => {
         if (!cancelled) setDetectingProfile(false);
@@ -540,8 +564,9 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
 
     return () => {
       cancelled = true;
+      profileDetectStartedForRef.current = null;
     };
-  }, [needsSetup, username, token, userId, detectedProfile, detectingProfile]);
+  }, [needsSetup, username, token, userId, detectedProfile]);
 
   // 3. Auto-run for Supporters once preferences are confirmed and no cached result exists
   useEffect(() => {
@@ -795,7 +820,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
   }
 
   // Detecting GitHub profile before showing the pre-filled 3-step setup
-  if (detectingProfile && !detectedProfile) {
+  if (needsSetup && detectingProfile && !detectedProfile) {
     return (
       <SmartMatchLoadingScreen
         title="Analyzing your GitHub profile"
