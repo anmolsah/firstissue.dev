@@ -36,7 +36,7 @@ const ROOT = path.resolve(__dirname, "..");
 const OUT_DIR = path.join(ROOT, "dist");
 
 const SITE = "https://firstissue.dev";
-const OG_IMAGE = `${SITE}/firstissue01.png`;
+const OG_IMAGE = `${SITE}/og-image-v3.png`;
 const LOGO = "/logo001.png";
 const TODAY = new Date().toISOString().slice(0, 10);
 

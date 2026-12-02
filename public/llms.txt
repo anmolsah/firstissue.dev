@@ -1,33 +1,43 @@
 # FirstIssue.dev
 
-> The #1 platform to find your first open source issue and start contributing. Free, curated, beginner-friendly.
+> Ship your first merged open-source pull request. Curated active GitHub issues vetted for starter clarity, paired with AI Smart Match, Contribution Kits, Repo Health scores, Community Projects, and verifiable Proof of Work credentials.
 
-FirstIssue.dev helps beginners, students, and new developers discover beginner-friendly open source issues, track their contributions, and build a verifiable developer portfolio. The platform curates 500+ "good first issue" and "help wanted" labeled GitHub issues from verified, welcoming open source projects.
+FirstIssue.dev helps beginners, students, and developers find active, unclaimed, beginner-friendly GitHub issues, prepare their first PR faster, track contributions in real time, and build a verifiable developer portfolio. Core discovery, tracking, badges, and public profiles are free ($0); an optional Supporter plan ($9/mo) unlocks unlimited AI Smart Match, Contribution Kits, Pre-Submit Diff Review, and unlimited FirstMate AI Copilot usage.
 
 ## Key Pages
 
-- [Explore Issues](https://firstissue.dev/explore): Browse and filter curated beginner-friendly open source issues by programming language, label, and project. The main discovery interface for finding your first issue.
-- [Good First Issues by Language](https://firstissue.dev/good-first-issues): Static, crawlable directory of good first issues organized by programming language (JavaScript, Python, TypeScript, Go, Rust, Java, C++, Ruby, and 20+ more).
-- [Getting Started Guide](https://firstissue.dev/getting-started): Step-by-step guide for making your first open source contribution, from finding an issue to submitting a pull request.
-- [Documentation](https://firstissue.dev/docs): Complete developer documentation covering contribution workflows, Git commands, pull request best practices, code review etiquette, and troubleshooting.
-- [FirstMate AI Copilot](https://firstissue.dev/firstmate): AI-powered assistant that helps you find the right issue, understand codebases, and prepare your first contribution.
-- [Contribution Tracker](https://firstissue.dev/status): Track your open source contributions including pull requests, merges, and issue assignments with an activity heatmap.
-- [Public Profiles](https://firstissue.dev/u/): Shareable developer profiles showcasing open source contributions, badges, and statistics.
-- [Support](https://firstissue.dev/support): Get help with the platform, report issues, or request features.
+- [Explore Issues](https://firstissue.dev/explore): Browse and filter 1,400+ curated open-source issues across Live GitHub, Startup Orgs, Trusted Repos, and Community Projects by language, label, task type, and Repo Health.
+- [AI Smart Match](https://firstissue.dev/explore): Personalized "Detect -> Confirm -> Match" workflow that scans your GitHub repos, lets you confirm your stack (1-3), work type (bug fixes, UI/frontend, docs, tests, small features), time budget (quick win, weekend, deeper), and fast-merging maintainer preference, then ranks issues with xAI Grok explanations.
+- [Good First Issues by Language](https://firstissue.dev/good-first-issues): Static, crawlable directory of fresh good first issues organized by programming language (JavaScript, TypeScript, Python, Go, Rust, Java, C++, Ruby, and 20+ more).
+- [FirstMate AI Copilot](https://firstissue.dev/firstmate): AI assistant trained on open-source contribution workflows that helps you understand codebases, debug setup errors, draft PRs, and learn from community-corrected solutions.
+- [Contribution Tracker](https://firstissue.dev/status): Automatically syncs and tracks your GitHub issues, pull requests, merges, success rate, and first-party PR attribution (`discovered_on_firstissue`).
+- [Developer Profile & Proof of Work](https://firstissue.dev/profile): Dynamic contribution stats, GitHub activity heatmap, 21 Mozilla Open Badges 2.0 achievements, verified Proof of Work PR credentials, live Projects showcase with tech stacks, and social links.
+- [Public Profiles](https://firstissue.dev/u/): Shareable developer portfolios (`https://firstissue.dev/u/<username>`) displaying verified contributions, earned badges, live projects, and Proof of Work attestations.
+- [Documentation & Getting Started](https://firstissue.dev/docs): Step-by-step guides on Git workflows, GitHub labels, pull requests, code reviews, pre-PR self-review checklists, and portfolio building.
+- [Support & Supporter Plan](https://firstissue.dev/support): Pricing details ($0 Core vs $9/mo Supporter), community support, and maintainer project submissions.
+
+## Key Features
+
+- **Community Projects & Maintainer Submissions**: Open-source maintainers can submit their repositories directly from the Explore page or Landing Page ("Add your project"). Approved community repositories are continuously indexed into `indexed_issues` so their open beginner issues appear in Explore and Smart Match.
+- **Contribution Kits & Pre-Submit Diff Review**: One-click issue breakdown with plain-English summary, exact local setup & test commands, likely files to edit, starter comment template, and AI Pre-Submit `git diff` review before opening a PR.
+- **Repo Health Scoring**: Evaluates every repository on recent commit activity, PR merge rate, median PR merge time, and `CONTRIBUTING.md` presence so contributors avoid dead or unresponsive repos.
+- **Live Projects Showcase & Social Links**: Developers can showcase their live shipped projects (with tech stacks, live URLs, and GitHub links) and social profiles directly on their FirstIssue.dev portfolio, unlocking Project Builder and Project Architect badges.
+- **Proof of Work & 21 Open Badges**: Cryptographically verifiable PR attestations and 21 dynamically tracked Open Badges (First Merge, Merge Master, Centurion, Verified Contributor, Impact Maker, Project Builder, Project Architect, FirstMate Mentor, Early Adopter, etc.).
 
 ## Key Documentation
 
 - [First Steps](https://firstissue.dev/docs/getting-started/first-steps): How to sign up, connect GitHub, and find your first issue.
-- [Understanding Labels](https://firstissue.dev/docs/getting-started/understanding-labels): Guide to GitHub issue labels like "good first issue", "help wanted", "beginner-friendly".
+- [Understanding Labels](https://firstissue.dev/docs/getting-started/understanding-labels): Guide to GitHub issue labels like "good first issue", "help wanted", and "beginner-friendly".
 - [Contribution Workflow](https://firstissue.dev/docs/contribution-guide/workflow): Fork, clone, branch, commit, push, PR — the complete workflow.
-- [Pull Request Guide](https://firstissue.dev/docs/contribution-guide/pull-requests): Writing good PR descriptions, following contribution guidelines, and getting merged.
+- [Pull Request Guide](https://firstissue.dev/docs/contribution-guide/pull-requests): Writing clear PR descriptions, following contribution guidelines, and getting merged.
 - [Code Review Tips](https://firstissue.dev/docs/contribution-guide/code-review): How to respond to review feedback and iterate on your PR.
-- [Building Your Portfolio](https://firstissue.dev/docs/best-practices/building-portfolio): How to leverage open source contributions for your resume and career.
+- [Building Your Portfolio](https://firstissue.dev/docs/best-practices/building-portfolio): Leveraging merged PRs, Proof of Work, and live projects for resumes and hiring.
 
 ## About
 
-FirstIssue.dev is created by Anmol Sah. It is completely free to use, open source, and designed specifically for first-time contributors. The platform syncs with GitHub in real-time to surface fresh, actionable issues from projects that actively welcome newcomers.
+FirstIssue.dev is created by Anmol Sah and built in the open. It connects directly with GitHub in real time to surface fresh, unassigned, actionable issues from projects that actively welcome newcomers.
 
 - Website: https://firstissue.dev
+- Full LLM reference: https://firstissue.dev/llms-full.txt
 - GitHub: https://github.com/anmolsah/firstissue.dev
-- Creator: Anmol Sah
+- Creator: Anmol Sah (@anmolsah)

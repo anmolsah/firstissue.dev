@@ -29,7 +29,7 @@ const OUT_DIR = path.join(ROOT, "dist");
 const BASE = "good-first-issues";
 
 const SITE = "https://firstissue.dev";
-const OG_IMAGE = `${SITE}/firstissue01.png`;
+const OG_IMAGE = `${SITE}/og-image-v3.png`;
 const LOGO = "/logo001.png";
 const TODAY = new Date().toISOString().slice(0, 10);
 const NICE_DATE = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });

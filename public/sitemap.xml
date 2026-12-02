@@ -6,7 +6,7 @@
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://firstissue.dev/firstissue01.png</image:loc>
+      <image:loc>https://firstissue.dev/og-image-v3.png</image:loc>
       <image:title>FirstIssue.dev - Find Your First Open Source Issue</image:title>
     </image:image>
   </url>

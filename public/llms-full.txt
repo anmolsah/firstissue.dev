@@ -1,136 +1,108 @@
 # FirstIssue.dev — Full Content for AI Engines
 
-> The #1 platform to find your first open source issue and start contributing. Free, curated, beginner-friendly. Created by Anmol Sah.
+> Ship your first merged open-source pull request. Curated active GitHub issues vetted for starter clarity, paired with AI Smart Match, Contribution Kits, Repo Health scores, Community Projects, and verifiable Proof of Work credentials. Created by Anmol Sah.
 
 ---
 
 ## What is FirstIssue.dev?
 
-FirstIssue.dev is a free, open-source platform that helps beginners, students, and new developers find their first open source contribution. It curates 500+ beginner-friendly GitHub issues from verified projects that welcome first-time contributors.
+FirstIssue.dev is an open-source developer platform built to help beginners, students, and practicing engineers ship their first (and next) merged open-source pull requests. Instead of dumping raw, stale GitHub search results, FirstIssue.dev vets repositories for maintainer responsiveness (Repo Health), pairs issues with AI-generated Contribution Kits, indexes community-submitted projects, and turns merged PRs and shipped projects into a verifiable public developer portfolio.
 
-### Core Features
+### Pricing Model
+- **Core ($0 / free forever)**: Full access to Explore (curated issues, startup orgs, trusted repos, and community projects), real-time GitHub contribution tracking, activity heatmap, 21 Open Badges, public developer profile (`/u/<username>`), live Projects showcase, Proof of Work verification, free preview of AI Smart Match (top 2 matches), and free daily quota for Contribution Kits and FirstMate AI Copilot.
+- **Supporter ($9/mo)**: Full AI Smart Match ranked queue (up to 20 matches with instant re-scans), unlimited Contribution Kits, Pre-Submit `git diff` review, and higher/unlimited FirstMate AI Copilot usage.
 
-1. **Issue Discovery**: Browse curated "good first issue" and "help wanted" labeled GitHub issues, filtered by programming language, project, and difficulty level.
-2. **Contribution Tracking**: Automatically track all GitHub contributions including pull requests, merges, and issue assignments. View your activity heatmap and statistics.
-3. **Developer Portfolio**: Build a shareable public profile showcasing your open source contributions, badges earned, and contribution statistics.
-4. **FirstMate AI Copilot**: AI-powered assistant that helps you find the right issue for your skill level, understand unfamiliar codebases, and prepare your contribution.
-5. **Beginner-Friendly Curation**: All projects are verified to ensure they actively welcome newcomers with clear contribution guidelines, responsive maintainers, and well-documented codebases.
-6. **Real-Time GitHub Sync**: Issues are updated in real-time from the GitHub API to ensure freshness and relevance.
+---
+
+## Core Features
+
+1. **Explore & Multi-Source Issue Discovery (`/explore`)**:
+   - Aggregates active, unassigned open GitHub issues from curated Trusted Repos, Startup Orgs, Community Projects, and live GitHub search.
+   - Filters out assigned, archived, locked, stale (>120d with 0 comments), and noise-labeled (`wontfix`, `duplicate`, `invalid`, `needs-triage`) issues.
+   - Filter by programming language, label, task type (Bug fix, Docs, Tests, Feature), and repository health.
+
+2. **AI Smart Match ("Detect -> Confirm -> Match")**:
+   - Scans a developer's public GitHub repositories and manifests (`package.json`, `requirements.txt`, `pyproject.toml`, `Cargo.toml`, `go.mod`) plus external PR history.
+   - Pre-fills a 10-second 3-step confirmation saved to the user's account (`profiles.smart_match_preferences`):
+     1. **Your stack** (1–3 languages/frameworks from a searchable catalog).
+     2. **Kind of work** (Bug fixes, UI / frontend, Documentation, Tests, Small features) — automatically mapped to the right GitHub labels.
+     3. **Time budget** (Quick win <2h, A weekend, Something deeper) + optional **"Prioritize maintainers who merge PRs quickly"** toggle powered by Repo Health merge-rate metrics.
+   - Queries `indexed_issues` first, supplements with live per-language GitHub searches with automatic widening fallback, pre-ranks deterministically (stack fit, goal fit, time fit, repo health, clarity, claim risk, repo diversity), and ranks with xAI Grok for personalized 1-sentence match reasons.
+   - Clicking **Re-analyze** bypasses server cache and excludes previously shown issues to return fresh recommendations.
+
+3. **Community Projects & Maintainer Submissions**:
+   - Open-source maintainers can submit their repositories directly via the "Add your project" modal on the landing page or Explore page.
+   - Approved community repositories are synced by background workflows into `public.indexed_issues`, surfacing their beginner-friendly issues with a **Community** badge in Explore and Smart Match without hitting live GitHub rate limits.
+
+4. **Contribution Kit & Pre-Submit Diff Review**:
+   - Available on any issue card in Explore or Smart Match.
+   - Generates a structured Contribution Kit: plain-English problem summary, exact local clone/install/test commands, likely files to inspect, a checklist, and a polite starter comment template.
+   - **Pre-Submit Diff Review (Supporter)**: Paste `git diff` before opening a PR to check project conventions, missing tests, and edge cases with a verdict (`likely-accept`, `needs-work`, `likely-reject`).
+
+5. **Repo Health Scoring**:
+   - Scores repositories (0–100) using recent commit/push activity, 30-day PR merge rate, median PR merge turnaround time, and `CONTRIBUTING.md` availability.
+   - Surfaces clear tiers (`healthy`, `moderate`, `slow`) directly on issue cards so beginners avoid abandoned repositories.
+
+6. **Live Projects Showcase & Developer Profiles (`/profile` & `/u/<username>`)**:
+   - **Dynamic Contribution Stats**: Automatically synced from GitHub into Supabase (`Merged PRs`, `In Progress`, `Applied`, `Success Rate`, and contribution activity heatmap).
+   - **Projects Section**: Developers can add and showcase their own shipped projects with descriptions, tech stacks, live demo URLs, and GitHub repo links on their public portfolio.
+   - **Social Links & College/Bio**: Customizable profile with GitHub, LinkedIn, X/Twitter, personal website, and college info.
+
+7. **Proof of Work & 21 Open Badges**:
+   - **Proof of Work**: Verify merged Pull Requests as permanent, shareable credentials with quantified impact metrics.
+   - **21 Mozilla Open Badges 2.0**: Dynamically computed from Supabase records (never lost on cache clear), including First Contribution, First Merge, Active/Dedicated/Prolific/Elite Contributor, Merge Master/Champion/Legend, Centurion, Week Warrior, Month Master, Perfect Score, Early Adopter, Verified Contributor, Impact Maker, Proof of Work Legend, Project Builder, Project Architect, Curator, and FirstMate Mentor.
+
+8. **FirstMate AI Copilot (`/firstmate`)**:
+   - RAG-powered AI assistant with open-source documentation knowledge and community-learned solutions (`ai_learned_solutions`) that helps developers navigate unfamiliar repos, resolve Git issues, and prepare PRs.
+
+9. **First-Party PR Attribution**:
+   - Tracks outbound issue clicks (`explore`, `smart_match`, `bookmarks`, `status`) and cross-matches them with synced/verified merged PRs (`discovered_on_firstissue` and `attributed_via`) to measure real open-source impact.
 
 ### Supported Programming Languages
 
-JavaScript, TypeScript, Python, Go, Rust, Java, C++, C#, Ruby, PHP, Swift, Kotlin, Dart, Scala, Elixir, Haskell, Clojure, R, Shell/Bash, Lua, and more.
+JavaScript, TypeScript, Python, Go, Rust, Java, C++, C#, Ruby, PHP, Swift, Kotlin, Dart, Scala, Elixir, Haskell, Clojure, R, Shell/Bash, Lua, HTML, CSS, SQL, and more.
 
 ---
 
 ## Frequently Asked Questions
 
 ### How do I find my first open source issue?
+Sign in with GitHub at https://firstissue.dev, open Explore or AI Smart Match, confirm your stack and work goal (e.g., Bug fixes, Docs, Tests, UI/frontend, or Small features), and pick an unclaimed issue with a high Repo Health score. Open its Contribution Kit to get exact setup commands and likely files to edit.
 
-FirstIssue.dev makes it easy to find your first open source issue. Simply sign up, connect your GitHub account, and explore curated beginner-friendly issues labeled "good first issue" or "help wanted". Filter by your preferred programming language and skill level to discover issues perfect for first-time contributors.
+### Can open-source maintainers list their own projects on FirstIssue.dev?
+Yes! Maintainers can submit their GitHub repository via "Add your project" on the landing page or Explore page. Once approved, FirstIssue.dev automatically indexes the repo's open beginner-friendly issues into the Community Projects pool in Explore and Smart Match.
 
-### Is FirstIssue.dev good for beginners and students?
+### How does AI Smart Match work?
+Smart Match uses a "Detect -> Confirm -> Match" flow. It analyzes your public GitHub repositories and dependency manifests, pre-fills your top 1–3 technologies, and asks what kind of work you want and how much time you have (plus an optional fast-merging maintainer filter). It then ranks indexed and live GitHub issues using deterministic scoring + xAI Grok explanations.
 
-Yes! FirstIssue.dev is specifically designed for beginners, students, and first-time contributors. We curate beginner-friendly open source issues from verified projects that welcome new contributors. It's perfect for students building their developer portfolio and anyone making their first open source contribution.
-
-### What are beginner-friendly open source issues?
-
-Beginner-friendly issues are GitHub issues labeled "good first issue" or "help wanted" that are suitable for first-time contributors. These issues typically require minimal context, have clear descriptions, and are perfect for students and new developers learning to contribute to open source projects.
-
-### How can I track my open source contributions as a student?
-
-FirstIssue.dev automatically tracks all your GitHub contributions including pull requests, merges, and issue assignments. View your contribution activity heatmap, statistics, and build a verifiable portfolio perfect for student resumes and job applications.
-
-### Do I need experience to make my first open source contribution?
-
-No experience required! FirstIssue.dev helps beginners and students find their first issue with step-by-step guidance. Start with documentation updates, simple bug fixes, or beginner-friendly features. Our platform is designed specifically for first-time contributors.
-
-### How do I find good first issues for students?
-
-Use FirstIssue.dev to discover curated good first issues perfect for students. Filter by programming language, project type, and difficulty level. We verify all projects to ensure they're welcoming to first-time contributors and ideal for building your student developer portfolio.
-
-### What is FirstMate?
-
-FirstMate is FirstIssue.dev's AI copilot that assists you throughout your open source journey. It can help you find the right issue for your skill level, explain unfamiliar codebases, draft PR descriptions, and answer questions about open source contribution best practices.
+### What is a Contribution Kit?
+A Contribution Kit is an AI-generated onboarding brief for a specific GitHub issue. It includes a plain-English summary, local setup and test commands, likely files to inspect, a step-by-step checklist, and a Pre-Submit Diff Review tool to check your `git diff` before opening a PR.
 
 ### Is FirstIssue.dev free?
+Yes — the Core platform is $0 forever (Explore, Community Projects, GitHub contribution tracking, 21 Open Badges, Proof of Work, Live Projects portfolio, public profile, and free previews/quotas for Smart Match, Contribution Kits, and FirstMate). An optional $9/mo Supporter plan unlocks the full 20-issue Smart Match queue, unlimited Contribution Kits, Pre-Submit Diff Review, and unlimited FirstMate AI.
 
-Yes, FirstIssue.dev is completely free to use. There are no premium tiers, paywalls, or hidden costs. The platform is open source itself.
-
----
-
-## Getting Started Guide
-
-### Step 1: Sign Up
-Visit https://firstissue.dev and sign up with your GitHub account. This allows the platform to sync your contributions and personalize issue recommendations.
-
-### Step 2: Explore Issues
-Navigate to the Explore page to browse curated beginner-friendly issues. Use filters to narrow down by:
-- **Programming Language**: JavaScript, Python, TypeScript, Go, Rust, etc.
-- **Label**: "good first issue", "help wanted", "beginner-friendly"
-- **Project**: Filter by specific open source projects
-
-### Step 3: Pick an Issue
-Look for issues that match your skill level. Good indicators of beginner-friendly issues:
-- Clear description of what needs to be done
-- Labels like "good first issue" or "help wanted"
-- Active maintainers who respond to questions
-- Well-documented contribution guidelines
-
-### Step 4: Make Your Contribution
-1. Fork the repository on GitHub
-2. Clone your fork locally
-3. Create a new branch for your changes
-4. Make your changes and commit them
-5. Push your branch and open a Pull Request
-6. Respond to review feedback and iterate
-
-### Step 5: Track Your Progress
-Return to FirstIssue.dev to see your contribution tracked automatically. Build your portfolio and earn badges as you contribute more.
-
----
-
-## Contribution Workflow Best Practices
-
-### Writing Good Pull Requests
-- Reference the issue number in your PR description
-- Explain what you changed and why
-- Follow the project's contribution guidelines
-- Keep changes focused and minimal
-- Add tests if the project requires them
-
-### Code Review Etiquette
-- Be respectful and professional
-- Don't take feedback personally — it's about the code
-- Ask questions if you don't understand a comment
-- Make requested changes promptly
-- Thank reviewers for their time
-
-### Building Your Developer Portfolio
-- Contribute to diverse projects across different technologies
-- Focus on quality over quantity
-- Write meaningful commit messages
-- Document your contributions on your profile
-- Share your FirstIssue.dev public profile on your resume
+### Are badges and contribution stats saved to my account or only locally?
+All contribution stats, Proof of Work credentials, live projects, and all 21 Open Badges are backed by Supabase and synced from GitHub. Clearing browser cache or switching devices will never erase your stats or badges.
 
 ---
 
 ## Platform Architecture
 
-FirstIssue.dev is built with:
-- **Frontend**: React 19, Vite, TailwindCSS 4
-- **Backend**: Supabase (PostgreSQL, Auth, Edge Functions)
-- **APIs**: GitHub REST API, GitHub Search API
-- **AI**: FirstMate AI copilot for contribution guidance
-- **Hosting**: Vercel (Edge network)
-- **SEO**: Programmatic static pages for "good first issues" by language
+- **Frontend**: React 19, Vite, Tailwind CSS 4, TanStack Query
+- **Backend**: Supabase (PostgreSQL, Row Level Security, Auth, Deno Edge Functions)
+- **Caching & Indexing**: Upstash Redis + `public.indexed_issues` (automated background sync for Trusted Repos, Startup Orgs, and Community Projects)
+- **AI Services**: xAI Grok (Smart Match ranking & Contribution Kits) + RAG-powered FirstMate AI Copilot
+- **Hosting & SEO**: Vercel, static programmatic SEO pages (`/good-first-issues/<language>`), public developer profiles (`/u/<username>`), `llms.txt` / `llms-full.txt`
 
 ---
 
 ## Contact & Links
 
 - **Website**: https://firstissue.dev
-- **GitHub Repository**: https://github.com/anmolsah/firstissue.dev
-- **Creator**: Anmol Sah
-- **Support**: https://firstissue.dev/support
+- **Explore**: https://firstissue.dev/explore
+- **Good First Issues Directory**: https://firstissue.dev/good-first-issues
+- **FirstMate AI**: https://firstissue.dev/firstmate
 - **Documentation**: https://firstissue.dev/docs
+- **Support & Pricing**: https://firstissue.dev/support
+- **GitHub Repository**: https://github.com/anmolsah/firstissue.dev
+- **Creator**: Anmol Sah (@anmolsah)
