@@ -25,6 +25,7 @@ import Footer from "./components/Footer";
 import CookieConsent from "./components/CookieConsent";
 import { Toaster } from "react-hot-toast";
 import ScrollToTop from "./components/ScrollToTop";
+import RouteMetaManager from "./components/RouteMetaManager";
 import AIPage from "./pages/AIPage";
 import ContributionBookPage from "./pages/ContributionBookPage";
 
@@ -63,6 +64,7 @@ const AppLayout = ({ children }) => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0F0F0F] text-[#F4F4F0]">
+      <RouteMetaManager />
       <ScrollToTop />
       {!hideGlobalLayout && !isLoginPage && <Navbar />}
       {!isLoginPage && <GitHubReconnectBanner />}
