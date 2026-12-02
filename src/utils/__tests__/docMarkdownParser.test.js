@@ -69,3 +69,21 @@ test("every markdown article in firstissue-doc/ parses cleanly with frontmatter 
 
   assert.equal(totalArticles, 34);
 });
+
+test("standalone images render as accessible image blocks between paragraphs and round-trip", () => {
+  const raw = "Before the image.\n![Edit, stage and commit](/docs-images/git-commands/snapshot-workflow.svg)\nAfter the image.";
+  const article = parseDocMarkdown(raw, "image-guide");
+  assert.deepEqual(article.content, [
+    { type: "paragraph", text: "Before the image." },
+    { type: "image", alt: "Edit, stage and commit", src: "/docs-images/git-commands/snapshot-workflow.svg" },
+    { type: "paragraph", text: "After the image." },
+  ]);
+  assert.deepEqual(parseDocMarkdown(serializeArticleToMarkdown(article), "image-guide").content, article.content);
+});
+
+test("image syntax inside a code fence remains example code", () => {
+  const article = parseDocMarkdown("```markdown\n![Example](/image.svg)\n```", "example");
+  assert.equal(article.content.length, 1);
+  assert.equal(article.content[0].type, "code");
+  assert.equal(article.content[0].code, "![Example](/image.svg)");
+});

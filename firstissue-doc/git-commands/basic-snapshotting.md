@@ -8,6 +8,8 @@ order: 2
 ---
 This is the fundamental edit-stage-commit workflow for tracking file changes in Git.
 
+![Git edit-stage-commit workflow: git add stages selected file content; git commit records the staged snapshot in local history.](/docs-images/git-commands/snapshot-workflow.svg)
+
 ## Checking Status and Differences
 
 - git status - Shows the state of your working directory and staging area (tracked/untracked, modified files)
