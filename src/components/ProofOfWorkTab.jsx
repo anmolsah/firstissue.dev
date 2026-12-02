@@ -11,6 +11,7 @@ import {
   useGenerateQuantifiedImpact,
 } from '../hooks/useProofOfWork';
 import { generateResumePdf } from '../utils/generateResumePdf';
+import { FREE_ATTESTATION_LIMIT } from '../lib/limits';
 import MetalCard from './MetalCard';
 import {
   ShieldCheck,
@@ -94,7 +95,7 @@ const ProofOfWorkTab = () => {
     );
   };
 
-  const FREE_LIMIT = 5;
+  const FREE_LIMIT = FREE_ATTESTATION_LIMIT;
   const attestationCount = attestations?.length || 0;
   const isFreeLimitReached = !isSupporter && attestationCount >= FREE_LIMIT;
 

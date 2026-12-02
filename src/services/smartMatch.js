@@ -315,17 +315,42 @@ export async function getAIMatchedIssues(userProfile, candidateIssues) {
 
     if (error) {
       let details = error.message || 'Unknown error';
+      let bodyJson = null;
       try {
         if (error.context?.body) {
           const reader = error.context.body.getReader();
           const { value } = await reader.read();
           const bodyText = new TextDecoder().decode(value);
-          const bodyJson = JSON.parse(bodyText);
+          bodyJson = JSON.parse(bodyText);
           details = bodyJson.details || bodyJson.error || details;
         }
       } catch { /* ignore parse errors */ }
+
+      if (bodyJson?.code === 'SMART_MATCH_QUOTA_EXCEEDED' || error.context?.status === 429) {
+        return {
+          matches: [],
+          limited: false,
+          totalAvailable: null,
+          quota: bodyJson?.quota || { limited: true, remaining: 0 },
+          quotaExceeded: true,
+          errorMessage: bodyJson?.error || 'You have used all 2 free full Smart Matches. Upgrade to Supporter for unlimited runs.',
+          failed: true,
+        };
+      }
+
       console.error('Smart Match edge function error:', details);
       throw new Error(`AI matching failed: ${details}`);
+    }
+    if (data?.code === 'SMART_MATCH_QUOTA_EXCEEDED') {
+      return {
+        matches: [],
+        limited: false,
+        totalAvailable: null,
+        quota: data.quota || { limited: true, remaining: 0 },
+        quotaExceeded: true,
+        errorMessage: data.error || 'You have used all 2 free full Smart Matches. Upgrade to Supporter for unlimited runs.',
+        failed: true,
+      };
     }
     if (data?.error) throw new Error(data.error);
 
@@ -333,11 +358,13 @@ export async function getAIMatchedIssues(userProfile, candidateIssues) {
       matches: data?.matches || [],
       limited: !!data?.limited,
       totalAvailable: data?.totalAvailable ?? null,
+      quota: data?.quota || null,
+      quotaExceeded: false,
       failed: false,
     };
   } catch (error) {
     console.error('Error getting AI matches:', error);
-    return { matches: [], limited: false, totalAvailable: null, failed: true };
+    return { matches: [], limited: false, totalAvailable: null, quota: null, quotaExceeded: false, failed: true };
   }
 }
 
@@ -360,7 +387,6 @@ export async function runSmartMatch(
     userId,
     preferences = null,
     preferredLabels = null,
-    isSupporter = false,
     forceRefresh = false,
     excludeUrls = [],
     prefetchedProfile = null,
@@ -445,22 +471,30 @@ export async function runSmartMatch(
   if (preRankedCandidates.length === 0) throw new Error('No candidate issues found');
 
   // Step 5: Send only the top 20 pre-ranked candidates to xAI Grok for explanation & final ordering
-  const { matches, limited, totalAvailable, failed } = await getAIMatchedIssues(
-    userProfile,
-    preRankedCandidates
-  );
+  const { matches, limited, totalAvailable, quota, quotaExceeded, errorMessage, failed } =
+    await getAIMatchedIssues(userProfile, preRankedCandidates);
 
-  // Resilient deterministic fallback when AI service is unavailable
+  // Never bypass server-enforced free-tier quota with deterministic fallback
+  if (quotaExceeded) {
+    const err = new Error(
+      errorMessage || 'You have used all 2 free full Smart Matches. Upgrade to Supporter for unlimited runs.'
+    );
+    err.quotaExceeded = true;
+    err.quota = quota;
+    throw err;
+  }
+
+  // Resilient deterministic fallback when AI service is temporarily unavailable
   if (failed || matches.length === 0) {
-    const previewLimit = isSupporter ? null : 2;
-    const fallbackIssues = buildDeterministicMatchResults(preRankedCandidates, previewLimit);
+    const fallbackIssues = buildDeterministicMatchResults(preRankedCandidates, null);
     return {
       runId,
       issues: fallbackIssues,
       userProfile,
       generatedAt: new Date().toISOString(),
-      limited: !isSupporter && preRankedCandidates.length > fallbackIssues.length,
+      limited: false,
       totalAvailable: preRankedCandidates.length,
+      quota: quota || null,
       fallbackUsed: true,
       widened,
     };
@@ -469,7 +503,7 @@ export async function runSmartMatch(
   // Step 6: Merge AI scores and explanations back into pre-ranked issues
   const matchMap = new Map(matches.map((m) => [String(m.issueId), m]));
 
-  let rankedIssues = preRankedCandidates
+  const rankedIssues = preRankedCandidates
     .map((issue) => {
       const match = matchMap.get(String(issue.id));
       return {
@@ -485,17 +519,14 @@ export async function runSmartMatch(
     })
     .sort((a, b) => b.matchScore - a.matchScore);
 
-  if (limited) {
-    rankedIssues = rankedIssues.filter((issue) => issue.isAIRanked);
-  }
-
   return {
     runId,
     issues: rankedIssues,
     userProfile,
     generatedAt: new Date().toISOString(),
-    limited,
+    limited: Boolean(limited),
     totalAvailable,
+    quota: quota || null,
     fallbackUsed: false,
     widened,
   };

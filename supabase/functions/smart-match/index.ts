@@ -4,15 +4,11 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { createUserClient, createAdminClient } from "../_shared/supabaseClient.ts";
-import { isActiveSupporter } from "../_shared/supporter.ts";
+import { isActiveSupporter, FREE_SMART_MATCH_RUNS } from "../_shared/supporter.ts";
 
-// Free (non-supporter) users get a taste of Smart Match: the top N AI-ranked
-// matches are revealed, the rest are locked behind an upgrade. To contain the
-// cost of the billed AI provider for free traffic, we also cap how many
-// candidate issues the AI scores for them.
-const FREE_PREVIEW_MATCHES = 2;
-const FREE_PREVIEW_CANDIDATES = 12;
-const SUPPORTER_MAX_CANDIDATES = 20;
+// Both Supporters and free users (within their FREE_SMART_MATCH_RUNS allowance)
+// receive the full ranked match queue (up to MAX_CANDIDATES issues).
+const MAX_CANDIDATES = 20;
 
 serve(async (req: Request) => {
   const corsHeaders = getCorsHeaders(req);
@@ -42,9 +38,8 @@ serve(async (req: Request) => {
       );
     }
 
-    // Supporters get the full ranked list; everyone else gets a free preview
-    // (top FREE_PREVIEW_MATCHES). We no longer hard-block non-supporters here.
-    const supporter = await isActiveSupporter(createAdminClient(), user.id);
+    const admin = createAdminClient();
+    const supporter = await isActiveSupporter(admin, user.id);
 
     const { userProfile, candidateIssues } = await req.json();
 
@@ -55,13 +50,67 @@ serve(async (req: Request) => {
       );
     }
 
-    // Limit how many pre-ranked issues the AI scores to contain cost & keep prompts crisp.
-    const scoredCandidates = supporter
-      ? candidateIssues.slice(0, SUPPORTER_MAX_CANDIDATES)
-      : candidateIssues.slice(0, FREE_PREVIEW_CANDIDATES);
+    // Meter free users: 2 full Smart Match runs total; Supporters are unlimited.
+    let quotaInfo: { limited: boolean; used?: number; limit?: number; remaining?: number } = {
+      limited: false,
+    };
+    let meteredFreeRun = false;
+
+    if (!supporter) {
+      const { data: quotaRows, error: quotaErr } = await admin.rpc(
+        "consume_smart_match_quota",
+        {
+          p_user_id: user.id,
+          p_limit: FREE_SMART_MATCH_RUNS,
+        }
+      );
+
+      if (!quotaErr && Array.isArray(quotaRows) && quotaRows.length > 0) {
+        const row = quotaRows[0];
+        if (!row.allowed) {
+          return new Response(
+            JSON.stringify({
+              error: `You have used all ${FREE_SMART_MATCH_RUNS} free full Smart Matches. Upgrade to Supporter for unlimited Smart Match runs.`,
+              code: "SMART_MATCH_QUOTA_EXCEEDED",
+              quota: {
+                limited: true,
+                used: row.used ?? FREE_SMART_MATCH_RUNS,
+                limit: row.run_limit ?? FREE_SMART_MATCH_RUNS,
+                remaining: 0,
+              },
+            }),
+            { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        meteredFreeRun = true;
+        const used = Number(row.used ?? 1);
+        const limit = Number(row.run_limit ?? FREE_SMART_MATCH_RUNS);
+        quotaInfo = {
+          limited: true,
+          used,
+          limit,
+          remaining: Math.max(0, limit - used),
+        };
+      } else if (quotaErr) {
+        console.warn("[SmartMatch] Quota RPC unavailable (pre-migration?):", quotaErr.message);
+      }
+    }
+
+    const refundIfMetered = async () => {
+      if (!meteredFreeRun) return;
+      try {
+        await admin.rpc("refund_smart_match_quota", { p_user_id: user.id });
+      } catch (refundErr) {
+        console.warn("[SmartMatch] Failed to refund free quota:", refundErr);
+      }
+    };
+
+    // Score the full candidate pool (up to 20) for both Supporters and free full runs.
+    const scoredCandidates = candidateIssues.slice(0, MAX_CANDIDATES);
 
     const XAI_API_KEY = Deno.env.get("XAI_API_KEY");
     if (!XAI_API_KEY) {
+      await refundIfMetered();
       return new Response(
         JSON.stringify({ error: "xAI API key not configured" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -171,6 +220,7 @@ ${scoredCandidates.map((issue: any, i: number) => {
     });
 
     if (!aiResponse.ok) {
+      await refundIfMetered();
       const errorText = await aiResponse.text();
       console.error("xAI error status:", aiResponse.status, "body:", errorText);
       return new Response(
@@ -185,6 +235,7 @@ ${scoredCandidates.map((issue: any, i: number) => {
     console.log("AI raw response length:", content?.length);
 
     if (!content) {
+      await refundIfMetered();
       return new Response(
         JSON.stringify({ error: "No AI response content" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -198,6 +249,7 @@ ${scoredCandidates.map((issue: any, i: number) => {
       const cleaned = content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
       parsed = JSON.parse(cleaned);
     } catch (e) {
+      await refundIfMetered();
       console.error("Failed to parse AI response:", content);
       return new Response(
         JSON.stringify({ error: "Failed to parse AI response", raw: content }),
@@ -238,16 +290,13 @@ ${scoredCandidates.map((issue: any, i: number) => {
       );
     }
 
-    // For free users, reveal only the top matches and tell the client how many
-    // more are available so it can show an upgrade prompt. The full set never
-    // leaves the server, so the gate can't be bypassed from the browser.
-    if (!supporter && Array.isArray(parsed.matches)) {
-      const ranked = [...parsed.matches].sort((a: any, b: any) => b.matchScore - a.matchScore);
-      parsed.totalAvailable = ranked.length;
-      parsed.matches = ranked.slice(0, FREE_PREVIEW_MATCHES);
-      parsed.limited = true;
-      console.log(`[SmartMatch] Free preview: revealing ${parsed.matches.length} of ${ranked.length} matches`);
+    // Return the full ranked list (no 2-issue truncation) along with free-tier run quota
+    if (Array.isArray(parsed.matches)) {
+      parsed.matches = [...parsed.matches].sort((a: any, b: any) => b.matchScore - a.matchScore);
+      parsed.totalAvailable = parsed.matches.length;
     }
+    parsed.limited = false;
+    parsed.quota = quotaInfo;
 
     return new Response(
       JSON.stringify(parsed),

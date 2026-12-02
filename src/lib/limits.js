@@ -14,3 +14,6 @@ export const FREE_ATTESTATION_LIMIT = 10;
 
 // Contribution Kits a free account may generate per calendar month.
 export const FREE_MONTHLY_KITS = 5;
+
+// Full AI Smart Match runs a free account receives in total.
+export const FREE_SMART_MATCH_RUNS = 2;

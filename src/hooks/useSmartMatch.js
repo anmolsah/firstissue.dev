@@ -43,6 +43,7 @@ export const useSmartMatch = (username, token, { userId, preferences, isSupporte
 
   const loading = isLoading || isFetching;
   const error = queryError?.message || null;
+  const quotaExceeded = Boolean(queryError?.quotaExceeded);
 
   const fetchMatches = useCallback(async (
     forceRefresh = false,
@@ -88,6 +89,8 @@ export const useSmartMatch = (username, token, { userId, preferences, isSupporte
     userProfile: data?.userProfile || null,
     loading,
     error,
+    quotaExceeded,
+    quota: data?.quota || null,
     fetchMatches,
     refresh,
     lastAnalyzedAt: dataUpdatedAt || null,

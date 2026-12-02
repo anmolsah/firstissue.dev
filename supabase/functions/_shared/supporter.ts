@@ -17,6 +17,10 @@ export const FREE_DAILY_COPILOT_MESSAGES = 10;
 // Keep in sync with FREE_MONTHLY_KITS in src/lib/limits.js.
 export const FREE_MONTHLY_KITS = 5;
 
+// Free accounts receive this many full AI Smart Match runs in total.
+// Keep in sync with FREE_SMART_MATCH_RUNS in src/lib/limits.js.
+export const FREE_SMART_MATCH_RUNS = 2;
+
 /**
  * Determine whether a user currently has an active supporter entitlement.
  *

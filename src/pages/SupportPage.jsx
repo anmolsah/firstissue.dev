@@ -27,6 +27,7 @@ import {
   FREE_ATTESTATION_LIMIT,
   FREE_DAILY_COPILOT_MESSAGES,
   FREE_MONTHLY_KITS,
+  FREE_SMART_MATCH_RUNS,
 } from "../lib/limits";
 
 const SupportPage = () => {
@@ -143,7 +144,7 @@ const SupportPage = () => {
   const faqs = [
     {
       q: "What benefits do I get as a Supporter?",
-      a: `Full access to AI Smart Match, unlimited AI Contribution Kits and pre-submit PR diff reviews (Core accounts include ${FREE_MONTHLY_KITS} kit${FREE_MONTHLY_KITS === 1 ? "" : "s"} per month), unlimited FirstMate AI Copilot chat (Core accounts receive ${FREE_DAILY_COPILOT_MESSAGES} messages per day), and no 5-card limit on verified Proof of Work pull request attestations.`,
+      a: `Unlimited AI Smart Match runs (Core accounts include ${FREE_SMART_MATCH_RUNS} free full matches), unlimited AI Contribution Kits and pre-submit PR diff reviews (Core accounts include ${FREE_MONTHLY_KITS} kit${FREE_MONTHLY_KITS === 1 ? "" : "s"} per month), unlimited FirstMate AI Copilot chat (Core accounts receive ${FREE_DAILY_COPILOT_MESSAGES} messages per day), and no ${FREE_ATTESTATION_LIMIT}-card limit on verified Proof of Work pull request attestations.`,
     },
     {
       q: "How does Proof of Work verify pull requests?",
@@ -151,7 +152,7 @@ const SupportPage = () => {
     },
     {
       q: "What is included in the $0 Core tier?",
-      a: `Core accounts can browse curated beginner-friendly issues, generate ${FREE_MONTHLY_KITS} AI Contribution Kit${FREE_MONTHLY_KITS === 1 ? "" : "s"} per month, bookmark and track PR statuses, verify up to ${FREE_ATTESTATION_LIMIT} Proof of Work credentials, and send ${FREE_DAILY_COPILOT_MESSAGES} FirstMate messages per day (resetting at midnight UTC).`,
+      a: `Core accounts can browse curated beginner-friendly issues, run ${FREE_SMART_MATCH_RUNS} full AI Smart Matches, generate ${FREE_MONTHLY_KITS} AI Contribution Kit${FREE_MONTHLY_KITS === 1 ? "" : "s"} per month, bookmark and track PR statuses, verify up to ${FREE_ATTESTATION_LIMIT} Proof of Work credentials, and send ${FREE_DAILY_COPILOT_MESSAGES} FirstMate messages per day (resetting at midnight UTC).`,
     },
     {
       q: "Can I cancel my subscription anytime?",
@@ -170,8 +171,8 @@ const SupportPage = () => {
     { feature: "Pre-submit PR diff review", free: "No", supporter: "Yes" },
     { feature: "Verified Proof of Work limit", free: `Up to ${FREE_ATTESTATION_LIMIT}`, supporter: "Unlimited" },
     { feature: "FirstMate AI Copilot allowance", free: `${FREE_DAILY_COPILOT_MESSAGES}/day`, supporter: "Unlimited" },
-    { feature: "AI Smart Matching by repo history", free: "No", supporter: "Yes" },
-    { feature: "Tech stack & language fit scoring", free: "No", supporter: "Yes" },
+    { feature: "AI Smart Matching by repo history", free: `${FREE_SMART_MATCH_RUNS} free full matches`, supporter: "Unlimited" },
+    { feature: "Tech stack & language fit scoring", free: `${FREE_SMART_MATCH_RUNS} free full matches`, supporter: "Unlimited" },
     { feature: "Supporter badge on public profile", free: "No", supporter: "Yes" },
     { feature: "Direct maintainer priority support", free: "No", supporter: "Yes" },
   ];

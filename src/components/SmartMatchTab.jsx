@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSupporter } from "../contexts/SupporterContext";
 import { useSmartMatch } from "../hooks/useSmartMatch";
+import { useSmartMatchQuota } from "../hooks/queries/useSmartMatchQuota";
 import { useRateLimiter } from "../hooks/useRateLimiter";
+import { FREE_SMART_MATCH_RUNS } from "../lib/limits";
 import {
   Lock,
   Loader2,
@@ -466,15 +468,38 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     userProfile,
     loading,
     error,
+    quotaExceeded,
+    quota: serverQuota,
     fetchMatches,
     refresh,
     lastAnalyzedAt,
     isCached,
     limited,
-    totalAvailable,
     fallbackUsed,
     widened,
   } = useSmartMatch(username, token, { userId, preferences, isSupporter });
+
+  const {
+    limit: freeRunLimit,
+    remaining: freeRunsRemaining,
+    applyServerQuota,
+    markExhausted,
+  } = useSmartMatchQuota(userId, { enabled: !isSupporter });
+
+  const isFreeQuotaExhausted = !isSupporter && (quotaExceeded || freeRunsRemaining <= 0);
+
+  // Sync authoritative quota from the Edge Function response
+  useEffect(() => {
+    if (serverQuota?.limited) {
+      applyServerQuota(serverQuota);
+    }
+  }, [serverQuota]);
+
+  useEffect(() => {
+    if (quotaExceeded) {
+      markExhausted(freeRunLimit);
+    }
+  }, [quotaExceeded, freeRunLimit]);
 
   const { isRateLimited, remainingCooldown, checkRateLimit, recordAttempt } = useRateLimiter({
     maxAttempts: 2,
@@ -608,6 +633,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
   }, [runId, matches, userId, isSupporter, limited, widened, fallbackUsed, preferences]);
 
   const handleSavePreferences = async (draft) => {
+    if (isFreeQuotaExhausted) return;
     if (!isSupporter && !checkRateLimit()) return;
     setSavingPrefs(true);
     try {
@@ -642,6 +668,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
   };
 
   const handleRefresh = () => {
+    if (isFreeQuotaExhausted) return;
     if (isSupporter) {
       if (supporterCooldown > 0) return;
       setSupporterCooldown(SUPPORTER_COOLDOWN_SECONDS);
@@ -660,6 +687,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
   };
 
   const handleAnalyzeFreePreview = () => {
+    if (isFreeQuotaExhausted) return;
     if (!preferences) {
       setFreeSetupStarted(true);
       return;
@@ -741,7 +769,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     );
   }
 
-  // Free preview intro for non-supporters before they start setup or run preview
+  // Free intro or exhausted-quota upgrade gate for non-supporters before matches are loaded
   if (
     !isSupporter &&
     !freeSetupStarted &&
@@ -749,26 +777,60 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     !loading &&
     !editingPrefs
   ) {
+    if (isFreeQuotaExhausted) {
+      return (
+        <div className="py-8">
+          <div className="bg-[#141518] border border-[#DAFA9C]/35 rounded-[4px] p-6 sm:p-8 max-w-md mx-auto text-center">
+            <div className="w-11 h-11 mx-auto mb-4 rounded-[4px] bg-[#0B0C0E] flex items-center justify-center border border-[#2B2E36] text-[#DAFA9C]">
+              <Lock className="w-5 h-5" />
+            </div>
+            <h3 className="text-lg font-semibold text-[#F4F4F0] mb-2 tracking-tight">
+              You&apos;ve used all {freeRunLimit} free full matches
+            </h3>
+            <p className="text-xs sm:text-sm text-[#A8ADB6] mb-6 leading-relaxed">
+              Upgrade to Supporter for unlimited AI Smart Match runs, fresh re-scans, unlimited Contribution Kits, and pre-submit PR diff reviews.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate("/support")}
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold transition-colors cursor-pointer text-xs min-h-[44px]"
+            >
+              <Crown className="w-4 h-4" />
+              Become a Supporter — $9/mo
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="py-8">
         <div className="bg-[#141518] border border-[#2B2E36] rounded-[4px] p-6 sm:p-8 max-w-md mx-auto">
-          <div className="w-11 h-11 mb-4 rounded-[4px] bg-[#0B0C0E] flex items-center justify-center border border-[#2B2E36] text-[#DAFA9C]">
-            <GitPullRequest className="w-5 h-5" />
+          <div className="flex items-center justify-between mb-4">
+            <div className="w-11 h-11 rounded-[4px] bg-[#0B0C0E] flex items-center justify-center border border-[#2B2E36] text-[#DAFA9C]">
+              <GitPullRequest className="w-5 h-5" />
+            </div>
+            <span className="text-[11px] font-mono px-2.5 py-1 rounded-[4px] bg-[#0B0C0E] border border-[#DAFA9C]/35 text-[#DAFA9C] tabular-nums">
+              {freeRunsRemaining} of {freeRunLimit || FREE_SMART_MATCH_RUNS} free full matches left
+            </span>
           </div>
 
           <h3 className="text-lg font-semibold text-[#F4F4F0] mb-2 tracking-tight">
-            Preview AI Smart Matching
+            AI Smart Matching
           </h3>
           <p className="text-xs sm:text-sm text-[#A8ADB6] mb-5 leading-relaxed">
-            Analyze your GitHub repositories, confirm your stack & goal in 10 seconds, and surface your{" "}
-            <span className="text-[#F4F4F0] font-medium">top 2 matched issues</span> for free. Supporters unlock the full ranked queue and instant re-scans.
+            Analyze your GitHub repositories, confirm your stack & goal in 10 seconds, and get{" "}
+            <span className="text-[#F4F4F0] font-medium">
+              {freeRunLimit || FREE_SMART_MATCH_RUNS} full ranked Smart Matches
+            </span>{" "}
+            free. Supporters unlock unlimited runs and instant re-scans.
           </p>
 
           <ul className="space-y-2 mb-6">
             {[
+              "Full ranked queue (up to 20 issues) on every free run",
               "Pre-fills your stack from your actual GitHub repos",
               "Matches by work type, time budget & repo merge velocity",
-              "Includes concrete AI reasoning for each match",
             ].map((feature, i) => (
               <li key={i} className="flex items-center gap-2 text-xs text-[#A8ADB6]">
                 <Zap className="w-3.5 h-3.5 text-[#DAFA9C] shrink-0" />
@@ -803,7 +865,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
               className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold transition-colors cursor-pointer disabled:opacity-50 text-xs min-h-[44px]"
             >
               <GitPullRequest className="w-4 h-4" />
-              Get my 2 free matches
+              Run Full Smart Match ({freeRunsRemaining} left)
             </button>
           )}
 
@@ -812,7 +874,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
             onClick={() => navigate("/support")}
             className="mt-3 block w-full text-center text-xs text-[#8C929C] hover:text-[#F4F4F0] transition-colors cursor-pointer font-mono"
           >
-            or unlock full queue — $9/mo
+            or unlock unlimited runs — $9/mo
           </button>
         </div>
       </div>
@@ -845,6 +907,32 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
 
   if (loading && (!matches || matches.length === 0)) {
     return <SmartMatchLoadingScreen />;
+  }
+
+  if (quotaExceeded && !isSupporter) {
+    return (
+      <div className="py-8">
+        <div className="bg-[#141518] border border-[#DAFA9C]/35 rounded-[4px] p-6 sm:p-8 max-w-md mx-auto text-center">
+          <div className="w-11 h-11 mx-auto mb-4 rounded-[4px] bg-[#0B0C0E] flex items-center justify-center border border-[#2B2E36] text-[#DAFA9C]">
+            <Lock className="w-5 h-5" />
+          </div>
+          <h3 className="text-lg font-semibold text-[#F4F4F0] mb-2 tracking-tight">
+            You&apos;ve used all {freeRunLimit} free full matches
+          </h3>
+          <p className="text-xs sm:text-sm text-[#A8ADB6] mb-6 leading-relaxed">
+            Upgrade to Supporter for unlimited AI Smart Match runs, instant re-scans, unlimited Contribution Kits, and pre-submit PR diff reviews.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/support")}
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold transition-colors cursor-pointer text-xs min-h-[44px]"
+          >
+            <Crown className="w-4 h-4" />
+            Become a Supporter — $9/mo
+          </button>
+        </div>
+      </div>
+    );
   }
 
   if (error) {
@@ -936,13 +1024,27 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
             </div>
 
             <div className="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t border-[#22242A] sm:border-0 shrink-0">
+              {!isSupporter && (
+                <span className="text-[11px] font-mono px-2.5 py-1 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] text-[#A8ADB6] tabular-nums">
+                  {freeRunsRemaining} of {freeRunLimit} free runs left
+                </span>
+              )}
               {lastAnalyzedAt && (
                 <span className="flex items-center gap-1.5 text-xs font-mono text-[#8C929C] tabular-nums">
                   <Clock className="w-3.5 h-3.5" />
                   {getTimeAgo(lastAnalyzedAt)}
                 </span>
               )}
-              {effectiveRateLimited ? (
+              {isFreeQuotaExhausted ? (
+                <button
+                  type="button"
+                  onClick={() => navigate("/support")}
+                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] transition-colors cursor-pointer"
+                >
+                  <Crown className="w-3.5 h-3.5" />
+                  Upgrade for Unlimited
+                </button>
+              ) : effectiveRateLimited ? (
                 <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-[#0B0C0E] text-[#F59E0B] border border-[#F59E0B]/30 rounded-[4px] tabular-nums">
                   <ShieldAlert className="w-3.5 h-3.5" />
                   Wait {effectiveCooldownSeconds}s
@@ -1007,12 +1109,6 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
                   onOpenKit={() => handleOpenKit(issue)}
                 />
               ))}
-              {limited && (
-                <UpgradeMatchCard
-                  moreCount={totalAvailable ? Math.max(totalAvailable - matches.length, 0) : null}
-                  onUpgrade={() => navigate("/support")}
-                />
-              )}
             </div>
           ) : (
             <div className="text-center py-12 bg-[#141518] border border-[#2B2E36] rounded-[4px] px-4">
@@ -1277,27 +1373,5 @@ const SmartMatchCard = ({ issue, isBookmarked, onToggleBookmark, onDismiss, onOp
     </div>
   );
 };
-
-const UpgradeMatchCard = ({ moreCount, onUpgrade }) => (
-  <div className="flex flex-col items-center justify-center text-center h-full min-h-[280px] bg-[#141518] border border-[#DAFA9C]/35 rounded-[4px] p-6">
-    <div className="w-10 h-10 mb-4 rounded-[4px] bg-[#0B0C0E] flex items-center justify-center border border-[#2B2E36] text-[#DAFA9C]">
-      <Lock className="w-5 h-5" />
-    </div>
-    <h3 className="text-base font-semibold text-[#F4F4F0] mb-1.5">
-      {moreCount ? `${moreCount}+ additional matches` : "Full match queue locked"}
-    </h3>
-    <p className="text-xs text-[#A8ADB6] mb-5 leading-relaxed max-w-[230px]">
-      Core previews your top 2 matched issues. Upgrade to unlock the full ranked list and instant re-scans.
-    </p>
-    <button
-      type="button"
-      onClick={onUpgrade}
-      className="inline-flex items-center gap-2 px-4 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold transition-colors text-xs cursor-pointer"
-    >
-      <Crown className="w-4 h-4" />
-      Become a Supporter — $9/mo
-    </button>
-  </div>
-);
 
 export default SmartMatchTab;
