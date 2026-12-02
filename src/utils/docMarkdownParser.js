@@ -129,6 +129,14 @@ export function parseDocMarkdown(rawMarkdown, fallbackId = "") {
       continue;
     }
 
+    // Standalone Markdown images use the article renderer's existing image block.
+    const imageMatch = trimmed.match(/^!\[([^\]]*)\]\(([^\s)]+)\)$/);
+    if (imageMatch) {
+      content.push({ type: "image", alt: imageMatch[1], src: imageMatch[2] });
+      i++;
+      continue;
+    }
+
     // 3. Heading (#, ##, ###, ####)
     const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
     if (headingMatch) {
@@ -201,6 +209,7 @@ export function parseDocMarkdown(rawMarkdown, fallbackId = "") {
         !cur ||
         cur.startsWith("```") ||
         cur.startsWith(":::diagram") ||
+        /^!\[([^\]]*)\]\(([^\s)]+)\)$/.test(cur) ||
         /^#{1,4}\s+/.test(cur) ||
         /^>\s*\[![A-Za-z]+\]/.test(cur) ||
         /^\d+\.\s+/.test(cur) ||
@@ -257,6 +266,8 @@ export function serializeArticleToMarkdown(article, order = 1) {
         const hashes = "#".repeat(Math.min(4, Math.max(2, block.level || 2)));
         return `${hashes} ${block.text}`;
       }
+      case "image":
+        return `![${block.alt || ""}](${block.src})`;
       case "paragraph":
         return block.text;
       case "code": {
