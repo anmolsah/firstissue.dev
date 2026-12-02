@@ -186,5 +186,15 @@
     "diff": "+3 / -3 lines",
     "joinedAt": "2026-01-08",
     "branch": "center"
+  },
+    {
+    "id": "0442",
+    "name": "Vivek",
+    "github": "CoderVivek108",
+    "avatar": "https://github.com/CoderVivek108.png",
+    "role": "Contributor",
+    "message": "Excited to make my first open source contribution.",
+    "joinedAt": "2026-12-02",
+    "branch": "center"
   }
 ]
