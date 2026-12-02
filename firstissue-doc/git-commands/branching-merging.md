@@ -8,6 +8,8 @@ order: 3
 ---
 Branches allow you to develop features in isolation. Merging integrates changes from one branch into another.
 
+![Main and feature-login diverge after C2 and meet at merge commit M, whose parents are C3 and F2; main has advanced, so this is a non-fast-forward merge.](/docs-images/git-commands/branching-merge.svg)
+
 ## Branch Management
 
 - git branch - Lists all local branches

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="500" viewBox="0 0 1120 500" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+<title id="title">A diverged feature branch merged into main</title><desc id="desc">Main and feature-login share commits C1 and C2. Main advances to C3 while the feature branch adds F1 and F2. After switching to main and merging feature-login, the merge commit M joins C3 and F2. This example shows a non-fast-forward merge because both branches advanced.</desc>
+<rect width="1120" height="500" rx="16" fill="#f8fafc"/>
+<text x="40" y="52" font-size="28" font-weight="700" fill="#0f172a">Develop separately, then merge</text>
+<text x="40" y="84" font-size="16" fill="#475569">Example: both branches advanced, so merging creates a commit with two parents.</text>
+<g id="history-paths" fill="none" stroke-width="4"><path d="M150 190H950" stroke="#0369a1"/><path d="M350 190L550 310H750L950 190" stroke="#7c3aed"/></g>
+<g id="main-commits" fill="#e0f2fe" stroke="#0369a1" stroke-width="3"><circle cx="150" cy="190" r="24"/><circle cx="350" cy="190" r="24"/><circle cx="750" cy="190" r="24"/><circle cx="950" cy="190" r="24"/></g>
+<g id="feature-commits" fill="#ede9fe" stroke="#7c3aed" stroke-width="3"><circle cx="550" cy="310" r="24"/><circle cx="750" cy="310" r="24"/></g>
+<g id="commit-labels" text-anchor="middle" fill="#0f172a" font-size="17" font-weight="700"><text x="150" y="196">C1</text><text x="350" y="196">C2</text><text x="750" y="196">C3</text><text x="950" y="196">M</text><text x="550" y="316">F1</text><text x="750" y="316">F2</text></g>
+<g id="branch-labels" font-size="18" font-weight="700"><text x="950" y="142" text-anchor="middle" fill="#075985">main</text><text x="750" y="366" text-anchor="middle" fill="#6d28d9">feature-login</text></g>
+<g id="annotations" font-size="15" fill="#475569"><text x="350" y="139" text-anchor="middle">Shared history</text><text x="950" y="241" text-anchor="middle">Merge commit</text><text x="40" y="413">History is read from older commits on the left to newer commits on the right.</text></g>
+<g id="merge-commands" fill="#0f172a" font-size="17"><text x="40" y="452">1. git switch main</text><text x="310" y="452">2. git merge feature-login</text></g>
+<text x="40" y="482" font-size="14" fill="#475569">A fast-forward is possible instead when main has not advanced past the branch point.</text>
+</svg>
