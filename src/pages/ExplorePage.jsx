@@ -703,6 +703,8 @@ const ExplorePage = () => {
 
         const kw = String(debouncedInput.keywords || "").trim().toLowerCase();
         const requiredLabels = (filters.labels || []).map((l) => String(l).toLowerCase());
+        const isDefaultGoodFirstOnly =
+          requiredLabels.length === 1 && requiredLabels[0] === "good first issue";
 
         return data
           .map((row) => ({
@@ -734,11 +736,22 @@ const ExplorePage = () => {
               const hay = `${item.title} ${item.body} ${item.repository_url}`.toLowerCase();
               if (!hay.includes(kw)) return false;
             }
-            if (requiredLabels.length > 0) {
+            // On the default Explore view, include all vetted community issues (including
+            // bug/docs/enhancement or unlabeled issues from community repos). Only apply
+            // strict label filtering when the user explicitly changes label filters.
+            if (requiredLabels.length > 0 && !isDefaultGoodFirstOnly) {
               const itemLabels = (item.labels || []).map((l) =>
                 String(typeof l === "string" ? l : l?.name || "").toLowerCase()
               );
-              const matchesAny = requiredLabels.some((req) => itemLabels.includes(req));
+              const matchesAny = requiredLabels.some((req) => {
+                if (req === "documentation") {
+                  return itemLabels.some((il) => il.includes("doc"));
+                }
+                if (req === "beginner friendly") {
+                  return itemLabels.some((il) => il.includes("beginner") || il.includes("starter") || il.includes("easy"));
+                }
+                return itemLabels.includes(req);
+              });
               if (!matchesAny) return false;
             }
             return true;
@@ -1717,7 +1730,7 @@ const ExplorePage = () => {
                             )}
                           </div>
                           <a
-                            href={`${proj.html_url}/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22`}
+                            href={`${proj.html_url}/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-[#DAFA9C] hover:underline"
@@ -1799,7 +1812,7 @@ const ExplorePage = () => {
                           )}
                         </div>
                         <a
-                          href={`${proj.html_url}/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22`}
+                          href={`${proj.html_url}/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-[#DAFA9C] hover:underline"
