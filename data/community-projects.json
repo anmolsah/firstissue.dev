@@ -4,5 +4,11 @@
     "category": "DevTools",
     "language": "JavaScript",
     "description": "Discover beginner-friendly open-source issues, track PRs, and build verified Proof of Work portfolios."
+  },
+  {
+    "repo": "escoffier-labs/brigadestack",
+    "category": "DevTools",
+    "language": "Python",
+    "description": "A Python CLI for sharing handoffs and searchable memory across coding agents."
   }
 ]
