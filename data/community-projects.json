@@ -10,5 +10,11 @@
     "category": "DevTools",
     "language": "TypeScript",
     "description": "Offline regression testing for recorded AI agent failures, with a browser lab, CLI, and GitHub Actions integration."
+  },
+  {
+    "repo": "escoffier-labs/brigadestack",
+    "category": "DevTools",
+    "language": "Python",
+    "description": "A Python CLI for sharing handoffs and searchable memory across coding agents."
   }
 ]
