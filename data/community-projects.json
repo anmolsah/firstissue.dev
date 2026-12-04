@@ -6,6 +6,12 @@
     "description": "Discover beginner-friendly open-source issues, track PRs, and build verified Proof of Work portfolios."
   },
   {
+    "repo": "fulminegit/glitchmuseum",
+    "category": "DevTools",
+    "language": "TypeScript",
+    "description": "Offline regression testing for recorded AI agent failures, with a browser lab, CLI, and GitHub Actions integration."
+  },
+  {
     "repo": "escoffier-labs/brigadestack",
     "category": "DevTools",
     "language": "Python",
