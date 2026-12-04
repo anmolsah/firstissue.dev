@@ -31,7 +31,7 @@ export async function indexRepoBeginnerIssues({
     return { indexed: 0, error: "Invalid repoFullName" };
   }
 
-  const query = `repo:${cleanRepo} is:issue is:open no:assignee -linked:pr (label:"good first issue" OR label:"help wanted" OR label:"beginner" OR label:"first-timers-only")`;
+  const query = `repo:${cleanRepo} is:issue is:open no:assignee -linked:pr label:"good first issue","help wanted","beginner","first-timers-only","easy","starter"`;
   const url = `${GITHUB_API_BASE}/search/issues?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=${Math.min(50, Math.max(1, maxIssues))}`;
 
   try {
