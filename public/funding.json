@@ -23,7 +23,7 @@
       },
       "repositoryUrl": {
         "url": "https://github.com/anmolsah/firstissue.dev",
-        "wellKnown": "https://github.com/anmolsah/firstissue.dev/blob/main/.well-known/funding-manifest-urls"
+        "wellKnown": "https://github.com/anmolsah/firstissue.dev/raw/main/.well-known/funding-manifest-urls"
       },
       "licenses": [
         "spdx:MIT"
