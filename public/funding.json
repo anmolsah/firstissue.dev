@@ -3,7 +3,7 @@
   "version": "v1.1.0",
   "entity": {
     "type": "individual",
-    "role": "maintainer",
+    "role": "owner",
     "name": "Anmol Sah",
     "email": "founder@firstissue.dev",
     "description": "Open-source developer in India building FirstIssue.dev — a forge-agnostic contributor onboarding and PR/MR lifecycle platform helping newcomers make high-signal contributions across GitHub, GitLab, Codeberg, and Forgejo without adding maintainer burden.",
