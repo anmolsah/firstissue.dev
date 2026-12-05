@@ -1,0 +1,102 @@
+{
+  "$schema": "https://fundingjson.org/schema/v1.1.0.json",
+  "version": "v1.1.0",
+  "entity": {
+    "type": "individual",
+    "role": "maintainer",
+    "name": "Anmol Sah",
+    "email": "founder@firstissue.dev",
+    "description": "Open-source developer in India building FirstIssue.dev — a forge-agnostic contributor onboarding and PR/MR lifecycle platform helping newcomers make high-signal contributions across GitHub, GitLab, Codeberg, and Forgejo without adding maintainer burden.",
+    "webpageUrl": {
+      "url": "https://firstissue.dev",
+      "wellKnown": "https://firstissue.dev/.well-known/funding-manifest-urls"
+    }
+  },
+  "projects": [
+    {
+      "guid": "firstissue-dev",
+      "name": "FirstIssue.dev",
+      "description": "MIT-licensed open-source contribution discovery, pre-PR onboarding, and Proof-of-Work platform expanding beyond GitHub into a unified multi-forge index across GitLab, Codeberg, and Forgejo/Gitea with repo-health scoring and anti-spam checks.",
+      "webpageUrl": {
+        "url": "https://firstissue.dev",
+        "wellKnown": "https://firstissue.dev/.well-known/funding-manifest-urls"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/anmolsah/firstissue.dev",
+        "wellKnown": "https://github.com/anmolsah/firstissue.dev/blob/main/.well-known/funding-manifest-urls"
+      },
+      "licenses": [
+        "spdx:MIT"
+      ],
+      "tags": [
+        "developer-tools",
+        "open-source",
+        "github",
+        "gitlab",
+        "codeberg",
+        "onboarding",
+        "india"
+      ]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "indian-bank-transfer",
+        "type": "bank",
+        "address": "Direct Indian Bank Transfer (NEFT/IMPS/RTGS) — contact founder@firstissue.dev for invoice & account details",
+        "description": "Direct INR bank transfer to individual maintainer account in India. PAN, bank verification, and formal invoices available for grant compliance and audits."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "m1-gitlab-codeberg-sync",
+        "status": "active",
+        "name": "M1: GitLab & Codeberg Sync",
+        "description": "Q1 / Months 1-3 (INR 75,000): Build a Unified Multi-Forge Issue & Merge-Request Normalizer (provider + instance + repo + issue ID) on PostgreSQL, integrating GitLab and Codeberg APIs with scheduled incremental syncs and stale-issue pruning.",
+        "amount": 75000,
+        "currency": "INR",
+        "frequency": "one-time",
+        "channels": [
+          "indian-bank-transfer"
+        ]
+      },
+      {
+        "guid": "m2-forgejo-curated-sources",
+        "status": "active",
+        "name": "M2: Forgejo & FOSS Directories",
+        "description": "Q2 / Months 4-6 (INR 75,000): Add federated Forgejo/Gitea instance support, ingest curated FOSS directories (Up For Grabs, For Good First Issue, funding.json, Indian FOSS repos), and apply cross-forge repo-health & difficulty scoring.",
+        "amount": 75000,
+        "currency": "INR",
+        "frequency": "one-time",
+        "channels": [
+          "indian-bank-transfer"
+        ]
+      },
+      {
+        "guid": "m3-anti-spam-byok-selfhost",
+        "status": "active",
+        "name": "M3: Anti-Spam Gate & BYOK",
+        "description": "Q3 / Months 7-9 (INR 75,000): Ship cross-forge pre-PR/MR readiness & diff-quality checks to prevent low-effort PR spam on maintainers, plus Bring-Your-Own-Key (BYOK) and Ollama local-LLM support for zero-cost community self-hosting.",
+        "amount": 75000,
+        "currency": "INR",
+        "frequency": "one-time",
+        "channels": [
+          "indian-bank-transfer"
+        ]
+      },
+      {
+        "guid": "m4-ecosystem-adoption-api",
+        "status": "active",
+        "name": "M4: Ecosystem Adoption & API",
+        "description": "Q4 / Months 10-12 (INR 75,000): Drive contributor & maintainer adoption via embeddable repo onboarding badges, a public REST API, and direct onboarding drives with 50+ open-source organizations, FOSS United chapters, and campus FOSS clubs.",
+        "amount": 75000,
+        "currency": "INR",
+        "frequency": "one-time",
+        "channels": [
+          "indian-bank-transfer"
+        ]
+      }
+    ]
+  }
+}
