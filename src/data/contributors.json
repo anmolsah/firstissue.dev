@@ -251,5 +251,16 @@
     "diff": "+6 / -0 lines",
     "joinedAt": "2026-12-04",
     "branch": "right"
+  },
+  {
+    "id": "24",
+    "name": "gaurjin",
+    "github": "gaurjin",
+    "avatar": "https://github.com/gaurjin.png?size=150",
+    "role": "Contributor",
+    "message": "PR #50: feat: add Omna to community projects",
+    "diff": "+6 / -0 lines",
+    "joinedAt": "2026-12-06",
+    "branch": "right"
   }
 ]
