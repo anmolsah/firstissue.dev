@@ -196,5 +196,60 @@
     "message": "Excited to make my first open source contribution.",
     "joinedAt": "2026-12-05",
     "branch": "center"
+  },
+  {
+    "id": "19",
+    "name": "kalidatuna",
+    "github": "kalidatuna",
+    "avatar": "https://github.com/kalidatuna.png?size=150",
+    "role": "Contributor",
+    "message": "PR #33: docs(best-practices): add pre-PR self-review checklist",
+    "diff": "+78 / -1 lines",
+    "joinedAt": "2026-11-29",
+    "branch": "right"
+  },
+  {
+    "id": "20",
+    "name": "Gokulram S",
+    "github": "Gokulram7",
+    "avatar": "https://github.com/Gokulram7.png?size=150",
+    "role": "Contributor",
+    "message": "PR #44: Update beginner-cheatsheet.md",
+    "diff": "+126 / -0 lines",
+    "joinedAt": "2026-12-01",
+    "branch": "center"
+  },
+  {
+    "id": "21",
+    "name": "lwxyfer",
+    "github": "lwxyfer",
+    "avatar": "https://github.com/lwxyfer.png?size=150",
+    "role": "Contributor",
+    "message": "PR #45: docs: illustrate Git snapshotting and branching workflows",
+    "diff": "+59 / -0 lines",
+    "joinedAt": "2026-12-02",
+    "branch": "right"
+  },
+  {
+    "id": "22",
+    "name": "Solomon Neas",
+    "github": "solomonneas",
+    "avatar": "https://github.com/solomonneas.png?size=150",
+    "role": "Contributor",
+    "message": "PR #48: feat: add BrigadeStack to community projects",
+    "diff": "+6 / -0 lines",
+    "joinedAt": "2026-12-04",
+    "branch": "right"
+  },
+  {
+    "id": "23",
+    "name": "fulminegit",
+    "github": "fulminegit",
+    "avatar": "https://github.com/fulminegit.png?size=150",
+    "role": "Contributor",
+    "message": "PR #47: Add GlitchMuseum to the directory",
+    "diff": "+6 / -0 lines",
+    "joinedAt": "2026-12-04",
+    "branch": "right"
   }
 ]
