@@ -1,0 +1,29 @@
+name: Validate Contributor & Community JSON
+
+on:
+  pull_request:
+    paths:
+      - 'src/data/contributors.json'
+      - 'data/community-projects.json'
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/data/contributors.json'
+      - 'data/community-projects.json'
+
+jobs:
+  validate-json:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse and validate JSON files
+        run: |
+          node -e '
+            const fs = require("fs");
+            for (const file of ["src/data/contributors.json", "data/community-projects.json"]) {
+              const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+              if (!Array.isArray(parsed)) throw new Error(`${file} must be a JSON array`);
+              console.log(`✓ ${file} valid (${parsed.length} entries)`);
+            }
+          '
