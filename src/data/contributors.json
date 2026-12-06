@@ -262,5 +262,15 @@
     "diff": "+6 / -0 lines",
     "joinedAt": "2026-12-06",
     "branch": "right"
+  },
+  {
+    "id": "25",
+    "name": "izra mulya putra guzman",
+    "github": "iyjaa",
+    "avatar": "https://github.com/iyjaa.png",
+    "role": "Contributor",
+    "message": "Excited to make my first open source contribution.",
+    "joinedAt": "2026-12-06",
+    "branch": "center"
   }
 ]
