@@ -69,6 +69,10 @@ import {
 import { supabase } from "../lib/supabase";
 import { withUTM } from "../utils/utm";
 import { trackIssueClick } from "../utils/analytics";
+import {
+  consumePostLoginRedirect,
+  savePostLoginRedirect,
+} from "../utils/postLoginRedirect";
 
 const formatTimeAgo = (dateString) => {
   const date = new Date(dateString);
@@ -415,44 +419,128 @@ const ExplorePage = () => {
 
   useEffect(() => {
     if (!authLoading && !userId) {
-      navigate("/login");
+      const target = `${location.pathname}${location.search || ""}`;
+      if (location.search) {
+        savePostLoginRedirect(target);
+      }
+      navigate(
+        location.search ? `/login?next=${encodeURIComponent(target)}` : "/login",
+        { replace: true }
+      );
     }
-  }, [userId, authLoading, navigate]);
+  }, [userId, authLoading, navigate, location.pathname, location.search]);
+
+  const urlIntent = useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    const rawRepo = (params.get("repo") || "").trim();
+    const repo = /^[\w.-]+\/[\w.-]+$/.test(rawRepo) ? rawRepo : "";
+    const q = (params.get("q") || "").trim();
+    const issueNum = parseInt(params.get("issue") || "", 10);
+    const pinnedIssue = Number.isFinite(issueNum) && issueNum > 0 ? issueNum : null;
+    const tabParam = params.get("tab");
+    const tab =
+      tabParam && ["all", "trending", "trusted", "community", "startups", "smart"].includes(tabParam)
+        ? tabParam
+        : null;
+    const addProject = params.get("addProject") === "1";
+    return { repo, q, pinnedIssue, tab, addProject };
+  }, [location.search]);
 
   useEffect(() => {
-    document.title = "Explore Beginner-Friendly Open Source Issues | FirstIssue.dev";
+    document.title = urlIntent.repo
+      ? `${urlIntent.repo} — Open Issues | FirstIssue.dev`
+      : "Explore Beginner-Friendly Open Source Issues | FirstIssue.dev";
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) {
       metaDesc.setAttribute(
         "content",
-        "Find open source issues labeled good first issue and help wanted. Filter by language and stars to start contributing today."
+        urlIntent.repo
+          ? `Explore open beginner-friendly GitHub issues, Contribution Kits, and setup commands for ${urlIntent.repo} on FirstIssue.dev.`
+          : "Find open source issues labeled good first issue and help wanted. Filter by language and stars to start contributing today."
       );
     }
-  }, []);
+  }, [urlIntent.repo]);
 
-  const [selectedTab, setSelectedTab] = useState(() => cachedExploreSessionState.selectedTab);
-  const [addProjectOpen, setAddProjectOpen] = useState(false);
+  const computeInitialFilters = () => {
+    if (urlIntent.repo) {
+      const kw = urlIntent.q ? `repo:${urlIntent.repo} ${urlIntent.q}` : `repo:${urlIntent.repo}`;
+      return {
+        language: "",
+        labels: [],
+        keywords: kw,
+        sort: "updated",
+        minStars: "0",
+      };
+    }
+    if (urlIntent.q) {
+      return {
+        ...cachedExploreSessionState.filters,
+        keywords: urlIntent.q,
+      };
+    }
+    return cachedExploreSessionState.filters;
+  };
 
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const tabParam = params.get("tab");
-    if (tabParam && ["all", "trending", "trusted", "community", "startups", "smart"].includes(tabParam)) {
-      setSelectedTab(tabParam);
-    }
-    if (params.get("addProject") === "1") {
-      setAddProjectOpen(true);
-    }
-  }, [location.search]);
+  const [selectedTab, setSelectedTab] = useState(() =>
+    urlIntent.repo || urlIntent.q ? "all" : urlIntent.tab || cachedExploreSessionState.selectedTab
+  );
+  const [addProjectOpen, setAddProjectOpen] = useState(() => urlIntent.addProject);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [orgSearchQuery, setOrgSearchQuery] = useState("");
 
-  const [filters, setFilters] = useState(() => cachedExploreSessionState.filters);
-  const [debouncedInput, setDebouncedInput] = useState(() => ({
-    keywords: cachedExploreSessionState.filters.keywords,
-    minStars: cachedExploreSessionState.filters.minStars,
-  }));
+  const [filters, setFilters] = useState(computeInitialFilters);
+  const [debouncedInput, setDebouncedInput] = useState(() => {
+    const initial = computeInitialFilters();
+    return {
+      keywords: initial.keywords,
+      minStars: initial.minStars,
+    };
+  });
 
-  const [searchDraft, setSearchDraft] = useState(() => cachedExploreSessionState.searchDraft);
+  const [searchDraft, setSearchDraft] = useState(() => {
+    if (urlIntent.repo) {
+      return urlIntent.q ? `repo:${urlIntent.repo} ${urlIntent.q}` : `repo:${urlIntent.repo}`;
+    }
+    if (urlIntent.q) return urlIntent.q;
+    return cachedExploreSessionState.searchDraft;
+  });
+
+  useEffect(() => {
+    // After GitHub OAuth returns to /explore (without query string), restore any pending deep link
+    if (!location.search && userId) {
+      const savedRedirect = consumePostLoginRedirect();
+      if (savedRedirect && savedRedirect.startsWith("/explore?")) {
+        navigate(savedRedirect, { replace: true });
+        return;
+      }
+    }
+
+    if (urlIntent.tab) {
+      setSelectedTab(urlIntent.tab);
+    }
+    if (urlIntent.addProject) {
+      setAddProjectOpen(true);
+    }
+
+    if (urlIntent.repo) {
+      const kw = urlIntent.q ? `repo:${urlIntent.repo} ${urlIntent.q}` : `repo:${urlIntent.repo}`;
+      setSelectedTab("all");
+      setSearchDraft(kw);
+      setFilters({
+        language: "",
+        labels: [],
+        keywords: kw,
+        sort: "updated",
+        minStars: "0",
+      });
+      setDebouncedInput({ keywords: kw, minStars: "0" });
+    } else if (urlIntent.q) {
+      setSelectedTab("all");
+      setSearchDraft(urlIntent.q);
+      setFilters((prev) => ({ ...prev, keywords: urlIntent.q }));
+      setDebouncedInput((prev) => ({ ...prev, keywords: urlIntent.q }));
+    }
+  }, [location.search, userId, navigate, urlIntent]);
   const [activePresetId, setActivePresetId] = useState(
     () => cachedExploreSessionState.activePresetId
   );
@@ -733,8 +821,10 @@ const ExplorePage = () => {
           }))
           .filter((item) => {
             if (kw) {
-              const hay = `${item.title} ${item.body} ${item.repository_url}`.toLowerCase();
-              if (!hay.includes(kw)) return false;
+              const normalizedKw = kw.replace(/^repo:/i, "").trim();
+              const hay = `${item.title} ${item.body} ${item.repository_url} #${item.number}`.toLowerCase();
+              const tokens = normalizedKw.split(/\s+/).filter(Boolean);
+              if (tokens.some((tok) => !hay.includes(tok))) return false;
             }
             // On the default Explore view, include all vetted community issues (including
             // bug/docs/enhancement or unlabeled issues from community repos). Only apply
@@ -793,12 +883,21 @@ const ExplorePage = () => {
     }
 
     if (merged.length === 0) return [];
-    return applyUserAffinity(
+    const sorted = applyUserAffinity(
       enrichAndSortIssues(merged, filters.sort),
       filters.sort,
       affinityProfile
     );
-  }, [issuesInfiniteData, indexedCommunityIssues, selectedTab, filters.sort, affinityProfile]);
+
+    if (urlIntent.pinnedIssue) {
+      const idx = sorted.findIndex((item) => Number(item.number) === urlIntent.pinnedIssue);
+      if (idx > 0) {
+        const [pinned] = sorted.splice(idx, 1);
+        return [pinned, ...sorted];
+      }
+    }
+    return sorted;
+  }, [issuesInfiniteData, indexedCommunityIssues, selectedTab, filters.sort, affinityProfile, urlIntent.pinnedIssue]);
 
   const visibleIssues = useMemo(
     () => issues.filter((issue) => !dismissedUrls.has(issue.html_url)),
@@ -823,6 +922,9 @@ const ExplorePage = () => {
       minStars: DEFAULT_EXPLORE_FILTERS.minStars,
     });
     setFilters(DEFAULT_EXPLORE_FILTERS);
+    if (location.search) {
+      navigate("/explore", { replace: true });
+    }
   };
 
   const handleSearchInputChange = (val) => {
@@ -1378,8 +1480,34 @@ const ExplorePage = () => {
                 })}
               </div>
 
-              {(nlSummary || lastDismissed || dismissedUrls.size > 0) && (
+              {(urlIntent.repo || nlSummary || lastDismissed || dismissedUrls.size > 0) && (
                 <div className="flex flex-wrap items-center gap-2">
+                  {urlIntent.repo && (
+                    <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[4px] bg-[#141518] border border-[#DAFA9C]/45 text-xs font-mono text-[#F4F4F0]">
+                      <span className="text-[#DAFA9C]">Repo:</span>
+                      <span>{urlIntent.repo}</span>
+                      {urlIntent.pinnedIssue && (
+                        <span className="text-[#34D399]">#{urlIntent.pinnedIssue}</span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchDraft("");
+                          setFilters(DEFAULT_EXPLORE_FILTERS);
+                          setDebouncedInput({
+                            keywords: DEFAULT_EXPLORE_FILTERS.keywords,
+                            minStars: DEFAULT_EXPLORE_FILTERS.minStars,
+                          });
+                          navigate("/explore", { replace: true });
+                        }}
+                        className="ml-1 inline-flex items-center gap-1 text-[#8C929C] hover:text-[#F4F4F0] cursor-pointer"
+                        aria-label="Show all repositories"
+                      >
+                        <span>Show all</span>
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  )}
                   {nlSummary && (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#141518] border border-[#DAFA9C]/35 text-xs text-[#F4F4F0]">
                       <Wand2 className="w-3 h-3 text-[#DAFA9C] shrink-0" />

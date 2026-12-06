@@ -1,13 +1,21 @@
-import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import React, { useMemo, useState } from "react";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useRateLimiter } from "../hooks/useRateLimiter";
 import { Github, AlertCircle, Loader2, ShieldAlert } from "lucide-react";
 import { BrandLogo } from "../components/BrandMark";
+import {
+  consumePostLoginRedirect,
+  extractRepoSlugFromPath,
+  isSafeInternalPath,
+  peekPostLoginRedirect,
+  savePostLoginRedirect,
+} from "../utils/postLoginRedirect";
 
 const LoginPage = () => {
   const { signInWithGitHub, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const { isRateLimited, remainingCooldown, checkRateLimit, recordAttempt } = useRateLimiter({
@@ -16,9 +24,24 @@ const LoginPage = () => {
     cooldownMs: 30 * 1000,
   });
 
+  const targetDestination = useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    const next = params.get("next") || "";
+    if (isSafeInternalPath(next)) return next;
+    return peekPostLoginRedirect() || "/explore";
+  }, [location.search]);
+
+  const targetRepoSlug = useMemo(
+    () => extractRepoSlugFromPath(targetDestination),
+    [targetDestination]
+  );
+
   React.useEffect(() => {
-    if (!authLoading && user) navigate("/explore");
-  }, [user, authLoading, navigate]);
+    if (!authLoading && user) {
+      const dest = consumePostLoginRedirect() || targetDestination;
+      navigate(dest, { replace: true });
+    }
+  }, [user, authLoading, navigate, targetDestination]);
 
   const handleGitHubSignIn = async () => {
     if (!checkRateLimit()) {
@@ -26,6 +49,9 @@ const LoginPage = () => {
       return;
     }
     recordAttempt();
+    if (targetDestination !== "/explore") {
+      savePostLoginRedirect(targetDestination);
+    }
     setLoading(true);
     setError("");
     try {
@@ -54,12 +80,19 @@ const LoginPage = () => {
 
       {/* Login Card */}
       <div className="w-full max-w-sm bg-[#141518] border border-[#2B2E36] rounded-[4px] p-6">
+        {targetRepoSlug && (
+          <div className="mb-4 px-3 py-2 rounded-[4px] bg-[#0B0C0E] border border-[#DAFA9C]/35 text-xs font-mono text-[#DAFA9C] truncate">
+            Viewing repo: {targetRepoSlug}
+          </div>
+        )}
         <div className="mb-6">
           <h1 className="text-xl font-semibold tracking-tight text-[#F4F4F0] mb-1 text-balance">
             Sign in with GitHub
           </h1>
           <p className="text-sm text-[#A8ADB6] text-pretty">
-            Authenticate your GitHub handle to match issues, track PR status, and verify merges.
+            {targetRepoSlug
+              ? `Sign in with GitHub to view open issues, setup commands & Contribution Kits for ${targetRepoSlug}.`
+              : "Authenticate your GitHub handle to match issues, track PR status, and verify merges."}
           </p>
         </div>
 

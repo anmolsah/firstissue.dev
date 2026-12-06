@@ -26,15 +26,25 @@ import CookieConsent from "./components/CookieConsent";
 import { Toaster } from "react-hot-toast";
 import ScrollToTop from "./components/ScrollToTop";
 import RouteMetaManager from "./components/RouteMetaManager";
+import { consumePostLoginRedirect, isSafeInternalPath } from "./utils/postLoginRedirect";
 import AIPage from "./pages/AIPage";
 import ContributionBookPage from "./pages/ContributionBookPage";
 
-// Route guard: redirects authenticated users to /explore
+// Route guard: redirects authenticated users to /explore (or preserved ?next= deep link)
 // Used for landing page and login page — only accessible when logged out
 const PublicOnlyRoute = ({ children }) => {
   const { user, loading } = useAuth();
+  const location = useLocation();
   if (loading) return null;
-  if (user) return <Navigate to="/explore" replace />;
+  if (user) {
+    const params = new URLSearchParams(location.search);
+    const nextParam = params.get("next");
+    const target =
+      (nextParam && isSafeInternalPath(nextParam) ? nextParam : null) ||
+      consumePostLoginRedirect() ||
+      "/explore";
+    return <Navigate to={target} replace />;
+  }
   return children;
 };
 
