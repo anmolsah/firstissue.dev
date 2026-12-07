@@ -73,6 +73,10 @@ import {
   consumePostLoginRedirect,
   savePostLoginRedirect,
 } from "../utils/postLoginRedirect";
+import {
+  diversifyByRepo,
+  mergeCommunityFirst,
+} from "../utils/issueDiversity";
 
 const formatTimeAgo = (dateString) => {
   const date = new Date(dateString);
@@ -758,11 +762,12 @@ const ExplorePage = () => {
     refetchOnWindowFocus: false,
   });
 
-  // Indexed community issues stored in public.indexed_issues (extracted from approved community_projects)
+  // Indexed community issues stored in public.indexed_issues (per-repo diverse via Postgres RPC)
   const { data: indexedCommunityIssues = [] } = useQuery({
     queryKey: [
       "explore",
       "indexed_community_issues",
+      urlIntent.repo,
       filters.language,
       debouncedInput.keywords,
       debouncedInput.minStars,
@@ -770,37 +775,66 @@ const ExplorePage = () => {
     ],
     queryFn: async () => {
       try {
-        let query = supabase
-          .from("indexed_issues")
-          .select("*")
-          .eq("is_open", true)
-          .eq("source_type", "community")
-          .order("updated_at_upstream", { ascending: false })
-          .limit(30);
-
-        if (filters.language) {
-          query = query.ilike("language", filters.language);
-        }
         const minStarsInt = Math.max(0, parseInt(String(debouncedInput.minStars || 0), 10) || 0);
-        if (minStarsInt > 0) {
-          query = query.gte("repo_stars", minStarsInt);
+        const kw = String(debouncedInput.keywords || "").trim().toLowerCase();
+        const repoFromKw = kw.match(/^repo:([\w.-]+\/[\w.-]+)/i)?.[1] || "";
+        const scopedRepo = urlIntent.repo || repoFromKw || null;
+
+        let rows = null;
+        let usedDiverseRpc = false;
+
+        // 1. Prefer Postgres ROW_NUMBER() window RPC for fair round-robin distribution across repos (no issues cut)
+        const { data: rpcData, error: rpcError } = await supabase.rpc(
+          "get_diverse_community_issues",
+          {
+            p_language: filters.language || null,
+            p_min_stars: minStarsInt,
+            p_repo: scopedRepo,
+            p_limit: 200,
+            p_offset: 0,
+          }
+        );
+
+        if (!rpcError && Array.isArray(rpcData)) {
+          rows = rpcData;
+          usedDiverseRpc = true;
+        } else {
+          // 2. Graceful pre-migration fallback: query indexed_issues & round-robin client-side without cutting issues
+          let query = supabase
+            .from("indexed_issues")
+            .select("*")
+            .eq("is_open", true)
+            .eq("source_type", "community")
+            .order("updated_at_upstream", { ascending: false })
+            .limit(200);
+
+          if (scopedRepo) {
+            query = query.ilike("repo_full_name", scopedRepo);
+          }
+          if (filters.language) {
+            query = query.ilike("language", filters.language);
+          }
+          if (minStarsInt > 0) {
+            query = query.gte("repo_stars", minStarsInt);
+          }
+
+          const { data, error } = await query;
+          if (error || !Array.isArray(data)) return [];
+          rows = data;
         }
 
-        const { data, error } = await query;
-        if (error || !Array.isArray(data)) return [];
-
-        const kw = String(debouncedInput.keywords || "").trim().toLowerCase();
         const requiredLabels = (filters.labels || []).map((l) => String(l).toLowerCase());
         const isDefaultGoodFirstOnly =
           requiredLabels.length === 1 && requiredLabels[0] === "good first issue";
 
-        return data
+        const mapped = rows
           .map((row) => ({
             id: `indexed-${row.id}`,
             number: row.issue_number,
             title: row.title,
             body: row.body || "",
             html_url: row.issue_url,
+            repo_full_name: row.repo_full_name,
             repository_url: `https://api.github.com/repos/${row.repo_full_name}`,
             labels: Array.isArray(row.labels) ? row.labels : [],
             comments: Number(row.comments_count) || 0,
@@ -846,6 +880,11 @@ const ExplorePage = () => {
             }
             return true;
           });
+
+        if (scopedRepo || usedDiverseRpc) {
+          return mapped;
+        }
+        return diversifyByRepo(mapped);
       } catch {
         return [];
       }
@@ -859,28 +898,21 @@ const ExplorePage = () => {
 
   const issues = useMemo(() => {
     const pages = issuesInfiniteData?.pages || [];
-    const seenUrls = new Set();
-    const seenIds = new Set();
-    const merged = [];
-
-    // Surface freshly indexed community project issues inside the All Issues feed
-    if (selectedTab === "all" && indexedCommunityIssues.length > 0) {
-      for (const item of indexedCommunityIssues) {
-        if (!item?.html_url || seenUrls.has(item.html_url)) continue;
-        seenUrls.add(item.html_url);
-        seenIds.add(item.id);
-        merged.push(item);
-      }
-    }
-
+    const liveItems = [];
     for (const page of pages) {
       for (const item of page.items || []) {
-        if (seenIds.has(item.id) || (item.html_url && seenUrls.has(item.html_url))) continue;
-        seenIds.add(item.id);
-        if (item.html_url) seenUrls.add(item.html_url);
-        merged.push(item);
+        liveItems.push(item);
       }
     }
+
+    const communityItems =
+      selectedTab === "all" && indexedCommunityIssues.length > 0
+        ? indexedCommunityIssues
+        : [];
+
+    // Show ALL round-robin community issues first (founders submitted these repos to find contributors),
+    // then show live GitHub issues after community issues end.
+    const merged = mergeCommunityFirst(communityItems, liveItems);
 
     if (merged.length === 0) return [];
     const sorted = applyUserAffinity(
@@ -897,7 +929,14 @@ const ExplorePage = () => {
       }
     }
     return sorted;
-  }, [issuesInfiniteData, indexedCommunityIssues, selectedTab, filters.sort, affinityProfile, urlIntent.pinnedIssue]);
+  }, [
+    issuesInfiniteData,
+    indexedCommunityIssues,
+    selectedTab,
+    filters.sort,
+    affinityProfile,
+    urlIntent.pinnedIssue,
+  ]);
 
   const visibleIssues = useMemo(
     () => issues.filter((issue) => !dismissedUrls.has(issue.html_url)),

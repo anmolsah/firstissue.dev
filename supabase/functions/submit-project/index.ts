@@ -78,7 +78,28 @@ serve(async (req: Request) => {
     const submissionNote =
       typeof body.note === "string" ? body.note.trim().slice(0, 300) || null : null;
 
-    const githubToken = Deno.env.get("GITHUB_TOKEN") || Deno.env.get("GH_TOKEN") || "";
+    const adminClient = createAdminClient();
+
+    // Resolve GitHub token: prefer server secret (GITHUB_API_TOKEN / GITHUB_TOKEN / GH_TOKEN),
+    // falling back to the signed-in user's stored GitHub OAuth token so we never hit unauth rate limits.
+    let githubToken =
+      Deno.env.get("GITHUB_API_TOKEN") ||
+      Deno.env.get("GITHUB_TOKEN") ||
+      Deno.env.get("GH_TOKEN") ||
+      "";
+    if (!githubToken) {
+      try {
+        const { data: prof } = await adminClient
+          .from("profiles")
+          .select("github_token")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (prof?.github_token) githubToken = prof.github_token;
+      } catch {
+        // continue cleanly
+      }
+    }
+
     const ghHeaders: Record<string, string> = {
       Accept: "application/vnd.github+json",
       "User-Agent": "FirstIssue.dev-Project-Validator",
@@ -87,10 +108,11 @@ serve(async (req: Request) => {
       ghHeaders.Authorization = `Bearer ${githubToken}`;
     }
 
-    // 2. Fetch live repository metadata, community profile, and open beginner issues in parallel
+    // 2. Fetch live repository metadata, community profile, and open contributor issues in parallel
+    // Use valid comma-separated label union (avoiding GitHub's broken parenthesized OR parser)
     const repoEndpoint = `https://api.github.com/repos/${parsed.owner}/${parsed.repo}`;
     const communityEndpoint = `${repoEndpoint}/community/profile`;
-    const issuesQuery = `repo:${parsed.owner}/${parsed.repo} is:issue is:open (label:"good first issue" OR label:"help wanted" OR label:"beginner" OR label:"first-timers-only")`;
+    const issuesQuery = `repo:${parsed.owner}/${parsed.repo} is:issue is:open no:assignee -linked:pr label:"good first issue","help wanted","beginner","beginner-friendly","first-timers-only","easy","starter","up-for-grabs","documentation","docs","bug","enhancement"`;
     const issuesEndpoint = `https://api.github.com/search/issues?q=${encodeURIComponent(issuesQuery)}&per_page=1`;
 
     const [repoRes, communityRes, issuesRes] = await Promise.all([
@@ -132,6 +154,7 @@ serve(async (req: Request) => {
     const communityData = communityRes && communityRes.ok ? await communityRes.json() : null;
     const issuesData = issuesRes && issuesRes.ok ? await issuesRes.json() : null;
 
+    const openIssuesCount = Number(repoData.open_issues_count) || 0;
     const goodFirstIssueCount = Number(issuesData?.total_count) || 0;
     const hasContributing = Boolean(communityData?.files?.contributing);
     const hasReadme = Boolean(communityData?.files?.readme);
@@ -152,21 +175,22 @@ serve(async (req: Request) => {
       has_readme: hasReadme,
       has_contributing: hasContributing,
       recently_active: isRecentlyActive,
-      has_beginner_issues: goodFirstIssueCount >= 3,
+      has_open_issues: openIssuesCount >= 3,
+      open_issues_count: openIssuesCount,
+      has_beginner_issues: goodFirstIssueCount >= 1,
       good_first_issue_count: goodFirstIssueCount,
     };
 
-    // Auto-approve if repository meets core health & beginner-issue criteria; otherwise queue as pending
+    // Auto-approve public, non-archived, active repos with a README and at least 3 open issues
     const autoApproved =
       qualityChecks.not_archived &&
-      qualityChecks.has_license &&
       qualityChecks.recently_active &&
-      qualityChecks.has_beginner_issues;
+      qualityChecks.has_readme &&
+      qualityChecks.has_open_issues;
 
     const status = autoApproved ? "approved" : "pending";
     const canonicalFullName = repoData.full_name || `${parsed.owner}/${parsed.repo}`;
 
-    const adminClient = createAdminClient();
     const submittedByUsername =
       user.user_metadata?.user_name ||
       user.user_metadata?.preferred_username ||
@@ -226,7 +250,8 @@ serve(async (req: Request) => {
       );
     }
 
-    // Immediately index open beginner issues into public.indexed_issues for approved repos
+    // Immediately index open issues into public.indexed_issues for approved repos
+    // and keep good_first_issue_count synced with the indexed count (including unlabeled fallback).
     let indexedIssuesCount = 0;
     if (autoApproved) {
       const idxResult = await indexRepoBeginnerIssues({
@@ -237,12 +262,19 @@ serve(async (req: Request) => {
         repoStars: record.stars,
         repoPushedAt: record.last_pushed_at,
         ghHeaders,
-        maxIssues: 25,
+        maxIssues: 30,
       });
       if (idxResult.error) {
         console.warn("[submit-project] Issue indexing skipped/failed:", idxResult.error);
       } else {
         indexedIssuesCount = idxResult.indexed;
+        if (indexedIssuesCount > 0 && indexedIssuesCount !== record.good_first_issue_count) {
+          await adminClient
+            .from("community_projects")
+            .update({ good_first_issue_count: indexedIssuesCount })
+            .eq("id", inserted.id);
+          inserted.good_first_issue_count = indexedIssuesCount;
+        }
       }
     }
 

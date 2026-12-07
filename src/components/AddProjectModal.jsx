@@ -238,10 +238,13 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
                   </div>
                   {result.quality_checks && (
                     <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-[#22242A] font-mono text-[11px]">
-                      <CheckRow ok={result.quality_checks.has_beginner_issues} label={`Beginner issues (${result.quality_checks.good_first_issue_count ?? 0})`} />
-                      <CheckRow ok={result.quality_checks.has_license} label="OSI License" />
+                      <CheckRow
+                        ok={result.quality_checks.has_open_issues ?? result.quality_checks.has_beginner_issues}
+                        label={`Open issues (${result.quality_checks.open_issues_count ?? result.quality_checks.good_first_issue_count ?? 0})`}
+                      />
+                      <CheckRow ok={result.quality_checks.has_readme} label="README.md" />
                       <CheckRow ok={result.quality_checks.recently_active} label="Active (≤6 mo)" />
-                      <CheckRow ok={result.quality_checks.has_contributing} label="CONTRIBUTING.md" />
+                      <CheckRow ok={result.quality_checks.has_license} label="OSI License" />
                     </div>
                   )}
                 </div>
@@ -312,10 +315,9 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
                   Auto-Approval Criteria
                 </p>
                 <p>
-                  Public &amp; active (pushed in last 6 months), valid open-source license, and at least{" "}
-                  <strong className="text-[#F4F4F0]">3 open</strong>{" "}
-                  <code className="text-[#DAFA9C]">good first issue</code> /{" "}
-                  <code className="text-[#DAFA9C]">help wanted</code> issues. Others enter quick maintainer review.
+                  Public, non-archived &amp; active (pushed in the last 6 months), with a{" "}
+                  <code className="text-[#DAFA9C]">README</code> and at least{" "}
+                  <strong className="text-[#F4F4F0]">3 open issues</strong>. Approved repositories appear immediately in the Community tab and their open unassigned issues are indexed into Explore automatically.
                 </p>
               </div>
 
