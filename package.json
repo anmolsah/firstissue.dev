@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "vite",
     "generate:badges": "node scripts/generate-badge-svgs.mjs",
-    "build": "node scripts/generate-badge-svgs.mjs && vite build && node scripts/generate-seo-pages.mjs",
-    "build:app": "node scripts/generate-badge-svgs.mjs && vite build",
+    "build": "node scripts/generate-badge-svgs.mjs && vite build && node scripts/prerender-static-routes.mjs && node scripts/generate-seo-pages.mjs",
+    "build:app": "node scripts/generate-badge-svgs.mjs && vite build && node scripts/prerender-static-routes.mjs",
     "seo": "node scripts/generate-seo-pages.mjs",
     "seo:profiles": "node scripts/generate-profile-pages.mjs",
     "lint": "eslint .",
