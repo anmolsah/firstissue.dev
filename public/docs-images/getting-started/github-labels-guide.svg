@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="540" viewBox="0 0 1120 540" role="img" aria-labelledby="title desc" font-family="system-ui, -apple-system, sans-serif">
+  <title id="title">Visual Guide to Common GitHub Issue Labels</title>
+  <desc id="desc">GitHub issue labels grouped into three columns: Beginner-Friendly Labels such as good first issue, help wanted, beginner friendly, documentation, and first-timers-only; Issue Type and Difficulty labels such as bug, enhancement, cleanup, design, easy, and hard; and Labels to Avoid Early On such as breaking change, major refactor, security, and critical.</desc>
+
+  <rect width="1120" height="540" rx="12" fill="#0F0F0F"/>
+  <rect x="1" y="1" width="1118" height="538" rx="11" fill="none" stroke="#2B2E36" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="40" y="52" font-size="26" font-weight="700" fill="#F4F4F0">Visual Guide to GitHub Issue Labels</text>
+  <text x="40" y="80" font-size="15" fill="#A8ADB6">Spot welcoming tasks quickly and avoid high-risk changes on your first contributions.</text>
+
+  <!-- Column 1: Beginner-Friendly -->
+  <g id="beginner-labels">
+    <rect x="40" y="110" width="332" height="390" rx="8" fill="#141518" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.5"/>
+    <text x="64" y="144" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#34D399">START HERE</text>
+    <text x="64" y="170" font-size="19" font-weight="700" fill="#F4F4F0">Beginner-Friendly</text>
+
+    <!-- Label 1 -->
+    <rect x="64" y="192" width="134" height="26" rx="13" fill="#34D399" fill-opacity="0.16" stroke="#34D399" stroke-opacity="0.6"/>
+    <text x="131" y="209" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#34D399">good first issue</text>
+    <text x="64" y="236" font-size="13" fill="#A8ADB6">Scoped for first-time contributors</text>
+
+    <!-- Label 2 -->
+    <rect x="64" y="254" width="106" height="26" rx="13" fill="#DAFA9C" fill-opacity="0.14" stroke="#DAFA9C" stroke-opacity="0.55"/>
+    <text x="117" y="271" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#DAFA9C">help wanted</text>
+    <text x="64" y="298" font-size="13" fill="#A8ADB6">Maintainers seeking community PRs</text>
+
+    <!-- Label 3 -->
+    <rect x="64" y="316" width="144" height="26" rx="13" fill="#38BDF8" fill-opacity="0.14" stroke="#38BDF8" stroke-opacity="0.55"/>
+    <text x="136" y="333" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#38BDF8">beginner friendly</text>
+    <text x="64" y="360" font-size="13" fill="#A8ADB6">Low-complexity starter tasks</text>
+
+    <!-- Label 4 -->
+    <rect x="64" y="378" width="122" height="26" rx="13" fill="#60A5FA" fill-opacity="0.16" stroke="#60A5FA" stroke-opacity="0.55"/>
+    <text x="125" y="395" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#60A5FA">documentation</text>
+    <text x="64" y="422" font-size="13" fill="#A8ADB6">Improve guides, typos, or examples</text>
+
+    <!-- Label 5 -->
+    <rect x="64" y="440" width="146" height="26" rx="13" fill="#A78BFA" fill-opacity="0.16" stroke="#A78BFA" stroke-opacity="0.55"/>
+    <text x="137" y="457" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#A78BFA">first-timers-only</text>
+    <text x="64" y="484" font-size="13" fill="#A8ADB6">Reserved strictly for newcomers</text>
+  </g>
+
+  <!-- Column 2: Issue Type & Difficulty -->
+  <g id="type-labels">
+    <rect x="394" y="110" width="332" height="390" rx="8" fill="#141518" stroke="#2B2E36" stroke-width="1.5"/>
+    <text x="418" y="144" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#38BDF8">SCOPE &amp; PRIORITY</text>
+    <text x="418" y="170" font-size="19" font-weight="700" fill="#F4F4F0">Issue Type &amp; Difficulty</text>
+
+    <!-- bug -->
+    <rect x="418" y="192" width="54" height="26" rx="13" fill="#F87171" fill-opacity="0.16" stroke="#F87171" stroke-opacity="0.55"/>
+    <text x="445" y="209" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#F87171">bug</text>
+    <text x="418" y="236" font-size="13" fill="#A8ADB6">Broken behavior or error to fix</text>
+
+    <!-- enhancement -->
+    <rect x="418" y="254" width="110" height="26" rx="13" fill="#2DD4BF" fill-opacity="0.14" stroke="#2DD4BF" stroke-opacity="0.55"/>
+    <text x="473" y="271" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#2DD4BF">enhancement</text>
+    <text x="418" y="298" font-size="13" fill="#A8ADB6">New feature or code improvement</text>
+
+    <!-- cleanup -->
+    <rect x="418" y="316" width="84" height="26" rx="13" fill="#94A3B8" fill-opacity="0.16" stroke="#94A3B8" stroke-opacity="0.55"/>
+    <text x="460" y="333" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#CBD5E1">cleanup</text>
+    <text x="418" y="360" font-size="13" fill="#A8ADB6">Refactoring, formatting, structure</text>
+
+    <!-- design -->
+    <rect x="418" y="378" width="76" height="26" rx="13" fill="#F472B6" fill-opacity="0.15" stroke="#F472B6" stroke-opacity="0.55"/>
+    <text x="456" y="395" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#F472B6">design</text>
+    <text x="418" y="422" font-size="13" fill="#A8ADB6">Visual style, UI, or UX updates</text>
+
+    <!-- easy vs hard -->
+    <rect x="418" y="440" width="60" height="26" rx="13" fill="#34D399" fill-opacity="0.14" stroke="#34D399" stroke-opacity="0.5"/>
+    <text x="448" y="457" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#34D399">easy</text>
+    <rect x="490" y="440" width="118" height="26" rx="13" fill="#F59E0B" fill-opacity="0.14" stroke="#F59E0B" stroke-opacity="0.5"/>
+    <text x="549" y="457" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#F59E0B">low / med / high</text>
+    <text x="418" y="484" font-size="13" fill="#A8ADB6">Difficulty and priority signals</text>
+  </g>
+
+  <!-- Column 3: Labels to Avoid Early On -->
+  <g id="avoid-labels">
+    <rect x="748" y="110" width="332" height="390" rx="8" fill="#141518" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1.5"/>
+    <text x="772" y="144" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#F59E0B">CAUTION FOR BEGINNERS</text>
+    <text x="772" y="170" font-size="19" font-weight="700" fill="#F4F4F0">Save for Later</text>
+
+    <!-- breaking change -->
+    <rect x="772" y="192" width="136" height="26" rx="13" fill="#F87171" fill-opacity="0.16" stroke="#F87171" stroke-opacity="0.6"/>
+    <text x="840" y="209" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#F87171">breaking change</text>
+    <text x="772" y="236" font-size="13" fill="#A8ADB6">Changes public APIs or contracts</text>
+
+    <!-- major refactor -->
+    <rect x="772" y="254" width="128" height="26" rx="13" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-opacity="0.6"/>
+    <text x="836" y="271" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#F59E0B">major refactor</text>
+    <text x="772" y="298" font-size="13" fill="#A8ADB6">Touches many files &amp; core logic</text>
+
+    <!-- security -->
+    <rect x="772" y="316" width="90" height="26" rx="13" fill="#F87171" fill-opacity="0.16" stroke="#F87171" stroke-opacity="0.6"/>
+    <text x="817" y="333" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#F87171">security</text>
+    <text x="772" y="360" font-size="13" fill="#A8ADB6">Needs deep threat-model context</text>
+
+    <!-- critical -->
+    <rect x="772" y="378" width="88" height="26" rx="13" fill="#F87171" fill-opacity="0.16" stroke="#F87171" stroke-opacity="0.6"/>
+    <text x="816" y="395" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="600" fill="#F87171">critical</text>
+    <text x="772" y="422" font-size="13" fill="#A8ADB6">Urgent production impact</text>
+
+    <rect x="772" y="444" width="284" height="40" rx="6" fill="#17181B" stroke="#2B2E36"/>
+    <text x="786" y="468" font-size="12.5" fill="#D4D7DC">Pair a beginner label + type label first.</text>
+  </g>
+</svg>
