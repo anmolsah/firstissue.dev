@@ -22,5 +22,11 @@
     "category": "DevTools",
     "language": "Python",
     "description": "Privacy and proof layer for AI - a local Python proxy that masks secrets/PII before AI tools see them. 40 good first issues open."
+  },
+  {
+    "repo": "opethlike/reefglass-aquarium",
+    "category": "Frontend",
+    "language": "JavaScript",
+    "description": "Reefglass Aquarium: an MIT-licensed browser aquarium simulator with beginner-friendly JavaScript fixes and tests."
   }
 ]
