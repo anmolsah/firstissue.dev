@@ -262,5 +262,16 @@
     "diff": "+6 / -0 lines",
     "joinedAt": "2026-12-06",
     "branch": "right"
+  },
+  {
+    "id": "25",
+    "name": "Danny Blair",
+    "github": "opethlike",
+    "avatar": "https://github.com/opethlike.png?size=150",
+    "role": "Contributor",
+    "message": "PR #53: Add Reefglass Aquarium to Community Projects",
+    "diff": "+6 / -0 lines",
+    "joinedAt": "2026-12-12",
+    "branch": "right"
   }
 ]
