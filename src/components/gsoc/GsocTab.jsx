@@ -17,6 +17,7 @@ import {
 import { GSOC_SECTION, getNextGsocMilestone } from "../../config/gsoc";
 import { enrichAndSortIssues } from "../../utils/issueQualityFilter";
 import { diversifyByRepo } from "../../utils/issueDiversity";
+import { getLoadedGsocData, loadGsocData } from "./gsocData";
 
 /**
  * Explore → "GSoC <year>" tab.
@@ -68,7 +69,6 @@ const MAX_AUTO_BATCHES = 6;
 const BASE_QUERY_CHARS = 135;
 const QUERY_CHAR_LIMIT = 248;
 
-const loadGsocData = () => import("../../data/gsoc-orgs.json").then((m) => m.default || m);
 
 const formatDate = (iso) =>
   new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -131,6 +131,7 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
   const { data, isLoading: loadingData, isError: dataError } = useQuery({
     queryKey: ["gsoc", "orgs", GSOC_SECTION.year],
     queryFn: loadGsocData,
+    initialData: getLoadedGsocData,
     staleTime: Infinity,
     gcTime: Infinity,
   });

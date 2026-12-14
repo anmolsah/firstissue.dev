@@ -19,6 +19,7 @@ import MobileBottomNav from "../components/MobileBottomNav";
 import ContributionKitModal from "../components/ContributionKitModal";
 import AddProjectModal from "../components/AddProjectModal";
 import { GSOC_SECTION, GSOC_TAB_ID, isGsocSectionLive } from "../config/gsoc";
+import { loadGsocTab, preloadGsoc } from "../components/gsoc/gsocData";
 import prCommunityProjects from "../../data/community-projects.json";
 import {
   buildGitHubIssueSearchQuery,
@@ -81,7 +82,7 @@ import {
 } from "../utils/issueDiversity";
 
 // Seasonal GSoC tab: loaded on demand and shown only while src/config/gsoc.js says it's live.
-const GsocTab = lazy(() => import("../components/gsoc/GsocTab"));
+const GsocTab = lazy(loadGsocTab);
 const GSOC_LIVE = isGsocSectionLive();
 const EXPLORE_TABS = ["all", "trending", "trusted", "community", ...(GSOC_LIVE ? [GSOC_TAB_ID] : []), "startups", "smart"];
 
@@ -427,6 +428,17 @@ const ExplorePage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
+
+  // Warm up the GSoC tab's code and org list once the page is idle, so switching to it is instant.
+  useEffect(() => {
+    if (!GSOC_LIVE) return undefined;
+    if (window.requestIdleCallback) {
+      const id = window.requestIdleCallback(preloadGsoc, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(preloadGsoc, 2000);
+    return () => clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     if (!authLoading && !userId) {
@@ -1651,6 +1663,7 @@ const ExplorePage = () => {
                   label={`GSoC ${GSOC_SECTION.year}`}
                   active={selectedTab === GSOC_TAB_ID}
                   onClick={() => setSelectedTab(GSOC_TAB_ID)}
+                  onPrefetch={preloadGsoc}
                   icon={Award}
                 />
               )}
@@ -2224,10 +2237,12 @@ const ExplorePage = () => {
 
 /* --- Sub Components --- */
 
-const TabButton = ({ label, active, onClick, icon: Icon, isPremium }) => (
+const TabButton = ({ label, active, onClick, onPrefetch, icon: Icon, isPremium }) => (
   <button
     type="button"
     onClick={onClick}
+    onPointerEnter={onPrefetch}
+    onFocus={onPrefetch}
     className={`px-3 py-1.5 rounded-[4px] text-xs font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
       active
         ? isPremium

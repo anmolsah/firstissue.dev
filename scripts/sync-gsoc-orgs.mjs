@@ -174,6 +174,24 @@ function mdEscape(s = '') {
   return String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 }
 
+// Fields the Explore → GSoC tab reads. The browser downloads this file on
+// demand, so everything else (and the never-shown long-shot tier) is dropped
+// to keep it small. The markdown docs still get the full dataset.
+const UI_ORG_FIELDS = [
+  'slug', 'name', 'tagline', 'categories', 'techTags', 'topicTags', 'projectTechTags',
+  'sourceCode', 'github', 'ideasUrl', 'logoUrl', 'community', 'gsocUrl',
+  'years', 'recentSlots', 'tier', 'likelihood',
+];
+
+function toUiDataset(dataset) {
+  return {
+    ...dataset,
+    orgs: dataset.orgs
+      .filter((o) => o.tier !== 'long-shot')
+      .map((o) => Object.fromEntries(UI_ORG_FIELDS.map((k) => [k, o[k]]))),
+  };
+}
+
 function buildMarkdown(dataset) {
   const { targetYear, historyYears, generatedAt, timeline, orgs, stats } = dataset;
   const lines = [];
@@ -370,7 +388,7 @@ async function main() {
   };
 
   fs.mkdirSync(path.dirname(JSON_OUT), { recursive: true });
-  fs.writeFileSync(JSON_OUT, `${JSON.stringify(dataset, null, 2)}\n`);
+  fs.writeFileSync(JSON_OUT, `${JSON.stringify(toUiDataset(dataset))}\n`);
   fs.writeFileSync(MD_OUT, `${buildMarkdown(dataset)}\n`);
 
   console.log(`\nWrote ${orgs.length} orgs → ${path.relative(ROOT, JSON_OUT)}`);
