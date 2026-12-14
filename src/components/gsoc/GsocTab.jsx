@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useQuery, keepPreviousData } from "@tanstack/react-query";
 import {
   Award,
@@ -30,6 +30,10 @@ import { diversifyByRepo } from "../../utils/issueDiversity";
  *   renderIssue      – renders one issue with ExplorePage's IssueCard
  *   dismissedUrls    – Set of issue URLs the user has hidden
  *   enabled          – whether issue fetching is allowed (signed in)
+ *
+ * Shareable deep links (survive the GitHub sign-in redirect):
+ *   /explore?tab=gsoc&view=issues            → issues from all likely orgs (≥30 loaded)
+ *   /explore?tab=gsoc&view=issues&org=<slug> → one org's issues
  */
 
 const TIER_STYLES = {
@@ -55,6 +59,9 @@ const ISSUE_LABELS = [
 ];
 const ISSUE_LANGUAGES = ["", "Python", "JavaScript", "TypeScript", "C++", "C", "Java", "Rust", "Go", "Kotlin", "Dart"];
 const ORG_PAGE_SIZE = 30;
+// The "all orgs" issue view keeps pulling org batches until this many issues show.
+const MIN_INITIAL_ISSUES = 30;
+const MAX_AUTO_BATCHES = 6;
 
 // GitHub search queries are capped at 256 characters. The fixed part of the
 // Explore query (state, exclusions, label, language) uses ~130–175 of them.
@@ -99,13 +106,25 @@ function buildBatches(orgs, labelId, language) {
 }
 
 const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }) => {
-  const [view, setView] = useState("orgs");
+  const [searchParams] = useSearchParams();
+  const urlView = searchParams.get("view") === "issues" ? "issues" : null;
+  const urlOrg = searchParams.get("org") || "";
+  const [view, setView] = useState(urlView || "orgs");
   const [query, setQuery] = useState("");
   const [tier, setTier] = useState("all");
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("likelihood");
   const [orgLimit, setOrgLimit] = useState(ORG_PAGE_SIZE);
-  const [issueOrgSlug, setIssueOrgSlug] = useState("");
+  const [issueOrgSlug, setIssueOrgSlug] = useState(urlOrg);
+
+  // Follow deep-link changes (e.g. landing back here after sign-in).
+  useEffect(() => {
+    if (urlView) setView(urlView);
+    if (urlOrg) {
+      setIssueOrgSlug(urlOrg);
+      setView("issues");
+    }
+  }, [urlView, urlOrg]);
   const [issueLabel, setIssueLabel] = useState("good first issue");
   const [issueLanguage, setIssueLanguage] = useState("");
 
@@ -231,6 +250,27 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
     // Round-robin across repos so one large org (e.g. Apache) does not fill the grid.
     return diversifyByRepo(enrichAndSortIssues(items, "best"));
   }, [issuePages, dismissedUrls, orgsByGithub]);
+
+  // Shared links promise a full page of issues: top up from further org batches.
+  const loadedBatches = issuePages?.pages?.length || 0;
+  useEffect(() => {
+    if (
+      view === "issues" &&
+      !issueOrgSlug &&
+      issues.length < MIN_INITIAL_ISSUES &&
+      hasNextPage &&
+      !fetchingIssues &&
+      loadedBatches > 0 &&
+      loadedBatches < MAX_AUTO_BATCHES
+    ) {
+      fetchNextPage();
+    }
+  }, [view, issueOrgSlug, issues.length, hasNextPage, fetchingIssues, loadedBatches, fetchNextPage]);
+
+  const issueOrgCount = useMemo(
+    () => new Set(issues.map((i) => i._gsocOrg?.slug).filter(Boolean)).size,
+    [issues]
+  );
 
   const openIssuesFor = (org) => {
     setIssueOrgSlug(org.slug);
@@ -405,6 +445,12 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
                 </a>
               )}
             </div>
+          )}
+
+          {issues.length > 0 && (
+            <p className="text-xs font-mono text-[#8C929C] tabular-nums">
+              {issues.length} open issues from {issueOrgCount} GSoC {issueOrgCount === 1 ? "org" : "orgs"}
+            </p>
           )}
 
           {!enabled ? (
