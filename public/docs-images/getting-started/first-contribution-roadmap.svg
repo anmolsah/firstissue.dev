@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="540" viewBox="0 0 1120 540" role="img" aria-labelledby="title desc" font-family="system-ui, -apple-system, sans-serif">
+  <title id="title">Your First Open Source Contribution Roadmap</title>
+  <desc id="desc">Four-step roadmap for first-time contributors: Step 1 Create Account and connect GitHub, Step 2 Find Your First Issue using filters and good first issue labels, Step 3 Bookmark and Track status from Saved to Applied to Working On to Done, and Step 4 Comment on the issue, fork the repository, configure SSH or GPG, and open a Pull Request.</desc>
+  <defs>
+    <marker id="arrow-lime" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1L9 5L0 9Z" fill="#DAFA9C"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1L9 5L0 9Z" fill="#8C929C"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="540" rx="12" fill="#0F0F0F"/>
+  <rect x="1" y="1" width="1118" height="538" rx="11" fill="none" stroke="#2B2E36" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="40" y="52" font-size="26" font-weight="700" fill="#F4F4F0">Your First Open Source Contribution Roadmap</text>
+  <text x="40" y="80" font-size="15" fill="#A8ADB6">Follow these four steps to go from signing up to merging your first Pull Request.</text>
+
+  <!-- Step 1 -->
+  <g id="step-1">
+    <rect x="40" y="114" width="235" height="236" rx="8" fill="#141518" stroke="#2B2E36" stroke-width="1.5"/>
+    <rect x="56" y="132" width="76" height="24" rx="4" fill="#DAFA9C" fill-opacity="0.14" stroke="#DAFA9C" stroke-opacity="0.45"/>
+    <text x="94" y="148" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#DAFA9C">STEP 01</text>
+    <text x="56" y="186" font-size="18" font-weight="700" fill="#F4F4F0">Create Account</text>
+    <text x="56" y="216" font-size="14" fill="#A8ADB6">1. Sign up on FirstIssue.dev</text>
+    <text x="56" y="242" font-size="14" fill="#A8ADB6">2. Connect GitHub account</text>
+    <text x="56" y="268" font-size="14" fill="#A8ADB6">3. Set skills and interests</text>
+    <text x="56" y="294" font-size="14" fill="#A8ADB6">4. Verify email address</text>
+    <rect x="56" y="314" width="203" height="22" rx="4" fill="#17181B"/>
+    <text x="66" y="329" font-family="ui-monospace, monospace" font-size="11.5" fill="#DAFA9C">Ready to discover issues</text>
+  </g>
+
+  <path d="M279 232H303" fill="none" stroke="#DAFA9C" stroke-width="2" marker-end="url(#arrow-lime)"/>
+
+  <!-- Step 2 -->
+  <g id="step-2">
+    <rect x="309" y="114" width="235" height="236" rx="8" fill="#141518" stroke="#2B2E36" stroke-width="1.5"/>
+    <rect x="325" y="132" width="76" height="24" rx="4" fill="#38BDF8" fill-opacity="0.14" stroke="#38BDF8" stroke-opacity="0.45"/>
+    <text x="363" y="148" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#38BDF8">STEP 02</text>
+    <text x="325" y="186" font-size="18" font-weight="700" fill="#F4F4F0">Find First Issue</text>
+    <text x="325" y="216" font-size="14" fill="#A8ADB6">1. Open the Explore page</text>
+    <text x="325" y="242" font-size="14" fill="#A8ADB6">2. Filter by your language</text>
+    <text x="325" y="268" font-size="14" fill="#A8ADB6">3. Pick beginner-friendly</text>
+    <text x="325" y="294" font-size="14" fill="#A8ADB6">4. Check recent activity</text>
+    <rect x="325" y="314" width="122" height="22" rx="11" fill="#34D399" fill-opacity="0.16" stroke="#34D399" stroke-opacity="0.5"/>
+    <text x="386" y="329" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600" fill="#34D399">good first issue</text>
+  </g>
+
+  <path d="M548 232H572" fill="none" stroke="#DAFA9C" stroke-width="2" marker-end="url(#arrow-lime)"/>
+
+  <!-- Step 3 -->
+  <g id="step-3">
+    <rect x="578" y="114" width="235" height="236" rx="8" fill="#141518" stroke="#2B2E36" stroke-width="1.5"/>
+    <rect x="594" y="132" width="76" height="24" rx="4" fill="#A78BFA" fill-opacity="0.14" stroke="#A78BFA" stroke-opacity="0.45"/>
+    <text x="632" y="148" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#A78BFA">STEP 03</text>
+    <text x="594" y="186" font-size="18" font-weight="700" fill="#F4F4F0">Bookmark &amp; Track</text>
+    <text x="594" y="216" font-size="14" fill="#A8ADB6">1. Save interesting issues</text>
+    <text x="594" y="242" font-size="14" fill="#A8ADB6">2. Organize in Bookmarks</text>
+    <text x="594" y="268" font-size="14" fill="#A8ADB6">3. Update progress status</text>
+    <text x="594" y="294" font-size="14" fill="#A8ADB6">4. Keep momentum steady</text>
+    <rect x="594" y="314" width="203" height="22" rx="4" fill="#17181B"/>
+    <text x="604" y="329" font-family="ui-monospace, monospace" font-size="11.5" fill="#A78BFA">Saved → Working On → Done</text>
+  </g>
+
+  <path d="M817 232H841" fill="none" stroke="#DAFA9C" stroke-width="2" marker-end="url(#arrow-lime)"/>
+
+  <!-- Step 4 -->
+  <g id="step-4">
+    <rect x="847" y="114" width="233" height="236" rx="8" fill="#141518" stroke="#34D399" stroke-opacity="0.55" stroke-width="1.5"/>
+    <rect x="863" y="132" width="76" height="24" rx="4" fill="#34D399" fill-opacity="0.16" stroke="#34D399" stroke-opacity="0.5"/>
+    <text x="901" y="148" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#34D399">STEP 04</text>
+    <text x="863" y="186" font-size="18" font-weight="700" fill="#F4F4F0">Contribute Code</text>
+    <text x="863" y="216" font-size="14" fill="#A8ADB6">1. Comment to claim issue</text>
+    <text x="863" y="242" font-size="14" fill="#A8ADB6">2. Fork &amp; create a branch</text>
+    <text x="863" y="268" font-size="14" fill="#A8ADB6">3. Sign commits (SSH/GPG)</text>
+    <text x="863" y="294" font-size="14" fill="#A8ADB6">4. Push &amp; open Pull Request</text>
+    <rect x="863" y="314" width="201" height="22" rx="4" fill="#17181B"/>
+    <text x="873" y="329" font-family="ui-monospace, monospace" font-size="11.5" fill="#34D399">PR merged = first contribution</text>
+  </g>
+
+  <!-- Bottom Bar: Issue Status Flow & Repo Essentials -->
+  <rect x="40" y="380" width="1040" height="124" rx="8" fill="#141518" stroke="#2B2E36" stroke-width="1.5"/>
+  <text x="64" y="410" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#8C929C">ISSUE STATUS FLOW</text>
+
+  <rect x="64" y="426" width="110" height="36" rx="6" fill="#17181B" stroke="#2B2E36"/>
+  <text x="119" y="449" text-anchor="middle" font-size="14" font-weight="600" fill="#F4F4F0">Saved</text>
+
+  <path d="M180 444H208" fill="none" stroke="#8C929C" stroke-width="2" marker-end="url(#arrow-muted)"/>
+
+  <rect x="214" y="426" width="116" height="36" rx="6" fill="#17181B" stroke="#38BDF8" stroke-opacity="0.5"/>
+  <text x="272" y="449" text-anchor="middle" font-size="14" font-weight="600" fill="#38BDF8">Applied</text>
+
+  <path d="M336 444H364" fill="none" stroke="#8C929C" stroke-width="2" marker-end="url(#arrow-muted)"/>
+
+  <rect x="370" y="426" width="136" height="36" rx="6" fill="#17181B" stroke="#F59E0B" stroke-opacity="0.5"/>
+  <text x="438" y="449" text-anchor="middle" font-size="14" font-weight="600" fill="#F59E0B">Working On</text>
+
+  <path d="M512 444H540" fill="none" stroke="#8C929C" stroke-width="2" marker-end="url(#arrow-muted)"/>
+
+  <rect x="546" y="426" width="106" height="36" rx="6" fill="#34D399" fill-opacity="0.14" stroke="#34D399" stroke-opacity="0.6"/>
+  <text x="599" y="449" text-anchor="middle" font-size="14" font-weight="700" fill="#34D399">Done</text>
+
+  <line x1="686" y1="398" x2="686" y2="488" stroke="#22242A" stroke-width="1.5"/>
+
+  <text x="712" y="410" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#8C929C">BEFORE YOU CODE: CHECK REPO ESSENTIALS</text>
+  <text x="712" y="438" font-family="ui-monospace, monospace" font-size="13" fill="#DAFA9C">README.md</text>
+  <text x="802" y="438" font-size="13" fill="#A8ADB6">Setup &amp; project overview</text>
+  <text x="712" y="464" font-family="ui-monospace, monospace" font-size="13" fill="#DAFA9C">CONTRIBUTING.md</text>
+  <text x="850" y="464" font-size="13" fill="#A8ADB6">Branch, commit &amp; PR rules</text>
+  <text x="712" y="488" font-size="12.5" fill="#8C929C">Tip: Authenticate GitHub via SSH keys and sign commits with GPG.</text>
+</svg>

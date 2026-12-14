@@ -8,6 +8,8 @@ order: 1
 ---
 Welcome to your open source journey! FirstIssue.dev is designed to help students and beginners find their perfect first contribution. This guide will walk you through the entire process.
 
+![Four-step first open source contribution roadmap: Step 1 Create Account and connect GitHub, Step 2 Find First Issue with good first issue filters, Step 3 Bookmark and Track status from Saved to Applied to Working On to Done, and Step 4 Contribute Code and open a Pull Request, alongside README.md and CONTRIBUTING.md essentials.](/docs-images/getting-started/first-contribution-roadmap.svg)
+
 ## What is Open Source?
 
 Open source software is code that's freely available for anyone to view, use, and contribute to. It's like a collaborative cookbook where developers worldwide share recipes (code) and help improve them together.

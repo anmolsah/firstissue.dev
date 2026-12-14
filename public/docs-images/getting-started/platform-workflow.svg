@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="500" viewBox="0 0 1120 500" role="img" aria-labelledby="title desc" font-family="system-ui, -apple-system, sans-serif">
+  <title id="title">FirstIssue.dev Platform Workflow Overview</title>
+  <desc id="desc">Four-stage FirstIssue.dev workflow: Explore Page filters beginner issues, Bookmarks tracks status from Saved to Done, Proof of Work verifies merged GitHub pull requests via Supabase Edge Function, and 3D MetalCards display verified contributions on a Public Developer Profile.</desc>
+  <defs>
+    <marker id="arrow-platform" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1L9 5L0 9Z" fill="#DAFA9C"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="500" rx="12" fill="#0F0F0F"/>
+  <rect x="1" y="1" width="1118" height="498" rx="11" fill="none" stroke="#2B2E36" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="40" y="52" font-size="26" font-weight="700" fill="#F4F4F0">How FirstIssue.dev Works End-to-End</text>
+  <text x="40" y="80" font-size="15" fill="#A8ADB6">From discovering your next issue to sharing cryptographically verified Proof of Work.</text>
+
+  <!-- Stage 1: Explore -->
+  <g id="stage-explore">
+    <rect x="40" y="114" width="235" height="240" rx="8" fill="#141518" stroke="#2B2E36" stroke-width="1.5"/>
+    <text x="58" y="146" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#DAFA9C">01 · DISCOVER</text>
+    <text x="58" y="176" font-size="19" font-weight="700" fill="#F4F4F0">Explore Page</text>
+    <text x="58" y="210" font-size="14" fill="#A8ADB6">• Filter by language &amp; labels</text>
+    <text x="58" y="236" font-size="14" fill="#A8ADB6">• Sort by recency or difficulty</text>
+    <text x="58" y="262" font-size="14" fill="#A8ADB6">• Preview issue details inline</text>
+    <text x="58" y="288" font-size="14" fill="#A8ADB6">• Jump to issue on GitHub</text>
+    <rect x="58" y="314" width="199" height="24" rx="4" fill="#17181B"/>
+    <text x="68" y="330" font-family="ui-monospace, monospace" font-size="11.5" fill="#DAFA9C">/explore</text>
+  </g>
+
+  <path d="M279 234H303" fill="none" stroke="#DAFA9C" stroke-width="2" marker-end="url(#arrow-platform)"/>
+
+  <!-- Stage 2: Bookmarks & Status -->
+  <g id="stage-bookmarks">
+    <rect x="309" y="114" width="235" height="240" rx="8" fill="#141518" stroke="#2B2E36" stroke-width="1.5"/>
+    <text x="327" y="146" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#38BDF8">02 · TRACK</text>
+    <text x="327" y="176" font-size="19" font-weight="700" fill="#F4F4F0">Bookmarks &amp; Status</text>
+    <text x="327" y="210" font-size="14" fill="#A8ADB6">• Save issues for later</text>
+    <text x="327" y="236" font-size="14" fill="#A8ADB6">• Track each stage clearly:</text>
+    <rect x="327" y="252" width="199" height="44" rx="5" fill="#17181B" stroke="#22242A"/>
+    <text x="339" y="271" font-family="ui-monospace, monospace" font-size="11.5" fill="#F4F4F0">Saved → Applied</text>
+    <text x="339" y="288" font-family="ui-monospace, monospace" font-size="11.5" fill="#38BDF8">→ Working On → Done</text>
+    <rect x="327" y="314" width="199" height="24" rx="4" fill="#17181B"/>
+    <text x="337" y="330" font-family="ui-monospace, monospace" font-size="11.5" fill="#38BDF8">/bookmarks</text>
+  </g>
+
+  <path d="M548 234H572" fill="none" stroke="#DAFA9C" stroke-width="2" marker-end="url(#arrow-platform)"/>
+
+  <!-- Stage 3: Proof of Work -->
+  <g id="stage-pow">
+    <rect x="578" y="114" width="235" height="240" rx="8" fill="#141518" stroke="#2B2E36" stroke-width="1.5"/>
+    <text x="596" y="146" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#A78BFA">03 · VERIFY</text>
+    <text x="596" y="176" font-size="19" font-weight="700" fill="#F4F4F0">Proof of Work (PoW)</text>
+    <text x="596" y="210" font-size="14" fill="#A8ADB6">• Paste merged GitHub PR URL</text>
+    <text x="596" y="236" font-size="14" fill="#A8ADB6">• Verified by Edge Function</text>
+    <text x="596" y="262" font-size="14" fill="#A8ADB6">• Signed attestation stored</text>
+    <text x="596" y="288" font-size="14" fill="#A8ADB6">• Impact score calculated</text>
+    <rect x="596" y="314" width="199" height="24" rx="4" fill="#17181B"/>
+    <text x="606" y="330" font-family="ui-monospace, monospace" font-size="11.5" fill="#A78BFA">SHA-256 PR attestation</text>
+  </g>
+
+  <path d="M817 234H841" fill="none" stroke="#DAFA9C" stroke-width="2" marker-end="url(#arrow-platform)"/>
+
+  <!-- Stage 4: MetalCards & Public Profile -->
+  <g id="stage-showcase">
+    <rect x="847" y="114" width="233" height="240" rx="8" fill="#141518" stroke="#34D399" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="865" y="146" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#34D399">04 · SHOWCASE</text>
+    <text x="865" y="176" font-size="19" font-weight="700" fill="#F4F4F0">3D MetalCard</text>
+    <text x="865" y="210" font-size="14" fill="#A8ADB6">• Interactive 3D hover card</text>
+    <text x="865" y="236" font-size="14" fill="#A8ADB6">• Language-coded &amp; PNG export</text>
+    <text x="865" y="262" font-size="14" fill="#A8ADB6">• Earned achievement badges</text>
+    <text x="865" y="288" font-size="14" fill="#A8ADB6">• Shareable developer profile</text>
+    <rect x="865" y="314" width="197" height="24" rx="4" fill="#17181B"/>
+    <text x="875" y="330" font-family="ui-monospace, monospace" font-size="11.5" fill="#34D399">/u/your-username</text>
+  </g>
+
+  <!-- Bottom summary bar -->
+  <rect x="40" y="382" width="1040" height="80" rx="8" fill="#141518" stroke="#2B2E36" stroke-width="1.5"/>
+  <text x="64" y="414" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#DAFA9C">FREEMIUM &amp; PORTFOLIO TIP</text>
+  <text x="64" y="440" font-size="14" fill="#A8ADB6">Free accounts include 1 verified Proof of Work MetalCard; upgrade to Supporter anytime for unlimited attestations.</text>
+</svg>

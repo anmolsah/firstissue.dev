@@ -8,6 +8,8 @@ order: 2
 ---
 GitHub labels are like tags that help categorize and prioritize issues. Understanding them is crucial for finding the right contribution opportunities.
 
+![Visual guide to common GitHub issue labels grouped into Beginner-Friendly labels (good first issue, help wanted, beginner friendly, documentation, first-timers-only), Issue Type and Difficulty labels (bug, enhancement, cleanup, design, easy, low/med/high), and Labels to Avoid Early On (breaking change, major refactor, security, critical).](/docs-images/getting-started/github-labels-guide.svg)
+
 ## Beginner-Friendly Labels
 
 - good first issue - Suitable for first-time contributors

@@ -8,6 +8,8 @@ order: 3
 ---
 FirstIssue.dev is your gateway to discovering amazing open source opportunities. This guide covers all the platform features to help you make the most of your experience.
 
+![End-to-end FirstIssue.dev platform workflow across four stages: Explore Page to filter and preview issues, Bookmarks and Status tracking from Saved to Done, Proof of Work verification for merged GitHub pull requests, and 3D MetalCards on your shareable public developer profile.](/docs-images/getting-started/platform-workflow.svg)
+
 ## Explore Page - Finding Issues
 
 The Explore page is where you'll discover beginner-friendly issues from across GitHub:
