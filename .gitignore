@@ -41,3 +41,5 @@ MOZILLA_FELLOWSHIP_2027.md
 .agents/
 .impeccable/
 .taste-skill/
+.claude/launch.json
+docs/gsoc-2027-social-posts.md
