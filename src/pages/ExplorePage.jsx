@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
@@ -18,6 +18,7 @@ import AppSidebar from "../components/AppSidebar";
 import MobileBottomNav from "../components/MobileBottomNav";
 import ContributionKitModal from "../components/ContributionKitModal";
 import AddProjectModal from "../components/AddProjectModal";
+import { GSOC_SECTION, GSOC_TAB_ID, isGsocSectionLive } from "../config/gsoc";
 import prCommunityProjects from "../../data/community-projects.json";
 import {
   buildGitHubIssueSearchQuery,
@@ -65,6 +66,7 @@ import {
   Layers,
   Wand2,
   RotateCcw,
+  Award,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { withUTM } from "../utils/utm";
@@ -77,6 +79,11 @@ import {
   diversifyByRepo,
   mergeCommunityFirst,
 } from "../utils/issueDiversity";
+
+// Seasonal GSoC tab: loaded on demand and shown only while src/config/gsoc.js says it's live.
+const GsocTab = lazy(() => import("../components/gsoc/GsocTab"));
+const GSOC_LIVE = isGsocSectionLive();
+const EXPLORE_TABS = ["all", "trending", "trusted", "community", ...(GSOC_LIVE ? [GSOC_TAB_ID] : []), "startups", "smart"];
 
 const formatTimeAgo = (dateString) => {
   const date = new Date(dateString);
@@ -443,7 +450,7 @@ const ExplorePage = () => {
     const pinnedIssue = Number.isFinite(issueNum) && issueNum > 0 ? issueNum : null;
     const tabParam = params.get("tab");
     const tab =
-      tabParam && ["all", "trending", "trusted", "community", "startups", "smart"].includes(tabParam)
+      tabParam && EXPLORE_TABS.includes(tabParam)
         ? tabParam
         : null;
     const addProject = params.get("addProject") === "1";
@@ -486,7 +493,12 @@ const ExplorePage = () => {
   };
 
   const [selectedTab, setSelectedTab] = useState(() =>
-    urlIntent.repo || urlIntent.q ? "all" : urlIntent.tab || cachedExploreSessionState.selectedTab
+    urlIntent.repo || urlIntent.q
+      ? "all"
+      : urlIntent.tab ||
+        (EXPLORE_TABS.includes(cachedExploreSessionState.selectedTab)
+          ? cachedExploreSessionState.selectedTab
+          : "all")
   );
   const [addProjectOpen, setAddProjectOpen] = useState(() => urlIntent.addProject);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -1036,7 +1048,12 @@ const ExplorePage = () => {
   };
 
   const handleTogglePreset = (preset) => {
-    if (selectedTab === "trusted" || selectedTab === "startups" || selectedTab === "smart") {
+    if (
+      selectedTab === "trusted" ||
+      selectedTab === "startups" ||
+      selectedTab === "smart" ||
+      selectedTab === GSOC_TAB_ID
+    ) {
       setSelectedTab("all");
     }
 
@@ -1483,6 +1500,7 @@ const ExplorePage = () => {
             {selectedTab !== "trusted" &&
               selectedTab !== "smart" &&
               selectedTab !== "startups" &&
+              selectedTab !== GSOC_TAB_ID &&
               totalCount > 0 && (
                 <span className="text-xs font-mono text-[#8C929C] tabular-nums inline-flex items-center gap-1.5">
                   {isIssuesFetching && !loadingMore && visibleIssues.length > 0 && (
@@ -1628,6 +1646,14 @@ const ExplorePage = () => {
                 }}
                 icon={Plus}
               />
+              {GSOC_LIVE && (
+                <TabButton
+                  label={`GSoC ${GSOC_SECTION.year}`}
+                  active={selectedTab === GSOC_TAB_ID}
+                  onClick={() => setSelectedTab(GSOC_TAB_ID)}
+                  icon={Award}
+                />
+              )}
               <TabButton
                 label="Startup Orgs"
                 active={selectedTab === "startups"}
@@ -1659,7 +1685,8 @@ const ExplorePage = () => {
             {selectedTab !== "trusted" &&
               selectedTab !== "community" &&
               selectedTab !== "smart" &&
-              selectedTab !== "startups" && (
+              selectedTab !== "startups" &&
+              selectedTab !== GSOC_TAB_ID && (
               <div className="flex items-center gap-2">
                 <div className="relative" ref={sortDropdownRef}>
                   <button
@@ -2010,6 +2037,30 @@ const ExplorePage = () => {
                 </div>
               )}
             </div>
+          ) : selectedTab === GSOC_TAB_ID && GSOC_LIVE ? (
+            <Suspense
+              fallback={
+                <div className="flex justify-center py-16">
+                  <Loader2 className="w-5 h-5 animate-spin text-[#DAFA9C]" />
+                </div>
+              }
+            >
+              <GsocTab
+                enabled={Boolean(userId)}
+                dismissedUrls={dismissedUrls}
+                fetchIssuesPage={fetchExploreIssuesPage}
+                renderIssue={(issue) => (
+                  <IssueCard
+                    issue={issue}
+                    activeLanguage=""
+                    isBookmarked={bookmarkedIssues.has(issue.html_url)}
+                    onToggleBookmark={() => handleBookmark(issue)}
+                    onDismiss={() => handleDismissIssue(issue)}
+                    onFindSimilar={() => handleOpenSimilar(issue)}
+                  />
+                )}
+              />
+            </Suspense>
           ) : selectedTab === "startups" ? (
             <div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
