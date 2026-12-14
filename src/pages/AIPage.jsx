@@ -24,6 +24,8 @@ import {
   Rocket,
   Star,
   Globe,
+  MessageSquare,
+  Compass,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -333,7 +335,7 @@ function buildWelcomeMessage(ctx) {
   return {
     role: "assistant",
     content:
-      "Hi! I am **FirstMate**, your AI Copilot.\n\nAsk me anything about git commands, codebase architecture, open-source workflow steps, or platform features. I search our indexed documentation knowledge base to retrieve exact references.",
+      "Hi! I am **FirstMate**, your AI Copilot.\n\nAsk me to find beginner-friendly issues matching your tech stack, discover active open-source startups, or help with git workflows, CI failures, and PR reviews.",
   };
 }
 
@@ -362,6 +364,7 @@ const AIPage = () => {
   const [messages, setMessages] = useState(() => [buildWelcomeMessage(activeIssueContext)]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingStatus, setLoadingStatus] = useState("Thinking...");
   const [renamingChatId, setRenamingChatId] = useState(null);
   const [renameInput, setRenameInput] = useState("");
   const [feedbackMap, setFeedbackMap] = useState({});
@@ -448,8 +451,15 @@ const AIPage = () => {
 
   const defaultSuggestions = [
     {
+      text: "Find me beginner-friendly good first issues to contribute to",
+      badge: "Find Issues",
+      cta: "Find Open Issues",
+      featured: true,
+    },
+    {
       text: "I use TypeScript, React, and Python — suggest a few new open-source startups I can contribute to",
       badge: "Startup Orgs",
+      cta: "Search Startup Orgs",
       featured: true,
     },
     {
@@ -460,9 +470,6 @@ const AIPage = () => {
     },
     {
       text: "What is the difference between MIT, Apache 2.0, and GPLv3 licenses?",
-    },
-    {
-      text: "Show me how to squash commits with interactive rebase before a PR",
     },
     {
       text: "How do I debug failed GitHub Actions CI checks on my PR?",
@@ -612,6 +619,13 @@ const AIPage = () => {
 
   const sendMessage = async (text) => {
     setIsLoading(true);
+    if (/\b(good first issue|beginner|find.*issue|community issue|trending issue|open[- ]source issue|issues? in|issues? for)\b/i.test(text)) {
+      setLoadingStatus("Finding matching open-source issues...");
+    } else if (/\b(startup|startups|startup org)\b/i.test(text)) {
+      setLoadingStatus("Finding matching open-source startups...");
+    } else {
+      setLoadingStatus("Thinking...");
+    }
 
     const userMessage = { role: "user", content: text };
     const baseMessages =
@@ -711,6 +725,8 @@ const AIPage = () => {
         content: data.answer,
         sources: data.sources || [],
         startupOrgs: Array.isArray(data.startup_orgs) ? data.startup_orgs : [],
+        matchedIssues: Array.isArray(data.matched_issues) ? data.matched_issues : [],
+        needsTechStack: Boolean(data.needs_tech_stack),
         userQuery: text,
         learnedApplied: data.learned_applied || learned.length > 0,
       };
@@ -1008,7 +1024,13 @@ const AIPage = () => {
                           </span>
                         </div>
                         <span className="text-[11px] text-[#8C929C] group-hover:text-[#DAFA9C] flex items-center gap-1 transition-colors font-semibold font-mono">
-                          <span>{isFeatured ? "Search Startup Orgs" : "Ask FirstMate"}</span>
+                          <span>
+                            {typeof sug === "object" && sug.cta
+                              ? sug.cta
+                              : isFeatured
+                              ? "Search Startup Orgs"
+                              : "Ask FirstMate"}
+                          </span>
                           <ChevronRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
                         </span>
                       </button>
@@ -1052,6 +1074,202 @@ const AIPage = () => {
                     <div className="text-xs text-[#F4F4F0] leading-relaxed break-words">
                       {isAssistant ? renderMarkdown(msg.content) : msg.content}
                     </div>
+
+                    {/* Quick-Pick Tech Stack Chips when FirstMate asks for stack */}
+                    {isAssistant && msg.needsTechStack && idx === messages.length - 1 && !isLoading && (
+                      <div className="pt-2.5 border-t border-[#22242A] space-y-2">
+                        <span className="text-[11px] text-[#8C929C] font-mono uppercase tracking-wider font-semibold block">
+                          Pick your stack or area:
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {[
+                            { label: "JavaScript / React", prompt: "JavaScript and React" },
+                            { label: "TypeScript", prompt: "TypeScript" },
+                            { label: "Python", prompt: "Python" },
+                            { label: "Go", prompt: "Go" },
+                            { label: "Rust", prompt: "Rust" },
+                            { label: "Java", prompt: "Java" },
+                            { label: "Documentation", prompt: "Documentation and docs" },
+                            { label: "Any language", prompt: "Any language from community projects" },
+                          ].map((chip) => (
+                            <button
+                              key={chip.label}
+                              type="button"
+                              disabled={isLoading || outOfMessages}
+                              onClick={() => handleSuggestionClick(chip.prompt)}
+                              className="px-2.5 py-1 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] hover:border-[#DAFA9C] text-[11px] font-mono text-[#F4F4F0] hover:text-[#DAFA9C] transition-colors cursor-pointer disabled:opacity-40"
+                            >
+                              {chip.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Matched Open-Source Issues Cards */}
+                    {isAssistant && Array.isArray(msg.matchedIssues) && msg.matchedIssues.length > 0 && (
+                      <div className="pt-3 border-t border-[#22242A] space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-[#DAFA9C] font-bold uppercase tracking-wider font-mono inline-flex items-center gap-1.5">
+                            <Compass className="w-3.5 h-3.5" />
+                            <span>Matched Open Issues ({msg.matchedIssues.length})</span>
+                          </span>
+                          <Link
+                            to="/explore"
+                            className="text-[11px] font-mono text-[#8C929C] hover:text-[#DAFA9C] transition-colors inline-flex items-center gap-1"
+                          >
+                            <span>Browse all in Explore</span>
+                            <ChevronRight className="w-3 h-3" />
+                          </Link>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-2.5">
+                          {msg.matchedIssues.map((issue) => {
+                            const sourceMeta = {
+                              community: {
+                                label: "Community",
+                                cls: "bg-[#DAFA9C]/10 border-[#DAFA9C]/35 text-[#DAFA9C]",
+                              },
+                              startup: {
+                                label: "Startup Org",
+                                cls: "bg-[#38BDF8]/10 border-[#38BDF8]/35 text-[#38BDF8]",
+                              },
+                              trusted: {
+                                label: "Trusted Repo",
+                                cls: "bg-[#34D399]/10 border-[#34D399]/35 text-[#34D399]",
+                              },
+                              trending: {
+                                label: "Trending",
+                                cls: "bg-[#F59E0B]/10 border-[#F59E0B]/35 text-[#F59E0B]",
+                              },
+                              github: {
+                                label: "Open Source",
+                                cls: "bg-[#141518] border-[#2B2E36] text-[#A8ADB6]",
+                              },
+                            }[issue.source_type] || {
+                              label: "Open Source",
+                              cls: "bg-[#141518] border-[#2B2E36] text-[#A8ADB6]",
+                            };
+
+                            const exploreHref = `/explore?repo=${encodeURIComponent(issue.repo_full_name)}${
+                              issue.issue_number ? `&issue=${issue.issue_number}` : ""
+                            }`;
+
+                            return (
+                              <div
+                                key={issue.id || issue.issue_url}
+                                className="p-3 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] hover:border-[#DAFA9C]/50 transition-colors space-y-2"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0 space-y-1">
+                                    <div className="flex items-center gap-1.5 flex-wrap text-[10px] font-mono text-[#8C929C]">
+                                      <span
+                                        className={`px-1.5 py-0.5 rounded-[4px] border uppercase tracking-wider font-semibold ${sourceMeta.cls}`}
+                                      >
+                                        {sourceMeta.label}
+                                      </span>
+                                      <span className="text-[#A8ADB6] font-semibold truncate">
+                                        {issue.repo_full_name}
+                                        {issue.issue_number ? ` #${issue.issue_number}` : ""}
+                                      </span>
+                                      {issue.language && (
+                                        <span className="px-1.5 py-0.5 rounded-[4px] bg-[#141518] border border-[#22242A] text-[#A8ADB6]">
+                                          {issue.language}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <a
+                                      href={issue.issue_url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-xs font-semibold text-[#F4F4F0] hover:text-[#DAFA9C] transition-colors leading-snug block"
+                                    >
+                                      {issue.title}
+                                    </a>
+                                  </div>
+                                </div>
+
+                                {Array.isArray(issue.labels) && issue.labels.length > 0 && (
+                                  <div className="flex flex-wrap gap-1">
+                                    {issue.labels.slice(0, 4).map((lbl) => (
+                                      <span
+                                        key={lbl}
+                                        className="px-1.5 py-0.5 rounded-[4px] bg-[#141518] border border-[#22242A] text-[10px] font-mono text-[#A8ADB6]"
+                                      >
+                                        {lbl}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+
+                                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#22242A] text-[10px] font-mono text-[#8C929C]">
+                                  <div className="flex items-center gap-3 tabular-nums">
+                                    {issue.repo_stars > 0 && (
+                                      <span className="inline-flex items-center gap-1 text-[#A8ADB6]">
+                                        <Star className="w-3 h-3 text-[#DAFA9C]" />
+                                        {issue.repo_stars >= 1000
+                                          ? `${(issue.repo_stars / 1000).toFixed(1)}k`
+                                          : issue.repo_stars.toLocaleString()}
+                                      </span>
+                                    )}
+                                    <span
+                                      className={`inline-flex items-center gap-1 ${
+                                        issue.comments_count === 0 ? "text-[#34D399]" : "text-[#A8ADB6]"
+                                      }`}
+                                    >
+                                      <MessageSquare className="w-3 h-3" />
+                                      {issue.comments_count === 0
+                                        ? "Unclaimed (0 comments)"
+                                        : `${issue.comments_count} comment${issue.comments_count === 1 ? "" : "s"}`}
+                                    </span>
+                                  </div>
+
+                                  <div className="flex items-center gap-2.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const ctx = normalizeIssueContext({
+                                          repo: issue.repo_full_name,
+                                          issueNumber: issue.issue_number,
+                                          issueTitle: issue.title,
+                                          issueUrl: issue.issue_url,
+                                          language: issue.language || "",
+                                          source: "firstmate",
+                                        });
+                                        if (ctx) {
+                                          setActiveIssueContext(ctx);
+                                          setInput(
+                                            `How should I set up ${issue.repo_full_name} locally and start working on #${issue.issue_number || "this issue"}?`,
+                                          );
+                                        }
+                                      }}
+                                      className="text-[#A8ADB6] hover:text-[#F4F4F0] transition-colors cursor-pointer"
+                                    >
+                                      Work on this
+                                    </button>
+                                    <Link
+                                      to={exploreHref}
+                                      className="text-[#A8ADB6] hover:text-[#DAFA9C] transition-colors"
+                                    >
+                                      Explore
+                                    </Link>
+                                    <a
+                                      href={issue.issue_url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 text-[#DAFA9C] hover:underline font-semibold"
+                                    >
+                                      <span>GitHub</span>
+                                      <ExternalLink className="w-2.5 h-2.5" />
+                                    </a>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
 
                     {/* Matched Startup Orgs Cards */}
                     {isAssistant && Array.isArray(msg.startupOrgs) && msg.startupOrgs.length > 0 && (
@@ -1162,7 +1380,7 @@ const AIPage = () => {
                     {isAssistant && msg.sources && msg.sources.length > 0 && (
                       <div className="pt-3 border-t border-[#22242A] space-y-1.5">
                         <span className="text-[11px] text-[#8C929C] font-bold uppercase tracking-wider block font-mono">
-                          Retrieved References:
+                          Related Guides:
                         </span>
                         <div className="flex flex-wrap gap-2">
                           {msg.sources.map((src, srcIdx) => {
@@ -1323,7 +1541,7 @@ const AIPage = () => {
                 <div className="flex items-center gap-2.5">
                   <Loader2 className="w-3.5 h-3.5 text-[#DAFA9C] animate-spin" />
                   <span className="text-xs font-mono text-[#A8ADB6]">
-                    Searching knowledge base...
+                    {loadingStatus}
                   </span>
                 </div>
               </div>

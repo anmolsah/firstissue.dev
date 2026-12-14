@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   isStartupDiscoveryQuery,
   extractStartupSearchParams,
+  detectIssueDiscoveryIntent,
+  scoreAndDiversifyIssues,
   selectDiversifiedChunks,
   extractCitationSources,
   mergeLearnedSolutions,
@@ -191,4 +193,121 @@ test("embedding text builders produce compact non-empty strings", () => {
   assert.ok(orgText.includes("Astral (@astral-sh)"));
   assert.ok(orgText.includes("Category: DevTools"));
   assert.ok(orgText.includes("Founded: 2022"));
+});
+
+test("detectIssueDiscoveryIntent asks for tech stack when user omits language/skills", () => {
+  const intent = detectIssueDiscoveryIntent(
+    "Find me beginner-friendly good first issues to contribute to"
+  );
+  assert.equal(intent.isIssueDiscovery, true);
+  assert.equal(intent.needsTechStack, true);
+  assert.equal(intent.sourceFilter, "all");
+  assert.deepEqual(intent.languages, []);
+});
+
+test("detectIssueDiscoveryIntent handles follow-up tech stack reply after FirstMate asks", () => {
+  const history = [
+    { role: "user", content: "Find me some good first issues" },
+    {
+      role: "assistant",
+      content: "Sure! Which tech stack or programming language would you like to contribute in?",
+    },
+  ];
+  const intent = detectIssueDiscoveryIntent("Python from community projects", history);
+  assert.equal(intent.isIssueDiscovery, true);
+  assert.equal(intent.needsTechStack, false);
+  assert.equal(intent.sourceFilter, "community");
+  assert.deepEqual(intent.languages, ["Python"]);
+});
+
+test("detectIssueDiscoveryIntent ignores educational or active-issue troubleshooting questions", () => {
+  assert.equal(detectIssueDiscoveryIntent("What is a good first issue?").isIssueDiscovery, false);
+  assert.equal(
+    detectIssueDiscoveryIntent("How do I fix issue #42 in this repository?").isIssueDiscovery,
+    false
+  );
+});
+
+test("scoreAndDiversifyIssues prioritizes matching language + community source and caps at 2 per repo", () => {
+  const candidates = [
+    {
+      id: "1",
+      repo_full_name: "gaurjin/omna-plugin",
+      issue_number: 52,
+      issue_url: "https://github.com/gaurjin/omna-plugin/issues/52",
+      title: "Docs: add allowlist to glossary",
+      language: "Python",
+      labels: ["good first issue", "docs"],
+      comments_count: 0,
+      repo_stars: 120,
+      source_type: "community",
+      updated_at: "2026-12-10T10:00:00Z",
+    },
+    {
+      id: "2",
+      repo_full_name: "gaurjin/omna-plugin",
+      issue_number: 51,
+      issue_url: "https://github.com/gaurjin/omna-plugin/issues/51",
+      title: "Test: mask emails",
+      language: "Python",
+      labels: ["good first issue", "tests"],
+      comments_count: 0,
+      repo_stars: 120,
+      source_type: "community",
+      updated_at: "2026-12-10T09:00:00Z",
+    },
+    {
+      id: "3",
+      repo_full_name: "gaurjin/omna-plugin",
+      issue_number: 50,
+      issue_url: "https://github.com/gaurjin/omna-plugin/issues/50",
+      title: "Third issue from same repo (should be capped)",
+      language: "Python",
+      labels: ["good first issue"],
+      comments_count: 0,
+      repo_stars: 120,
+      source_type: "community",
+      updated_at: "2026-12-10T08:00:00Z",
+    },
+    {
+      id: "4",
+      repo_full_name: "fulminegit/glitchmuseum",
+      issue_number: 12,
+      issue_url: "https://github.com/fulminegit/glitchmuseum/issues/12",
+      title: "TypeScript UI tweak",
+      language: "TypeScript",
+      labels: ["good first issue"],
+      comments_count: 0,
+      repo_stars: 90,
+      source_type: "community",
+      updated_at: "2026-12-11T08:00:00Z",
+    },
+    {
+      id: "5",
+      repo_full_name: "escoffier-labs/brigadestack",
+      issue_number: 7,
+      issue_url: "https://github.com/escoffier-labs/brigadestack/issues/7",
+      title: "Add Python CLI export flag",
+      language: "Python",
+      labels: ["help wanted"],
+      comments_count: 0,
+      repo_stars: 85,
+      source_type: "community",
+      updated_at: "2026-12-09T08:00:00Z",
+    },
+  ];
+
+  const ranked = scoreAndDiversifyIssues(
+    candidates,
+    { languages: ["Python"], skills: ["python"], topicKeywords: [], sourceFilter: "all" },
+    4
+  );
+
+  assert.equal(ranked.length, 4);
+  // Top 3 must all be Python (2 from omna-plugin + 1 from brigadestack), never 3 from omna-plugin
+  const omnaCount = ranked.filter((i) => i.repo_full_name === "gaurjin/omna-plugin").length;
+  assert.equal(omnaCount, 2);
+  assert.equal(ranked[0].language, "Python");
+  assert.equal(ranked[1].language, "Python");
+  assert.equal(ranked[2].language, "Python");
 });

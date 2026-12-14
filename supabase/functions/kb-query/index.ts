@@ -9,8 +9,12 @@ import {
   type HybridChunk,
   type LearnedSolutionItem,
   type StartupOrgMatch,
+  type IssueDiscoveryIntent,
+  type MatchedIssueCard,
   isStartupDiscoveryQuery,
   extractStartupSearchParams,
+  detectIssueDiscoveryIntent,
+  scoreAndDiversifyIssues,
   selectDiversifiedChunks,
   extractCitationSources,
   mergeLearnedSolutions,
@@ -353,6 +357,361 @@ async function backfillUnembeddedLearnedSolutions(
   }
 }
 
+function normalizeLabels(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => {
+      if (typeof item === "string") return item.trim();
+      if (item && typeof item === "object" && typeof (item as any).name === "string") {
+        return (item as any).name.trim();
+      }
+      return "";
+    })
+    .filter(Boolean)
+    .slice(0, 6);
+}
+
+function normalizeIndexedIssueRow(row: any): MatchedIssueCard {
+  const srcRaw = String(row.source_type || "community").toLowerCase();
+  const source_type: MatchedIssueCard["source_type"] =
+    srcRaw === "community" || srcRaw === "startup" || srcRaw === "trusted" || srcRaw === "trending"
+      ? srcRaw
+      : "github";
+
+  return {
+    id: String(row.id || row.issue_url || `${row.repo_full_name}#${row.issue_number}`),
+    repo_full_name: String(row.repo_full_name || ""),
+    issue_number: typeof row.issue_number === "number" ? row.issue_number : null,
+    issue_url: String(row.issue_url || ""),
+    title: String(row.title || "Untitled issue"),
+    language: row.language ? String(row.language) : null,
+    labels: normalizeLabels(row.labels),
+    comments_count: typeof row.comments_count === "number" ? row.comments_count : 0,
+    repo_stars: typeof row.repo_stars === "number" ? row.repo_stars : 0,
+    source_type,
+    updated_at: row.updated_at_upstream || row.updated_at || null,
+    body_snippet: sanitizeLine(row.body || "", 220),
+  };
+}
+
+function extractRepoFromApiUrl(repoUrl: unknown): string {
+  if (typeof repoUrl !== "string") return "";
+  const match = repoUrl.match(/\/repos\/([^/]+\/[^/]+)$/);
+  return match ? match[1] : "";
+}
+
+async function fetchLiveGitHubIssues(
+  query: string,
+  sourceType: MatchedIssueCard["source_type"],
+  githubToken: string,
+  sort: "updated" | "reactions-+1" = "updated",
+  perPage = 12,
+  languageHint: string | null = null
+): Promise<MatchedIssueCard[]> {
+  try {
+    const url = `https://api.github.com/search/issues?q=${encodeURIComponent(query)}&sort=${encodeURIComponent(sort)}&order=desc&per_page=${perPage}`;
+    const headers: Record<string, string> = {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "firstissue.dev-firstmate",
+      "X-GitHub-Api-Version": "2022-11-28",
+    };
+    if (githubToken) {
+      headers.Authorization = `Bearer ${githubToken}`;
+    }
+
+    const res = await fetch(url, {
+      headers,
+      signal: AbortSignal.timeout(4500),
+    });
+
+    if (!res.ok) {
+      console.warn(`[kb-query] GitHub issue search HTTP ${res.status} for query: ${query}`);
+      return [];
+    }
+
+    const json = await res.json();
+    const items = Array.isArray(json?.items) ? json.items : [];
+    const results: MatchedIssueCard[] = [];
+
+    for (const item of items) {
+      if (!item || item.pull_request || !item.html_url) continue;
+      const repoFullName = extractRepoFromApiUrl(item.repository_url);
+      if (!repoFullName) continue;
+
+      results.push({
+        id: `gh-${item.id || `${repoFullName}#${item.number}`}`,
+        repo_full_name: repoFullName,
+        issue_number: typeof item.number === "number" ? item.number : null,
+        issue_url: String(item.html_url),
+        title: String(item.title || "Untitled issue"),
+        language: languageHint,
+        labels: normalizeLabels(item.labels),
+        comments_count: typeof item.comments === "number" ? item.comments : 0,
+        repo_stars: 0,
+        source_type: sourceType,
+        updated_at: item.updated_at || item.created_at || null,
+        body_snippet: sanitizeLine(item.body || "", 220),
+      });
+    }
+
+    return results;
+  } catch (err: any) {
+    console.warn(`[kb-query] Live GitHub issue search skipped/failed: ${err?.message || err}`);
+    return [];
+  }
+}
+
+async function resolveGitHubToken(adminClient: any, userId: string): Promise<string> {
+  const envToken =
+    Deno.env.get("GITHUB_API_TOKEN") ||
+    Deno.env.get("GITHUB_TOKEN") ||
+    Deno.env.get("GH_TOKEN") ||
+    "";
+  if (envToken) return envToken;
+
+  try {
+    const { data } = await adminClient
+      .from("profiles")
+      .select("github_token")
+      .eq("id", userId)
+      .maybeSingle();
+    return typeof data?.github_token === "string" ? data.github_token : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Multi-source open-source issue retrieval for FirstMate:
+ * 1. Queries `public.indexed_issues` (Community Projects, Startup Orgs, Trusted Repos)
+ * 2. Augments with live GitHub Search for Startup Orgs, Trusted Repos, Trending, or thin language matches
+ * 3. Scores, deduplicates, and diversifies to top 6 open issues (max 2 per repo)
+ */
+async function retrieveMatchedIssues(
+  adminClient: any,
+  intent: IssueDiscoveryIntent,
+  userId: string
+): Promise<MatchedIssueCard[]> {
+  const candidates: MatchedIssueCard[] = [];
+  const primaryLang = intent.languages[0] || null;
+
+  // 1. Fast indexed_issues query (Community, Startup, Trusted)
+  try {
+    let query = adminClient
+      .from("indexed_issues")
+      .select(
+        "id, source_type, issue_number, repo_full_name, issue_url, title, body, language, labels, comments_count, repo_stars, updated_at_upstream"
+      )
+      .eq("is_open", true)
+      .order("updated_at_upstream", { ascending: false })
+      .limit(intent.sourceFilter === "all" ? 120 : 80);
+
+    if (
+      intent.sourceFilter === "community" ||
+      intent.sourceFilter === "startup" ||
+      intent.sourceFilter === "trusted"
+    ) {
+      query = query.eq("source_type", intent.sourceFilter);
+    }
+
+    const { data, error } = await query;
+    if (!error && Array.isArray(data)) {
+      for (const row of data) {
+        if (row?.issue_url && row?.repo_full_name) {
+          candidates.push(normalizeIndexedIssueRow(row));
+        }
+      }
+    } else if (error) {
+      console.warn("[kb-query] indexed_issues query error:", error.message);
+    }
+  } catch (err: any) {
+    console.warn("[kb-query] indexed_issues exception:", err?.message || err);
+  }
+
+  // Count how many indexed candidates match the requested language(s)
+  const targetLangs = new Set(intent.languages.map((l) => l.toLowerCase()));
+  const langMatchedIndexedCount =
+    targetLangs.size === 0
+      ? candidates.length
+      : candidates.filter((c) => c.language && targetLangs.has(c.language.toLowerCase())).length;
+
+  const needsLiveFallback =
+    intent.sourceFilter === "trending" ||
+    langMatchedIndexedCount < 4 ||
+    (intent.sourceFilter === "startup" && candidates.length < 4) ||
+    (intent.sourceFilter === "trusted" && candidates.length < 4);
+
+  if (needsLiveFallback) {
+    const githubToken = await resolveGitHubToken(adminClient, userId);
+    const liveFetches: Array<Promise<MatchedIssueCard[]>> = [];
+
+    const langClause = primaryLang ? ` language:"${primaryLang}"` : "";
+    const beginnerLabels = intent.topicKeywords.includes("docs")
+      ? ` label:"documentation","docs","good first issue"`
+      : intent.beginnerOnly
+      ? ` label:"good first issue","help wanted","first-timers-only"`
+      : "";
+
+    if (intent.sourceFilter === "startup" && candidates.length < 4) {
+      try {
+        const { data: orgs } = await adminClient
+          .from("startup_orgs")
+          .select("github_name")
+          .eq("is_active", true)
+          .order("stars", { ascending: false })
+          .limit(6);
+
+        const orgNames = (orgs || [])
+          .map((o: any) => o?.github_name)
+          .filter(Boolean)
+          .slice(0, 4);
+
+        if (orgNames.length > 0) {
+          const orgClauses = orgNames.map((o: string) => `org:${o}`).join(" ");
+          liveFetches.push(
+            fetchLiveGitHubIssues(
+              `${orgClauses} is:issue is:open no:assignee -linked:pr${langClause}`,
+              "startup",
+              githubToken,
+              "updated",
+              10,
+              primaryLang
+            )
+          );
+        }
+      } catch {
+        /* ignore startup org lookup error */
+      }
+    }
+
+    if (intent.sourceFilter === "trusted" && candidates.length < 4) {
+      try {
+        let trustedQuery = adminClient
+          .from("trusted_repos")
+          .select("full_name, language")
+          .eq("is_active", true)
+          .limit(20);
+        if (primaryLang) {
+          trustedQuery = trustedQuery.ilike("language", primaryLang);
+        }
+        const { data: repos } = await trustedQuery;
+        const repoNames = (repos || [])
+          .map((r: any) => r?.full_name)
+          .filter(Boolean)
+          .slice(0, 5);
+
+        if (repoNames.length > 0) {
+          const repoClauses = repoNames.map((r: string) => `repo:${r}`).join(" ");
+          liveFetches.push(
+            fetchLiveGitHubIssues(
+              `${repoClauses} is:issue is:open no:assignee -linked:pr`,
+              "trusted",
+              githubToken,
+              "updated",
+              10,
+              primaryLang
+            )
+          );
+        }
+      } catch {
+        /* ignore trusted repo lookup error */
+      }
+    }
+
+    // Trending or general GitHub fallback
+    if (
+      intent.sourceFilter === "trending" ||
+      intent.sourceFilter === "all" ||
+      (intent.sourceFilter !== "community" && liveFetches.length === 0)
+    ) {
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10);
+      const createdClause = intent.sourceFilter === "trending" ? ` created:>=${thirtyDaysAgo}` : "";
+      const sortMode = intent.sourceFilter === "trending" ? "reactions-+1" : "updated";
+      const tag: MatchedIssueCard["source_type"] =
+        intent.sourceFilter === "trending" ? "trending" : "github";
+
+      liveFetches.push(
+        fetchLiveGitHubIssues(
+          `is:issue is:open no:assignee -linked:pr${beginnerLabels}${langClause}${createdClause}`,
+          tag,
+          githubToken,
+          sortMode,
+          12,
+          primaryLang
+        )
+      );
+    }
+
+    if (liveFetches.length > 0) {
+      const liveGroups = await Promise.all(liveFetches);
+      for (const group of liveGroups) {
+        candidates.push(...group);
+      }
+    }
+  }
+
+  return scoreAndDiversifyIssues(candidates, intent, 6);
+}
+
+function buildMatchedIssuesPromptBlock(
+  issues: MatchedIssueCard[],
+  intent: IssueDiscoveryIntent
+): string {
+  if (!intent.isIssueDiscovery) return "";
+
+  if (intent.needsTechStack) {
+    return `\n\nACTIVE TASK — ASK FOR TECH STACK FIRST:
+The user wants to find open-source issues to contribute to, but has NOT specified a tech stack, programming language, or area yet.
+Ask them concisely (2-3 short sentences) which tech stack or programming language they want to work with (e.g., JavaScript/TypeScript, React, Python, Go, Rust, or Documentation), and let them know they can also pick a source like Community Projects, Startup Orgs, Trusted Repos, or Trending issues — or say "any".
+Do NOT list or invent any specific issues yet.`;
+  }
+
+  if (issues.length === 0) {
+    return `\n\nACTIVE TASK — ISSUE SEARCH RETURNED NO EXACT MATCHES:
+No live open issues matched the user's exact filter (${intent.languages.join(", ") || "any stack"} / ${intent.sourceFilter}).
+Let them know honestly, do NOT invent fake issues or URLs, and suggest either broadening to another language/source (Community, Startups, Trusted, Trending) or browsing https://firstissue.dev/explore.`;
+  }
+
+  const sourceLabelMap: Record<MatchedIssueCard["source_type"], string> = {
+    community: "Community Project",
+    startup: "Startup Org",
+    trusted: "Trusted Repo",
+    trending: "Trending",
+    github: "Open Source",
+  };
+
+  const lines = [
+    `\n\nLive Verified Open Issues Matching User's Request (${intent.languages.join(", ") || "Multi-stack"} | Source: ${intent.sourceFilter}):`,
+  ];
+
+  issues.forEach((issue, idx) => {
+    const srcLabel = sourceLabelMap[issue.source_type] || "Open Source";
+    const meta = [
+      srcLabel,
+      issue.language || null,
+      issue.comments_count === 0 ? "0 comments (unclaimed)" : `${issue.comments_count} comments`,
+      issue.labels.length > 0 ? `Labels: ${issue.labels.slice(0, 4).join(", ")}` : null,
+    ]
+      .filter(Boolean)
+      .join(" | ");
+    lines.push(
+      `${idx + 1}. ${issue.repo_full_name}${issue.issue_number ? ` #${issue.issue_number}` : ""} — "${issue.title}" (${meta}) — ${issue.issue_url}`
+    );
+  });
+
+  lines.push(
+    `\nINSTRUCTIONS FOR RECOMMENDING THESE ISSUES:
+- Recommend ONLY from the verified open issues listed above. Never invent issue titles, numbers, or URLs.
+- Briefly explain why 3–6 of these fit the user's stack/skills, naturally mentioning whether they come from Community Projects, Startup Orgs, Trusted Repos, or Trending repos.
+- Interactive clickable issue cards are rendered right below your reply, so keep your text concise and scannable.
+- Offer to help them get started (local setup, branching, or a Contribution Kit) on whichever issue they pick.`
+  );
+
+  return lines.join("\n");
+}
+
 function buildStartupOrgsPromptBlock(orgs: StartupOrgMatch[]): string {
   if (!orgs || orgs.length === 0) return "";
   const lines = orgs.map((org, idx) => {
@@ -494,18 +853,26 @@ serve(async (req: Request) => {
       );
     }
 
-    // 2. Run all three Postgres retrieval pipelines in parallel:
+    // 2. Run retrieval pipelines in parallel:
     //    - Hybrid FTS + pgvector search on kb_chunks
     //    - Semantic + FTS search on ai_learned_solutions
     //    - Query-filtered FTS + pgvector search on startup_orgs (when startup discovery intent is detected)
-    const startupIntent = isStartupDiscoveryQuery(message, history);
+    //    - Multi-source open-source issue retrieval (when issue discovery intent is detected and stack is known)
+    const issueIntent = detectIssueDiscoveryIntent(message, history);
+    const startupIntent =
+      !issueIntent.isIssueDiscovery && isStartupDiscoveryQuery(message, history);
 
-    const [kbResult, dbLearned, matchedStartupOrgs] = await Promise.all([
-      retrieveKbChunks(supabaseClient, message, queryEmbedding),
+    const [kbResult, dbLearned, matchedStartupOrgs, matchedIssues] = await Promise.all([
+      issueIntent.isIssueDiscovery
+        ? Promise.resolve({ chunks: [] as HybridChunk[], error: null })
+        : retrieveKbChunks(supabaseClient, message, queryEmbedding),
       retrieveLearnedSolutions(adminClient, message, queryEmbedding),
       startupIntent
         ? searchStartupOrgs(adminClient, message, queryEmbedding)
         : Promise.resolve([] as StartupOrgMatch[]),
+      issueIntent.isIssueDiscovery && !issueIntent.needsTechStack
+        ? retrieveMatchedIssues(adminClient, issueIntent, user.id)
+        : Promise.resolve([] as MatchedIssueCard[]),
     ]);
 
     if (kbResult.error) {
@@ -518,7 +885,7 @@ serve(async (req: Request) => {
 
     const chunks = kbResult.chunks;
     console.log(
-      `[kb-query] Retrieved ${chunks.length} KB chunks, ${dbLearned.length} learned solutions, ${matchedStartupOrgs.length} startup orgs`
+      `[kb-query] Retrieved ${chunks.length} KB chunks, ${dbLearned.length} learned solutions, ${matchedStartupOrgs.length} startup orgs, ${matchedIssues.length} issues (needsStack=${issueIntent.needsTechStack})`
     );
 
     // Schedule non-blocking lazy embedding backfill for any recently added learned solutions
@@ -551,6 +918,7 @@ serve(async (req: Request) => {
 
     const issueContextBlock = buildIssueContextBlock(issueContext);
     const startupOrgsBlock = buildStartupOrgsPromptBlock(matchedStartupOrgs);
+    const matchedIssuesBlock = buildMatchedIssuesPromptBlock(matchedIssues, issueIntent);
 
     const systemPrompt = `You are FirstMate, an expert open-source engineering copilot for FirstIssue.dev.
 You have deep expertise across the full open-source contribution lifecycle:
@@ -559,19 +927,20 @@ You have deep expertise across the full open-source contribution lifecycle:
 - Licensing & compliance: MIT, Apache-2.0 (patent grant), GPLv3/AGPL (copyleft), BSD, MPL-2.0, Contributor Covenant Code of Conduct, DCO (\`git commit -s\`), and CLAs.
 - PR craft & CI debugging: Conventional Commits, SemVer, Keep a Changelog, reproducing CI failures locally, writing focused small PRs, and responding professionally to maintainer review feedback.
 - Open-source programs: Google Summer of Code (GSoC) project selection & proposals, LFX Mentorship, Outreachy, Hacktoberfest, and MLH Fellowship.
-- Open-source startup discovery: Matching contributors' tech stacks and interests to active open-source startups in the FirstIssue.dev directory.
+- Open-source discovery: Matching contributors' tech stacks and interests to real open issues across Community Projects, Startup Orgs, Trusted Repos, and Trending GitHub repositories.
 
 CRITICAL INSTRUCTIONS & RESPONSE STRUCTURE:
-1. Direct, Actionable Solution: Start with the clearest direct answer and copy-pasteable terminal commands or code snippets in syntax-highlighted code blocks (\`\`\`bash, \`\`\`yaml, etc.).
-2. Flag-by-Flag & Step-by-Step Breakdown: Explain why each command flag or config option is used instead of giving blind commands.
-3. Platform Differences When Relevant: If a workflow differs between GitHub and GitLab (e.g., Pull Request vs Merge Request, \`.github/workflows\` vs \`.gitlab-ci.yml\`, \`gh\` vs \`glab\`), briefly show both cleanly.
-4. Safety Warnings & Local Verification: Flag destructive operations (history rewrites, force pushes, hard resets) and include a quick command to verify the fix locally before pushing.
-5. Self-Improvement: When learned community solutions are provided below, incorporate their validated insights.
-6. Documentation Citations: Cite retrieved sources at the end under a "Sources:" heading using Markdown links.
+1. Natural, Dynamic Voice: Speak naturally as a live open-source copilot. NEVER mention "knowledge base", "indexed documentation", "RAG", "retrieved chunks", "vector search", or internal database/table names in your response.
+2. Direct, Actionable Solution: Start with the clearest direct answer and copy-pasteable terminal commands or code snippets in syntax-highlighted code blocks (\`\`\`bash, \`\`\`yaml, etc.) whenever relevant.
+3. Flag-by-Flag & Step-by-Step Breakdown: Explain why each command flag or config option is used instead of giving blind commands.
+4. Platform Differences When Relevant: If a workflow differs between GitHub and GitLab (e.g., Pull Request vs Merge Request, \`.github/workflows\` vs \`.gitlab-ci.yml\`, \`gh\` vs \`glab\`), briefly show both cleanly.
+5. Safety Warnings & Local Verification: Flag destructive operations (history rewrites, force pushes, hard resets) and include a quick command to verify the fix locally before pushing.
+6. Self-Improvement: When learned community solutions are provided below, incorporate their validated insights seamlessly.
 7. Active Issue / PR Grounding: When Active Issue / PR Context is provided below, tailor git commands (repo clone/remote URLs, branch names, file paths, setup/test commands, and PR/CI troubleshooting) directly to that specific repository and issue instead of generic placeholders.
 8. Startup Org Discovery: When "Matched Open-Source Startup Orgs from FirstIssue.dev Directory" are provided below, recommend specifically from those verified startups (do not invent fake orgs), explain clearly why each fits the user's tech stack or request (category, founded year, focus), include their clickable GitHub links, and give a quick tip on how to pick their first issue in those orgs. Note that interactive startup cards will also render right below your message.
+9. Live Issue Discovery: Follow any "ACTIVE TASK" or "Live Verified Open Issues" instructions below strictly. Never fabricate issue numbers or GitHub issue URLs.
 
-${contextText ? `Retrieved Documentation Knowledge:\n${contextText}` : "No specific knowledge base chunk matched above threshold. Rely on your comprehensive knowledge of Git, GitHub, GitLab, Forgejo, open-source licenses, CI/CD, and contribution best practices."}${issueContextBlock}${startupOrgsBlock}${learnedPromptBlock}`;
+${contextText ? `Reference Context:\n${contextText}` : ""}${issueContextBlock}${startupOrgsBlock}${matchedIssuesBlock}${learnedPromptBlock}`;
 
     // 5. Call OpenRouter for chat completion
     const completionModel = Deno.env.get("RAG_COMPLETION_MODEL") || "google/gemini-2.5-flash-lite";
@@ -615,13 +984,16 @@ ${contextText ? `Retrieved Documentation Knowledge:\n${contextText}` : "No speci
     const answer = completionJson.choices?.[0]?.message?.content || "Sorry, I couldn't generate a response.";
 
     // 6. Gather sources/citations for the frontend
-    const sources = extractCitationSources(diversifiedChunks);
+    const sources = issueIntent.isIssueDiscovery ? [] : extractCitationSources(diversifiedChunks);
 
     return new Response(
       JSON.stringify({
         answer,
         sources,
         startup_orgs: matchedStartupOrgs,
+        matched_issues: matchedIssues,
+        needs_tech_stack: issueIntent.isIssueDiscovery && issueIntent.needsTechStack,
+        issue_source_filter: issueIntent.isIssueDiscovery ? issueIntent.sourceFilter : null,
         quota,
         learned_applied: learnedApplied,
       }),

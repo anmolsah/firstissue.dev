@@ -404,3 +404,341 @@ export function buildStartupOrgEmbeddingText(org: {
   ].filter(Boolean);
   return parts.join(" | ").slice(0, 1200);
 }
+
+// ---------------------------------------------------------------------------
+// Issue Discovery Intent, Tech Stack Extraction & Ranking Helpers
+// ---------------------------------------------------------------------------
+
+export type IssueSourceFilter = "all" | "community" | "startup" | "trusted" | "trending";
+
+export interface IssueDiscoveryIntent {
+  isIssueDiscovery: boolean;
+  needsTechStack: boolean;
+  languages: string[];
+  skills: string[];
+  sourceFilter: IssueSourceFilter;
+  beginnerOnly: boolean;
+  topicKeywords: string[];
+  anyLanguage: boolean;
+}
+
+export interface MatchedIssueCard {
+  id: string;
+  repo_full_name: string;
+  issue_number: number | null;
+  issue_url: string;
+  title: string;
+  language: string | null;
+  labels: string[];
+  comments_count: number;
+  repo_stars: number;
+  source_type: "community" | "startup" | "trusted" | "trending" | "github";
+  updated_at: string | null;
+  body_snippet?: string;
+}
+
+const ISSUE_DISCOVERY_EXCLUDE_REGEX =
+  /\b(what is (a |the )?(good first issue|help wanted)|how (do i|to) (fix|solve|approach|tackle|resolve|close|claim|comment on) (this |the |my |an? )?issue|how to (write|create|label) (a )?(good first )?issue)\b/i;
+
+export const ISSUE_DISCOVERY_REGEX =
+  /\b((find|show|suggest|recommend|give|get|list|fetch|search|look(?:ing)? for)\b.{0,45}\b(issues?|good first issues?|beginner[- ]friendly|first[- ]timers?|tasks? to contribute|repos? to contribute)|(good first issues?|beginner[- ]friendly issues?|beginner issues?|first[- ]timer issues?|easy issues?|starter issues?|community issues?|trending issues?|open[- ]source issues?)\b|issues?\s+(to work on|to contribute|for beginners?|in\s+[a-z0-9+#.-]+|from\s+(community|startup|startups|trusted|trending))|where (can|should) i (contribute|start contributing))\b/i;
+
+const ASSISTANT_ASKED_STACK_REGEX =
+  /\b(which|what)\s+(tech stack|programming language|languages?|stack|skills?|frameworks?)\b/i;
+
+const ANY_LANGUAGE_REGEX =
+  /\b(any language|any stack|any tech|anything|all languages|no preference|doesn'?t matter|surprise me|whatever)\b/i;
+
+const TECH_STACK_RULES: Array<{
+  pattern: RegExp;
+  languages: string[];
+  skills: string[];
+}> = [
+  { pattern: /\b(typescript|ts)\b/i, languages: ["TypeScript"], skills: ["typescript"] },
+  { pattern: /\b(javascript|js|node\.?js|nodejs|express)\b/i, languages: ["JavaScript"], skills: ["javascript", "node"] },
+  { pattern: /\b(react|reactjs|react\.js)\b/i, languages: ["TypeScript", "JavaScript"], skills: ["react"] },
+  { pattern: /\b(next\.?js|nextjs)\b/i, languages: ["TypeScript", "JavaScript"], skills: ["nextjs", "react"] },
+  { pattern: /\b(vue|vuejs|vue\.js|nuxt)\b/i, languages: ["TypeScript", "JavaScript"], skills: ["vue"] },
+  { pattern: /\b(svelte|sveltekit)\b/i, languages: ["TypeScript", "JavaScript"], skills: ["svelte"] },
+  { pattern: /\b(angular)\b/i, languages: ["TypeScript"], skills: ["angular"] },
+  { pattern: /\b(tailwind|tailwindcss|css|html|frontend|front-end|ui)\b/i, languages: ["TypeScript", "JavaScript", "CSS", "HTML"], skills: ["frontend", "ui"] },
+  { pattern: /\b(python|py|fastapi|django|flask|pydantic|pytest)\b/i, languages: ["Python"], skills: ["python"] },
+  { pattern: /\b(ai|ml|machine learning|llm|agent|agents|pytorch|tensorflow|nlp|data science)\b/i, languages: ["Python", "TypeScript"], skills: ["ai", "ml"] },
+  { pattern: /\b(rust|cargo)\b/i, languages: ["Rust"], skills: ["rust"] },
+  { pattern: /\b(go|golang)\b/i, languages: ["Go"], skills: ["go"] },
+  { pattern: /\b(java|spring|springboot|spring boot)\b/i, languages: ["Java"], skills: ["java"] },
+  { pattern: /\b(c\+\+|cpp)\b/i, languages: ["C++"], skills: ["cpp"] },
+  { pattern: /\b(c#|csharp|dotnet|\.net)\b/i, languages: ["C#"], skills: ["csharp"] },
+  { pattern: /\b(ruby|rails)\b/i, languages: ["Ruby"], skills: ["ruby"] },
+  { pattern: /\b(php|laravel)\b/i, languages: ["PHP"], skills: ["php"] },
+  { pattern: /\b(swift|ios)\b/i, languages: ["Swift"], skills: ["swift"] },
+  { pattern: /\b(kotlin|android)\b/i, languages: ["Kotlin"], skills: ["kotlin"] },
+  { pattern: /\b(dart|flutter)\b/i, languages: ["Dart"], skills: ["flutter", "dart"] },
+  { pattern: /\b(elixir|phoenix)\b/i, languages: ["Elixir"], skills: ["elixir"] },
+  { pattern: /\b(sql|postgres|postgresql|sqlite|database)\b/i, languages: ["SQL"], skills: ["sql", "database"] },
+  { pattern: /\b(docker|kubernetes|k8s|devops|ci\/cd|shell|bash)\b/i, languages: ["Shell", "Go"], skills: ["devops", "docker"] },
+];
+
+const TOPIC_KEYWORD_RULES: Array<{ pattern: RegExp; keyword: string }> = [
+  { pattern: /\b(docs?|documentation|readme|glossary|markdown|writing|translate|translation)\b/i, keyword: "docs" },
+  { pattern: /\b(tests?|testing|unit test|e2e|pytest|jest|vitest)\b/i, keyword: "tests" },
+  { pattern: /\b(bug|bugs|bugfix|fix)\b/i, keyword: "bug" },
+  { pattern: /\b(ui|ux|design|css|styling|frontend|component)\b/i, keyword: "ui" },
+  { pattern: /\b(cli|command line|terminal|devtools)\b/i, keyword: "cli" },
+  { pattern: /\b(api|backend|server|rest|graphql)\b/i, keyword: "backend" },
+  { pattern: /\b(security|auth|privacy|pii)\b/i, keyword: "security" },
+];
+
+export function extractTechStackFromText(text: string): {
+  languages: string[];
+  skills: string[];
+  topicKeywords: string[];
+  anyLanguage: boolean;
+} {
+  const input = String(text || "");
+  const languages = new Set<string>();
+  const skills = new Set<string>();
+  const topicKeywords = new Set<string>();
+
+  for (const rule of TECH_STACK_RULES) {
+    if (rule.pattern.test(input)) {
+      for (const lang of rule.languages) languages.add(lang);
+      for (const skill of rule.skills) skills.add(skill);
+    }
+  }
+
+  for (const rule of TOPIC_KEYWORD_RULES) {
+    if (rule.pattern.test(input)) {
+      topicKeywords.add(rule.keyword);
+    }
+  }
+
+  const anyLanguage = ANY_LANGUAGE_REGEX.test(input);
+
+  return {
+    languages: Array.from(languages),
+    skills: Array.from(skills),
+    topicKeywords: Array.from(topicKeywords),
+    anyLanguage,
+  };
+}
+
+export function extractIssueSourceFilter(text: string): IssueSourceFilter | null {
+  const input = String(text || "");
+  if (/\b(community|community projects?|community repos?)\b/i.test(input)) return "community";
+  if (/\b(startup|startups|startup orgs?)\b/i.test(input)) return "startup";
+  if (/\b(trusted|trusted repos?|verified repos?)\b/i.test(input)) return "trusted";
+  if (/\b(trending|hot|popular|latest|fresh)\b/i.test(input)) return "trending";
+  if (/\b(all issues|all sections|everywhere|any source)\b/i.test(input)) return "all";
+  return null;
+}
+
+/**
+ * Detects whether the user is asking FirstMate to find open-source issues,
+ * extracts their requested tech stack / skills / preferred source, and flags
+ * whether FirstMate should ask for their tech stack first.
+ */
+export function detectIssueDiscoveryIntent(
+  message: string,
+  history: Array<{ role?: string; content?: string }> = []
+): IssueDiscoveryIntent {
+  const msg = String(message || "").trim();
+  const empty: IssueDiscoveryIntent = {
+    isIssueDiscovery: false,
+    needsTechStack: false,
+    languages: [],
+    skills: [],
+    sourceFilter: "all",
+    beginnerOnly: true,
+    topicKeywords: [],
+    anyLanguage: false,
+  };
+
+  if (!msg || ISSUE_DISCOVERY_EXCLUDE_REGEX.test(msg)) {
+    return empty;
+  }
+
+  const directMatch = ISSUE_DISCOVERY_REGEX.test(msg);
+  const currentStack = extractTechStackFromText(msg);
+  const currentSource = extractIssueSourceFilter(msg);
+
+  const recentHistory = Array.isArray(history) ? history.slice(-4) : [];
+  const lastAssistant = [...recentHistory].reverse().find((h) => h?.role === "assistant");
+  const lastUser = [...recentHistory].reverse().find((h) => h?.role === "user");
+
+  const assistantJustAskedForStack = Boolean(
+    lastAssistant && ASSISTANT_ASKED_STACK_REGEX.test(String(lastAssistant.content || ""))
+  );
+  const priorUserWantedIssues = recentHistory.some(
+    (h) => h?.role === "user" && ISSUE_DISCOVERY_REGEX.test(String(h?.content || ""))
+  );
+
+  const hasCurrentStackSignal =
+    currentStack.languages.length > 0 ||
+    currentStack.skills.length > 0 ||
+    currentStack.topicKeywords.includes("docs") ||
+    currentStack.anyLanguage;
+
+  const isFollowupRequest =
+    (assistantJustAskedForStack && (hasCurrentStackSignal || currentSource !== null)) ||
+    (priorUserWantedIssues &&
+      (hasCurrentStackSignal ||
+        currentSource !== null ||
+        /\b(more|another|other|different|show more|next)\b/i.test(msg)));
+
+  if (!directMatch && !isFollowupRequest) {
+    return empty;
+  }
+
+  // Inherit stack or source from the immediate prior user turn if this is a follow-up
+  const priorStack =
+    !hasCurrentStackSignal && lastUser
+      ? extractTechStackFromText(String(lastUser.content || ""))
+      : { languages: [], skills: [], topicKeywords: [], anyLanguage: false };
+
+  const languages =
+    currentStack.languages.length > 0 ? currentStack.languages : priorStack.languages;
+  const skills = currentStack.skills.length > 0 ? currentStack.skills : priorStack.skills;
+  const topicKeywords = Array.from(
+    new Set([...currentStack.topicKeywords, ...priorStack.topicKeywords])
+  );
+  const anyLanguage = currentStack.anyLanguage || priorStack.anyLanguage;
+
+  const priorSource = lastUser ? extractIssueSourceFilter(String(lastUser.content || "")) : null;
+  const sourceFilter: IssueSourceFilter = currentSource || priorSource || "all";
+
+  const beginnerOnly = !/\b(advanced|hard|complex|experienced|non[- ]beginner)\b/i.test(msg);
+
+  const hasEnoughStackInfo =
+    languages.length > 0 ||
+    skills.length > 0 ||
+    topicKeywords.includes("docs") ||
+    anyLanguage;
+
+  return {
+    isIssueDiscovery: true,
+    needsTechStack: !hasEnoughStackInfo,
+    languages,
+    skills,
+    sourceFilter,
+    beginnerOnly,
+    topicKeywords,
+    anyLanguage,
+  };
+}
+
+const BEGINNER_LABEL_SET = new Set([
+  "good first issue",
+  "first-timers-only",
+  "beginner",
+  "beginner-friendly",
+  "help wanted",
+  "easy",
+  "starter",
+  "up-for-grabs",
+]);
+
+/**
+ * Ranks, deduplicates, and diversifies candidate issues (max 2 per repo)
+ * so FirstMate recommends a balanced, relevant set of verified open issues.
+ */
+export function scoreAndDiversifyIssues(
+  candidates: MatchedIssueCard[],
+  intent: Pick<IssueDiscoveryIntent, "languages" | "skills" | "topicKeywords" | "sourceFilter">,
+  maxTotal = 6
+): MatchedIssueCard[] {
+  if (!Array.isArray(candidates) || candidates.length === 0) return [];
+
+  const targetLangs = new Set(intent.languages.map((l) => l.toLowerCase()));
+  const targetTerms = Array.from(
+    new Set([...intent.skills, ...intent.topicKeywords].map((t) => t.toLowerCase()))
+  );
+
+  const seenUrls = new Set<string>();
+  const scored: Array<{ item: MatchedIssueCard; score: number }> = [];
+
+  for (const item of candidates) {
+    if (!item?.issue_url || seenUrls.has(item.issue_url)) continue;
+    seenUrls.add(item.issue_url);
+
+    let score = 0;
+
+    // Source priority
+    if (intent.sourceFilter !== "all" && item.source_type === intent.sourceFilter) {
+      score += 50;
+    } else if (item.source_type === "community") {
+      score += 35;
+    } else if (item.source_type === "startup") {
+      score += 22;
+    } else if (item.source_type === "trusted") {
+      score += 20;
+    } else if (item.source_type === "trending") {
+      score += 14;
+    } else {
+      score += 10;
+    }
+
+    // Language match (requested tech stack always takes precedence)
+    const itemLang = (item.language || "").toLowerCase();
+    const langMatched = Boolean(itemLang && targetLangs.has(itemLang));
+    if (langMatched) {
+      score += 65;
+    }
+
+    // Skill / topic keyword match in title, labels, repo name, or snippet
+    const haystack = [
+      item.repo_full_name,
+      item.title,
+      ...(item.labels || []),
+      item.body_snippet || "",
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    let termHits = 0;
+    for (const term of targetTerms) {
+      if (term.length >= 2 && haystack.includes(term)) {
+        termHits++;
+      }
+    }
+    score += Math.min(termHits * 15, 45);
+
+    // Penalize unrelated language when the user asked for specific language(s)
+    if (targetLangs.size > 0 && !langMatched && termHits === 0) {
+      score -= 40;
+    }
+
+    // Beginner-friendly label bonus
+    const hasBeginnerLabel = (item.labels || []).some((lbl) =>
+      BEGINNER_LABEL_SET.has(String(lbl).toLowerCase())
+    );
+    if (hasBeginnerLabel) score += 15;
+
+    // Unclaimed / low-competition bonus
+    if (item.comments_count === 0) score += 10;
+    else if (item.comments_count <= 2) score += 5;
+
+    scored.push({ item, score });
+  }
+
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    const tA = a.item.updated_at ? Date.parse(a.item.updated_at) : 0;
+    const tB = b.item.updated_at ? Date.parse(b.item.updated_at) : 0;
+    return tB - tA;
+  });
+
+  const repoCounts: Record<string, number> = {};
+  const result: MatchedIssueCard[] = [];
+
+  for (const entry of scored) {
+    const repoKey = entry.item.repo_full_name.toLowerCase();
+    const count = repoCounts[repoKey] || 0;
+    if (count >= 2) continue;
+    repoCounts[repoKey] = count + 1;
+    result.push(entry.item);
+    if (result.length >= maxTotal) break;
+  }
+
+  return result;
+}
