@@ -284,5 +284,16 @@
     "diff": "+155 / -1 lines",
     "joinedAt": "2026-12-14",
     "branch": "right"
+  },
+  {
+    "id": "27",
+    "name": "Vivek Mittal",
+    "github": "vivek1909",
+    "avatar": "https://github.com/vivek1909.png?size=150",
+    "role": "Contributor",
+    "message": "PR #55: Add Agentrail and Software Factory to community projects",
+    "diff": "+12 / -0 lines",
+    "joinedAt": "2026-12-16",
+    "branch": "right"
   }
 ]
