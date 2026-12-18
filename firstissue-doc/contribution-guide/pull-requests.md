@@ -15,54 +15,40 @@ A well-written pull request is your chance to clearly communicate your changes a
 - Reference the issue number if applicable
 - Keep it under 50 characters when possible
 
-### Good PR Title Examples
+### Good vs. Bad PR Titles
+
+Name the action and the part of the project it affects. A reviewer should be able to tell what changed from the title alone.
 
 ```text
- Fix login button alignment on mobile devices
- Add dark mode toggle to user settings
- Update installation instructions in README
- Remove deprecated API endpoints
-
- Fixed stuff
- Updates
- Changes to the code
+Bad title  | Good title
+-----------|---------------------------
+Fix bug    | Fix login on small screens
+Update     | Add setup steps to README
+Tests      | Test empty search results
 ```
 
-## Writing the PR Description
+## Writing Your First Pull Request Description
 
-Your PR description should tell the story of your changes:
-
-1. What problem does this solve?
-2. How did you solve it?
-3. What testing did you do?
-4. Are there any breaking changes?
-5. Screenshots (for UI changes)
-
-### PR Description Template
+Follow the project's template if one appears when you open the pull request. Otherwise, copy the Markdown below and replace the prompts with details from your change. Remove the screenshots section if the interface looks the same.
 
 ```markdown
-## Description
-Brief description of what this PR does.
+## What changed
+Describe the change in one or two sentences.
 
-## Changes Made
-- List of specific changes
-- Another change
-- One more change
+## Why
+What problem did users encounter?
 
-## Fixes
-Closes #123
+## How I tested it
+List the steps you tried and the results.
 
-## Testing
-- [ ] Tested on Chrome
-- [ ] Tested on Firefox
-- [ ] All tests pass
+## Screenshots
+Add before and after images for UI changes.
 
-## Screenshots (if applicable)
-[Add screenshots here]
+Closes #<issue-number>
 ```
 
-> [!INFO] Pro Tip
-> Use 'Closes #123' or 'Fixes #123' in your PR description to automatically close the related issue when your PR is merged.
+> [!TIP] Link the issue
+> For issue 123, replace the last line with Closes #123. Use this when the pull request fully resolves the issue. For partial work, write Related to #123 instead.
 
 ## Writing a Detailed Description Body
 
