@@ -40,5 +40,11 @@
     "category": "DevTools",
     "language": "TypeScript",
     "description": "Local-first orchestration for AI coding agents, with sandboxed runs, verification gates, and approvals on an exact commit."
+  },
+  {
+    "repo": "AIKitLLC/rul-sqlite",
+    "category": "DevTools",
+    "language": "Rust",
+    "description": "Frame-first columnar analytics engine with a SQLite-compatible surface, WASM builds and an MCP server. 20 good first issues open and a CONTRIBUTING guide for new contributors."
   }
 ]
