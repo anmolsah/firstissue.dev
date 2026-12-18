@@ -306,5 +306,16 @@
     "diff": "+6 / -0 lines",
     "joinedAt": "2026-12-18",
     "branch": "right"
+  },
+  {
+    "id": "29",
+    "name": "Mahdi Taghi",
+    "github": "mahdi-taghi",
+    "avatar": "https://github.com/mahdi-taghi.png?size=150",
+    "role": "Contributor",
+    "message": "PR #57: docs(contribution-guide): pair PR title examples with a first PR template",
+    "diff": "+21 / -35 lines",
+    "joinedAt": "2026-12-18",
+    "branch": "right"
   }
 ]
