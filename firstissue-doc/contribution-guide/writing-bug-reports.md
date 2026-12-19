@@ -4,7 +4,7 @@ description: "Help maintainers reproduce bugs and evaluate feature ideas with cl
 readTime: "8 min read"
 updated: "2026-12-20"
 difficulty: "Beginner"
-order: 5
+order: 4
 ---
 A useful issue gives maintainers enough information to understand the problem, reproduce it, and decide what to do next. A short, specific report is usually more helpful than a long description that leaves out the steps or environment.
 
@@ -104,18 +104,20 @@ A useful feature request explains the user need before suggesting a solution. In
 
 For example, instead of “Add export,” explain which information users need to export, what format or destination is useful, and what they currently do when the feature is unavailable.
 
-Do not assume that a proposed implementation is the only solution. Maintainers may choose a different design to preserve compatibility, security, or project scope.
+Where practical, add acceptance criteria: observable outcomes that a maintainer or tester can check without guessing. Do not assume that a proposed implementation is the only solution. Maintainers may choose a different design to preserve compatibility, security, or project scope.
 
 ## 6. Use a clear title and a focused report
 
 Good titles describe the observable problem or the requested outcome.
 
-| Weak title | More useful title |
-| --- | --- |
-| It is broken | Config validation fails when the optional output path is omitted |
-| Please help | CLI crashes on Windows when a path contains spaces |
-| Add feature | Allow exporting filtered results as CSV |
-| Bug | Search results are empty after changing the language filter |
+- **Too vague:** `It is broken`
+  **More useful:** `Config validation fails when the optional output path is omitted`
+- **Too vague:** `Please help`
+  **More useful:** `CLI crashes on Windows when a path contains spaces`
+- **Too vague:** `Add feature`
+  **More useful:** `Allow exporting filtered results as CSV`
+- **Too vague:** `Bug`
+  **More useful:** `Search results are empty after changing the language filter`
 
 Keep one issue focused on one problem. If two symptoms have different causes or can be fixed independently, they usually deserve separate reports. If they share one root cause, explain the connection rather than splitting them automatically.
 
