@@ -46,5 +46,6 @@
     "category": "DevTools",
     "language": "Rust",
     "description": "Frame-first columnar analytics engine with a SQLite-compatible surface, WASM builds and an MCP server. 20 good first issues open and a CONTRIBUTING guide for new contributors."
-  }
+  },
+  {"repo": "NAMAN-VERMA-02/wirecheck", "category": "DevTools", "language": "Python", "description": "Offline Python static analysis for missing members, bad calls, unwired modules and placeholder code. A beginner-friendly documentation issue is open."}
 ]
