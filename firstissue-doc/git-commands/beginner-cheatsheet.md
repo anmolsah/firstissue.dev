@@ -1,4 +1,3 @@
-
 ---
 title: "Git Cheat Sheet for First-Time Contributors"
 description: "A beginner-friendly quick reference to the 10 Git commands you'll use when contributing to open-source projects."
