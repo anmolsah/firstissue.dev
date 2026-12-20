@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { LANGUAGES, issuePageMeta } from "./languages.mjs";
+import { parseIssueTarget } from "../../src/utils/issueDeepLink.js";
 
 const dist = new URL("../../dist/", import.meta.url);
 const read = file => readFile(new URL(file, dist), "utf8");
@@ -27,11 +28,22 @@ for (const lang of [null, ...LANGUAGES]) {
   assert.equal(graph[0].itemListElement.at(-1).item, canonical);
   if (!lang) continue;
   assert.ok(hub.includes(`href="/${path}"`), path);
-  assert.ok(html.includes("https://github.com/issues?q="), path);
+  assert.ok(html.includes(`href="/explore?language=${encodeURIComponent(lang.gh)}"`), path);
+  assert.doesNotMatch(html, /github\.com\/(?:issues\?|[\w.-]+\/[\w.-]+\/issues\/\d+)/i, path);
   const snapshot = JSON.parse(html.match(/id="issue-snapshot">([\s\S]*?)<\/script>/)[1]);
   const count = snapshot.issues?.length ?? 0;
   assert.equal(html.match(/<article\b/g)?.length ?? 0, count, path);
   assert.equal(graph[1]?.numberOfItems ?? 0, count, path);
   if (count) assert.equal(snapshot.slug, lang.slug);
+  for (const [i, issue] of (snapshot.issues || []).entries()) {
+    const id = "issue-" + issue.id;
+    const article = html.split(`id="${id}"`)[1]?.split("</article>")[0];
+    const href = article?.match(/href="([^"]+)"/)?.[1].replaceAll("&amp;", "&");
+    assert.ok(href?.startsWith("/explore?"), id);
+    const target = parseIssueTarget(new URL(href, canonical).search);
+    assert.equal(target?.repo, issue.repo, id);
+    assert.equal(target?.number, issue.number, id);
+    assert.equal(graph[1].itemListElement[i].url, canonical + "#" + id);
+  }
 }
 console.log(`Verified the hub and ${LANGUAGES.length} language pages.`);

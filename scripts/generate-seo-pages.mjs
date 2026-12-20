@@ -65,7 +65,7 @@ async function fetchIssuesForLanguage(lang) {
     if (item.assignee || (age > 90 && !item.comments) || counts.get(repo) >= 2) continue;
     counts.set(repo, (counts.get(repo) || 0) + 1);
     issues.push({
-      id: item.id, title: item.title, url: item.html_url, repo,
+      id: item.id, title: item.title, number: item.number, repo,
       labels: item.labels.map(l => l.name).filter(Boolean),
       comments: item.comments || 0,
     });
@@ -112,7 +112,7 @@ async function main() {
           const issues = await fetchIssuesForLanguage(lang);
           if (issues.length) Object.assign(snapshot, { slug: lang.slug, date: TODAY, issues });
         } catch (error) {
-          console.warn("[seo]", lang.slug, error.message, "Using GitHub search links.");
+          console.warn("[seo]", lang.slug, error.message, "Using Explore links.");
           if (error.name === "TimeoutError" || error.cause?.code) unavailable = true;
         }
       }

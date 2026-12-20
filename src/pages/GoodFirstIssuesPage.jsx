@@ -1,6 +1,7 @@
 import React from "react";
-import { useParams } from "react-router-dom";
-import { ArrowUpRight, CircleDot } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowRight, ArrowUpRight, CircleDot } from "lucide-react";
+import { issuePath } from "../utils/issueDeepLink";
 import { LANGUAGES } from "../../scripts/seo/languages.mjs";
 import NotFoundPage from "./NotFoundPage";
 
@@ -10,7 +11,9 @@ const site = "https://firstissue.dev";
 function StructuredData({ lang, issues }) {
   const crumbs = [["Home", "/"], ["Good First Issues", base]];
   if (lang) crumbs.push([lang.name, base + "/" + lang.slug]);
-  const items = lang ? issues : LANGUAGES.map(l => ({
+  const items = lang ? issues.map(issue => ({
+    title: issue.title, url: `${site}${base}/${lang.slug}#issue-${issue.id}`,
+  })) : LANGUAGES.map(l => ({
     title: l.name, url: site + base + "/" + l.slug,
   }));
   const graph = [{
@@ -45,7 +48,7 @@ function LanguageLinks({ current }) {
 }
 
 function IssueList({ lang, issues, date }) {
-  const query = `is:issue is:open language:${lang.gh} label:"good first issue" no:assignee archived:false`;
+  const query = new URLSearchParams({ language: lang.gh });
   return (
     <section className="mt-10">
       <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
@@ -57,14 +60,14 @@ function IssueList({ lang, issues, date }) {
       {issues.length > 0 && (
         <div className="divide-y divide-[#2B2E36] border border-[#2B2E36] rounded-[4px] bg-[#141518]">
           {issues.map(issue => (
-            <article key={issue.id} className="flex gap-3 p-4 sm:p-5 hover:bg-[#1C1E23] transition-colors">
+            <article key={issue.id} id={`issue-${issue.id}`} className="scroll-mt-20 flex gap-3 p-4 sm:p-5 hover:bg-[#1C1E23] transition-colors">
               <CircleDot aria-hidden size={17} className="shrink-0 text-[#DAFA9C] mt-0.5" />
               <div className="min-w-0 [overflow-wrap:anywhere]">
-                <p className="font-mono text-xs text-[#A8ADB6]">{issue.repo}</p>
+                <p className="font-mono text-xs text-[#A8ADB6]">{issue.repo} #{issue.number}</p>
                 <h3 className="font-semibold mt-1">
-                  <a className="hover:text-[#DAFA9C]" href={issue.url} target="_blank" rel="nofollow noopener">
-                    {issue.title} <ArrowUpRight aria-hidden size={15} className="inline text-[#8C929C]" />
-                  </a>
+                  <Link className="hover:text-[#DAFA9C]" to={issuePath(issue)} rel="nofollow">
+                    {issue.title} <ArrowRight aria-hidden size={15} className="inline text-[#8C929C]" />
+                  </Link>
                 </h3>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#A8ADB6]">
                   {issue.labels.slice(0, 4).map(label => (
@@ -77,10 +80,10 @@ function IssueList({ lang, issues, date }) {
           ))}
         </div>
       )}
-      <a href={"https://github.com/issues?q=" + encodeURIComponent(query)}
+      <Link to={"/explore?" + query} rel="nofollow"
         className="mt-3 inline-flex items-center gap-2 bg-[#DAFA9C] text-[#0F0F0F] hover:bg-[#C7F275] rounded-[4px] px-4 py-3 font-semibold text-sm">
-        Find {lang.name} issues on GitHub <ArrowUpRight aria-hidden size={16} />
-      </a>
+        Explore {lang.name} issues <ArrowRight aria-hidden size={16} />
+      </Link>
     </section>
   );
 }

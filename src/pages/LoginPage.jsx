@@ -4,6 +4,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useRateLimiter } from "../hooks/useRateLimiter";
 import { Github, AlertCircle, Loader2, ShieldAlert } from "lucide-react";
 import { BrandLogo } from "../components/BrandMark";
+import { parseIssueTarget } from "../utils/issueDeepLink";
 import {
   consumePostLoginRedirect,
   extractRepoSlugFromPath,
@@ -35,6 +36,7 @@ const LoginPage = () => {
     () => extractRepoSlugFromPath(targetDestination),
     [targetDestination]
   );
+  const issue = parseIssueTarget(targetDestination.split("?")[1]);
 
   React.useEffect(() => {
     if (!authLoading && user) {
@@ -82,7 +84,7 @@ const LoginPage = () => {
       <div className="w-full max-w-sm bg-[#141518] border border-[#2B2E36] rounded-[4px] p-6">
         {targetRepoSlug && (
           <div className="mb-4 px-3 py-2 rounded-[4px] bg-[#0B0C0E] border border-[#DAFA9C]/35 text-xs font-mono text-[#DAFA9C] truncate">
-            Viewing repo: {targetRepoSlug}
+            {targetRepoSlug}{issue && ` #${issue.number}`}
           </div>
         )}
         <div className="mb-6">
@@ -90,7 +92,9 @@ const LoginPage = () => {
             Sign in with GitHub
           </h1>
           <p className="text-sm text-[#A8ADB6] text-pretty">
-            {targetRepoSlug
+            {issue
+              ? "Sign in to open this issue in FirstIssue.dev and track your contribution."
+              : targetRepoSlug
               ? `Sign in with GitHub to view open issues, setup commands & Contribution Kits for ${targetRepoSlug}.`
               : "Authenticate your GitHub handle to match issues, track PR status, and verify merges."}
           </p>
