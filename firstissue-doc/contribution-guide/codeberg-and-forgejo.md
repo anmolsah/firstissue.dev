@@ -4,7 +4,7 @@ description: "Learn how to fork repositories, use pull requests, and configure S
 readTime: "7 min read"
 updated: "2026-12-20"
 difficulty: "Beginner"
-order: 4
+order: 5
 ---
 Codeberg and Forgejo let you collaborate on Git repositories using familiar concepts such as forks, branches, issues, and pull requests. The command-line Git workflow is much the same as it is on GitHub, but the hosting platform and some interface labels are different.
 
