@@ -19,13 +19,17 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install TestSprite CLI
-        run: npm install -g @testsprite/testsprite-cli
+      - name: Run documentation parser tests
+        run: node --test src/utils/__tests__/docMarkdownParser.test.js
 
-      - name: Run TestSprite Tests
+      - name: Run TestSprite E2E tests
         env:
           TESTSPRITE_API_KEY: ${{ secrets.TESTSPRITE_API_KEY }}
         run: |
-          # Runs all backend tests in the TestSprite project
-          # --wait ensures the CI blocks until tests pass or fail
-          testsprite test run --all --project b18d4e86-2161-400a-acce-344f225de108 --wait
+          if [ -z "$TESTSPRITE_API_KEY" ]; then
+            echo "Skipping TestSprite: TESTSPRITE_API_KEY is not available in this workflow context."
+            exit 0
+          fi
+
+          npm install -g @testsprite/testsprite-cli
+          testsprite run --project b18d4e86-2161-400a-acce-344f225de108 --wait
