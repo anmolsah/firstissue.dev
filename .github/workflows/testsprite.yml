@@ -19,6 +19,9 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Run documentation parser tests
+        run: node --test src/utils/__tests__/docMarkdownParser.test.js
+
       - name: Install TestSprite CLI
         run: npm install -g @testsprite/testsprite-cli
 
