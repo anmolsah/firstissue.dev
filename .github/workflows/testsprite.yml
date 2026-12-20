@@ -26,6 +26,9 @@ jobs:
         env:
           TESTSPRITE_API_KEY: ${{ secrets.TESTSPRITE_API_KEY }}
         run: |
-          # Runs all backend tests in the TestSprite project
-          # --wait ensures the CI blocks until tests pass or fail
-          testsprite test run --all --project b18d4e86-2161-400a-acce-344f225de108 --wait
+          if [ -z "$TESTSPRITE_API_KEY" ]; then
+            echo "Skipping TestSprite: TESTSPRITE_API_KEY is not available in this workflow context."
+            exit 0
+          fi
+
+          testsprite run --project b18d4e86-2161-400a-acce-344f225de108 --wait
