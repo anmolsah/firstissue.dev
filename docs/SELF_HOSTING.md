@@ -16,7 +16,7 @@ This guide covers the technology stack behind **FirstIssue.dev** and how to run 
 
 ### Prerequisites
 
-- Node.js `v18+` and `npm`
+- Node.js `v20+` and `npm`
 - A [Supabase](https://supabase.com) project (free tier works)
 - A GitHub OAuth App (configured in Supabase Auth)
 

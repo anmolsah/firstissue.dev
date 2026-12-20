@@ -56,7 +56,7 @@ This project follows a Code of Conduct. By participating, you are expected to up
 
 ### Prerequisites
 
-- Node.js (v18 or higher)
+- Node.js (v20 or higher)
 - npm or yarn
 - Git
 - A GitHub account
