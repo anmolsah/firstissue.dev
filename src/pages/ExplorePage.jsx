@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
 import { useAuth } from "../contexts/AuthContext";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Navigate, useNavigate, useLocation } from "react-router-dom";
+import IssueDetailPage from "./IssueDetailPage";
+import { parseIssueTarget } from "../utils/issueDeepLink";
 import {
   useBookmarks,
   useAddBookmark,
@@ -72,10 +74,8 @@ import {
 import { supabase } from "../lib/supabase";
 import { withUTM } from "../utils/utm";
 import { trackIssueClick } from "../utils/analytics";
-import {
-  consumePostLoginRedirect,
-  savePostLoginRedirect,
-} from "../utils/postLoginRedirect";
+import { clearPostLoginRedirect, resolveExploreReturn } from "../utils/postLoginRedirect";
+import { exploreLinkFilters } from "../utils/exploreLinkFilters";
 import {
   diversifyByRepo,
   mergeCommunityFirst,
@@ -109,6 +109,9 @@ const LANGUAGES = [
   { name: "Ruby", dot: "#F87171" },
   { name: "Kotlin", dot: "#F59E0B" },
   { name: "Dart", dot: "#34D399" },
+  { name: "C", dot: "#A8ADB6" },
+  { name: "Scala", dot: "#F87171" },
+  { name: "Elixir", dot: "#C084FC" },
 ];
 
 const LABEL_OPTIONS = [
@@ -423,8 +426,30 @@ const fetchExploreIssuesPage = async ({
 };
 
 const ExplorePage = () => {
-  const { user, loading: authLoading } = useAuth();
-  const userId = user?.id || null;
+  const { user, loading } = useAuth();
+  const { pathname, search } = useLocation();
+  const { cleanSearch, destination } = resolveExploreReturn(search);
+
+  // Peek during render so the unfiltered results never mount during OAuth
+  // restoration. Clear only on commit, including under StrictMode replays.
+  useEffect(() => {
+    if (!loading && user && destination) clearPostLoginRedirect();
+  }, [loading, user, destination]);
+
+  if (loading) return null;
+  if (!user) {
+    const login = cleanSearch ? "/login?next=" + encodeURIComponent(pathname + cleanSearch) : "/login";
+    return <Navigate to={login} replace />;
+  }
+  if (destination) return <Navigate to={destination} replace />;
+  if (cleanSearch !== search) return <Navigate to={pathname + cleanSearch} replace />;
+  const target = parseIssueTarget(search);
+  if (target) return <IssueDetailPage key={target.url} target={target} userId={user.id} />;
+  return <ExploreResults user={user} />;
+};
+
+const ExploreResults = ({ user }) => {
+  const userId = user.id;
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -440,24 +465,11 @@ const ExplorePage = () => {
     return () => clearTimeout(id);
   }, []);
 
-  useEffect(() => {
-    if (!authLoading && !userId) {
-      const target = `${location.pathname}${location.search || ""}`;
-      if (location.search) {
-        savePostLoginRedirect(target);
-      }
-      navigate(
-        location.search ? `/login?next=${encodeURIComponent(target)}` : "/login",
-        { replace: true }
-      );
-    }
-  }, [userId, authLoading, navigate, location.pathname, location.search]);
-
   const urlIntent = useMemo(() => {
     const params = new URLSearchParams(location.search);
     const rawRepo = (params.get("repo") || "").trim();
     const repo = /^[\w.-]+\/[\w.-]+$/.test(rawRepo) ? rawRepo : "";
-    const q = (params.get("q") || "").trim();
+    const linkFilters = exploreLinkFilters(params, repo, DEFAULT_EXPLORE_FILTERS, cachedExploreSessionState.filters);
     const issueNum = parseInt(params.get("issue") || "", 10);
     const pinnedIssue = Number.isFinite(issueNum) && issueNum > 0 ? issueNum : null;
     const tabParam = params.get("tab");
@@ -466,7 +478,7 @@ const ExplorePage = () => {
         ? tabParam
         : null;
     const addProject = params.get("addProject") === "1";
-    return { repo, q, pinnedIssue, tab, addProject };
+    return { repo, linkFilters, pinnedIssue, tab, addProject };
   }, [location.search]);
 
   useEffect(() => {
@@ -484,28 +496,8 @@ const ExplorePage = () => {
     }
   }, [urlIntent.repo]);
 
-  const computeInitialFilters = () => {
-    if (urlIntent.repo) {
-      const kw = urlIntent.q ? `repo:${urlIntent.repo} ${urlIntent.q}` : `repo:${urlIntent.repo}`;
-      return {
-        language: "",
-        labels: [],
-        keywords: kw,
-        sort: "updated",
-        minStars: "0",
-      };
-    }
-    if (urlIntent.q) {
-      return {
-        ...cachedExploreSessionState.filters,
-        keywords: urlIntent.q,
-      };
-    }
-    return cachedExploreSessionState.filters;
-  };
-
   const [selectedTab, setSelectedTab] = useState(() =>
-    urlIntent.repo || urlIntent.q
+    urlIntent.linkFilters
       ? "all"
       : urlIntent.tab ||
         (EXPLORE_TABS.includes(cachedExploreSessionState.selectedTab)
@@ -516,33 +508,17 @@ const ExplorePage = () => {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [orgSearchQuery, setOrgSearchQuery] = useState("");
 
-  const [filters, setFilters] = useState(computeInitialFilters);
-  const [debouncedInput, setDebouncedInput] = useState(() => {
-    const initial = computeInitialFilters();
-    return {
-      keywords: initial.keywords,
-      minStars: initial.minStars,
-    };
-  });
+  const [filters, setFilters] = useState(() => urlIntent.linkFilters ?? cachedExploreSessionState.filters);
+  const [debouncedInput, setDebouncedInput] = useState(() => ({
+    keywords: filters.keywords,
+    minStars: filters.minStars,
+  }));
 
-  const [searchDraft, setSearchDraft] = useState(() => {
-    if (urlIntent.repo) {
-      return urlIntent.q ? `repo:${urlIntent.repo} ${urlIntent.q}` : `repo:${urlIntent.repo}`;
-    }
-    if (urlIntent.q) return urlIntent.q;
-    return cachedExploreSessionState.searchDraft;
-  });
+  const [searchDraft, setSearchDraft] = useState(() =>
+    urlIntent.linkFilters?.keywords ?? cachedExploreSessionState.searchDraft
+  );
 
   useEffect(() => {
-    // After GitHub OAuth returns to /explore (without query string), restore any pending deep link
-    if (!location.search && userId) {
-      const savedRedirect = consumePostLoginRedirect();
-      if (savedRedirect && savedRedirect.startsWith("/explore?")) {
-        navigate(savedRedirect, { replace: true });
-        return;
-      }
-    }
-
     if (urlIntent.tab) {
       setSelectedTab(urlIntent.tab);
     }
@@ -550,25 +526,16 @@ const ExplorePage = () => {
       setAddProjectOpen(true);
     }
 
-    if (urlIntent.repo) {
-      const kw = urlIntent.q ? `repo:${urlIntent.repo} ${urlIntent.q}` : `repo:${urlIntent.repo}`;
+    if (urlIntent.linkFilters) {
+      const { keywords, minStars } = urlIntent.linkFilters;
       setSelectedTab("all");
-      setSearchDraft(kw);
-      setFilters({
-        language: "",
-        labels: [],
-        keywords: kw,
-        sort: "updated",
-        minStars: "0",
-      });
-      setDebouncedInput({ keywords: kw, minStars: "0" });
-    } else if (urlIntent.q) {
-      setSelectedTab("all");
-      setSearchDraft(urlIntent.q);
-      setFilters((prev) => ({ ...prev, keywords: urlIntent.q }));
-      setDebouncedInput((prev) => ({ ...prev, keywords: urlIntent.q }));
+      setSearchDraft(keywords);
+      setFilters(urlIntent.linkFilters);
+      setDebouncedInput({ keywords, minStars });
+      setActivePresetId(null);
+      setNlSummary("");
     }
-  }, [location.search, userId, navigate, urlIntent]);
+  }, [urlIntent]);
   const [activePresetId, setActivePresetId] = useState(
     () => cachedExploreSessionState.activePresetId
   );
@@ -1294,6 +1261,7 @@ const ExplorePage = () => {
               <button
                 key={lang.name}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() =>
                   setFilters((prev) => ({
                     ...prev,

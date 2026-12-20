@@ -11,7 +11,7 @@ FirstIssue.dev helps beginners, students, and developers find active, unclaimed,
 - [Good First Issues by Language](https://firstissue.dev/good-first-issues): Static, crawlable directory of fresh good first issues organized by programming language (JavaScript, TypeScript, Python, Go, Rust, Java, C++, Ruby, and 20+ more).
 - [FirstMate AI Copilot](https://firstissue.dev/firstmate): AI assistant trained on open-source contribution workflows that helps you understand codebases, debug setup errors, draft PRs, and learn from community-corrected solutions.
 - [Contribution Tracker](https://firstissue.dev/status): Automatically syncs and tracks your GitHub issues, pull requests, merges, success rate, and first-party PR attribution (`discovered_on_firstissue`).
-- [Developer Profile & Proof of Work](https://firstissue.dev/profile): Dynamic contribution stats, GitHub activity heatmap, 21 Mozilla Open Badges 2.0 achievements, verified Proof of Work PR credentials, live Projects showcase with tech stacks, and social links.
+- [Developer Profile & Proof of Work](https://firstissue.dev/profile): Dynamic contribution stats, GitHub activity heatmap, 20 contribution badges, verified Proof of Work PR credentials, live Projects showcase with tech stacks, and social links.
 - [Public Profiles](https://firstissue.dev/u/): Shareable developer portfolios (`https://firstissue.dev/u/<username>`) displaying verified contributions, earned badges, live projects, and Proof of Work attestations.
 - [Documentation & Getting Started](https://firstissue.dev/docs): Step-by-step guides on Git workflows, GitHub labels, pull requests, code reviews, pre-PR self-review checklists, and portfolio building.
 - [Support & Supporter Plan](https://firstissue.dev/support): Pricing details ($0 Core vs $9/mo Supporter), community support, and maintainer project submissions.
@@ -22,7 +22,7 @@ FirstIssue.dev helps beginners, students, and developers find active, unclaimed,
 - **Contribution Kits & Pre-Submit Diff Review**: One-click issue breakdown with plain-English summary, exact local setup & test commands, likely files to edit, starter comment template, and AI Pre-Submit `git diff` review before opening a PR.
 - **Repo Health Scoring**: Evaluates every repository on recent commit activity, PR merge rate, median PR merge time, and `CONTRIBUTING.md` presence so contributors avoid dead or unresponsive repos.
 - **Live Projects Showcase & Social Links**: Developers can showcase their live shipped projects (with tech stacks, live URLs, and GitHub links) and social profiles directly on their FirstIssue.dev portfolio, unlocking Project Builder and Project Architect badges.
-- **Proof of Work & 21 Open Badges**: Cryptographically verifiable PR attestations and 21 dynamically tracked Open Badges (First Merge, Merge Master, Centurion, Verified Contributor, Impact Maker, Project Builder, Project Architect, FirstMate Mentor, Early Adopter, etc.).
+- **Proof of Work & 20 contribution badges**: Cryptographically verifiable PR attestations and 20 contribution badges (First Merge, Merge Master, Centurion, Verified Contributor, Impact Maker, Project Builder, Project Architect, FirstMate Mentor, Early Adopter, etc.).
 
 ## Key Documentation
 

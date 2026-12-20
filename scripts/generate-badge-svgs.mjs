@@ -1,1180 +1,229 @@
-// Generator script for standalone animated SVGs matching the profile achievement badges
-// Deployable as static assets in /public/badges/<badge-id>.svg
-
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const outDir = path.resolve(__dirname, '../public/badges');
-
-if (!fs.existsSync(outDir)) {
-  fs.mkdirSync(outDir, { recursive: true });
-}
-
-// Common CSS keyframes for smooth, looping standalone animations
-const commonStyles = `
-    @keyframes spin-cw {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    @keyframes spin-ccw {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(-360deg); }
-    }
-    @keyframes pulse-glow {
-      0%, 100% { opacity: 0.35; transform: scale(0.97); }
-      50% { opacity: 0.85; transform: scale(1.03); }
-    }
-    @keyframes pulse-node {
-      0%, 100% { transform: scale(1); opacity: 0.85; }
-      50% { transform: scale(1.2); opacity: 1; }
-    }
-    @keyframes sparkle-pulse {
-      0%, 100% { opacity: 0.25; transform: scale(0.85); }
-      50% { opacity: 1; transform: scale(1.3); }
-    }
-    @keyframes flame-flicker {
-      0%, 100% { transform: scale(1) translateY(0); }
-      50% { transform: scale(1.04, 0.96) translateY(-2.5px); }
-    }
-    @keyframes rocket-float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-4px); }
-    }
-    @keyframes rocket-fire {
-      0%, 100% { transform: scaleY(1); opacity: 0.8; }
-      50% { transform: scaleY(1.35) scaleX(0.9); opacity: 1; }
-    }
-    @keyframes brain-pulse {
-      0%, 100% { transform: scale(1); opacity: 0.85; }
-      50% { transform: scale(1.15); opacity: 1; }
-    }
-    .orbit-outer {
-      transform-origin: 100px 100px;
-      animation: spin-cw 25s linear infinite;
-    }
-    .orbit-outer-fast {
-      transform-origin: 100px 100px;
-      animation: spin-cw 20s linear infinite;
-    }
-    .orbit-outer-slow {
-      transform-origin: 100px 100px;
-      animation: spin-cw 28s linear infinite;
-    }
-    .orbit-inner {
-      transform-origin: 100px 100px;
-      animation: spin-ccw 15s linear infinite;
-    }
-    .orbit-inner-fast {
-      transform-origin: 100px 100px;
-      animation: spin-ccw 12s linear infinite;
-    }
-    .orbit-inner-slow {
-      transform-origin: 100px 100px;
-      animation: spin-ccw 18s linear infinite;
-    }
-    .glow-core {
-      transform-origin: 100px 100px;
-      animation: pulse-glow 3s ease-in-out infinite;
-    }
-    .sparkle-a {
-      transform-origin: 65px 45px;
-      animation: sparkle-pulse 1.8s ease-in-out infinite;
-    }
-    .sparkle-b {
-      transform-origin: 135px 95px;
-      animation: sparkle-pulse 2.2s ease-in-out infinite 0.7s;
-    }
-    .sparkle-c {
-      transform-origin: 100px 60px;
-      animation: sparkle-pulse 2s ease-in-out infinite 0.3s;
-    }
-    .node-pulse-anim {
-      transform-origin: 85px 110px;
-      animation: pulse-node 2s ease-in-out infinite;
-    }
-    .flame-anim {
-      transform-origin: 100px 135px;
-      animation: flame-flicker 0.85s ease-in-out infinite;
-    }
-    .rocket-anim {
-      transform-origin: 100px 90px;
-      animation: rocket-float 2.5s ease-in-out infinite;
-    }
-    .rocket-flame-anim {
-      transform-origin: 100px 125px;
-      animation: rocket-fire 0.4s ease-in-out infinite;
-    }
-    .brain-anim {
-      transform-origin: 100px 98px;
-      animation: brain-pulse 2s ease-in-out infinite;
-    }
-`;
-
-const badges = {
-  // 1. First Contribution
-  'first-contribution': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFE082" />
-      <stop offset="50%" stop-color="#FFB300" />
-      <stop offset="100%" stop-color="#FF6F00" />
-    </linearGradient>
-    <linearGradient id="neonBlue" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#60A5FA" />
-      <stop offset="100%" stop-color="#3B82F6" />
-    </linearGradient>
-    <linearGradient id="neonPurple" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#C084FC" />
-      <stop offset="100%" stop-color="#8B5CF6" />
-    </linearGradient>
-    <radialGradient id="glowBackdrop" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="glow">
-      <feGaussianBlur stdDeviation="3.5" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#glowBackdrop)" class="glow-core" />
-
-  <g class="orbit-outer">
-    <circle cx="100" cy="100" r="85" fill="none" stroke="url(#neonBlue)" stroke-width="2" stroke-dasharray="6 8" stroke-opacity="0.65" />
-    <circle cx="100" cy="15" r="3.5" fill="#60A5FA" />
-    <circle cx="100" cy="185" r="3.5" fill="#60A5FA" />
-  </g>
-
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="70" fill="none" stroke="url(#neonPurple)" stroke-width="1.5" stroke-dasharray="40 20" stroke-opacity="0.5" />
-  </g>
-
-  <polygon points="100,35 155,65 155,135 100,165 45,135 45,65" fill="#11121F" stroke="#1E293B" stroke-width="3" />
-  <polygon points="100,42 148,68 148,132 100,158 52,132 52,68" fill="none" stroke="url(#neonBlue)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <polygon class="sparkle-a" points="100,55 102,63 110,65 102,67 100,75 98,67 90,65 98,63" fill="#60A5FA" transform="translate(-35, -20) scale(0.6)" />
-  <polygon class="sparkle-b" points="100,55 102,63 110,65 102,67 100,75 98,67 90,65 98,63" fill="#A78BFA" transform="translate(35, 30) scale(0.6)" />
-
-  <path d="M 73 80 L 55 100 L 73 120" fill="none" stroke="url(#neonPurple)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 127 80 L 145 100 L 127 120" fill="none" stroke="url(#neonPurple)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-
-  <polygon points="100,70 109,90 130,93 115,108 119,130 100,119 81,130 85,108 70,93 91,90" fill="url(#goldGradient)" stroke="#FFD54F" stroke-width="2" stroke-linejoin="round" filter="url(#glow)" />
-</svg>`,
-
-  // 2. First Merge
-  'first-merge': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="emeraldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#34D399" />
-      <stop offset="50%" stop-color="#10B981" />
-      <stop offset="100%" stop-color="#047857" />
-    </linearGradient>
-    <linearGradient id="neonEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6EE7B7" />
-      <stop offset="100%" stop-color="#10B981" />
-    </linearGradient>
-    <linearGradient id="neonMint" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#A7F3D0" />
-      <stop offset="100%" stop-color="#34D399" />
-    </linearGradient>
-    <radialGradient id="emeraldGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="emeraldBlur">
-      <feGaussianBlur stdDeviation="3.5" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#emeraldGlow)" class="glow-core" />
-
-  <g class="orbit-outer-fast">
-    <circle cx="100" cy="100" r="85" fill="none" stroke="url(#neonEmerald)" stroke-width="2" stroke-dasharray="8 6" stroke-opacity="0.65" />
-    <circle cx="100" cy="15" r="3.5" fill="#34D399" />
-    <circle cx="100" cy="185" r="3.5" fill="#34D399" />
-  </g>
-
-  <g class="orbit-inner-fast">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#neonMint)" stroke-width="1.5" stroke-dasharray="30 15" stroke-opacity="0.45" />
-  </g>
-
-  <polygon points="100,35 155,65 155,135 100,165 45,135 45,65" fill="#111A1E" stroke="#1E293B" stroke-width="3" />
-  <polygon points="100,42 148,68 148,132 100,158 52,132 52,68" fill="none" stroke="url(#neonEmerald)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <path d="M 85 65 L 85 135" fill="none" stroke="#34D399" stroke-width="4" stroke-linecap="round" />
-  <path d="M 125 75 C 125 95, 85 95, 85 115" fill="none" stroke="url(#neonMint)" stroke-width="4" stroke-linecap="round" />
-
-  <circle cx="85" cy="70" r="5" fill="#111A1E" stroke="#34D399" stroke-width="3" />
-  <circle cx="125" cy="75" r="5" fill="#111A1E" stroke="#6EE7B7" stroke-width="3" />
-  <circle cx="85" cy="130" r="5" fill="#111A1E" stroke="#34D399" stroke-width="3" />
-
-  <circle class="node-pulse-anim" cx="85" cy="110" r="10" fill="url(#emeraldGradient)" stroke="#A7F3D0" stroke-width="2.5" filter="url(#emeraldBlur)" />
-</svg>`,
-
-  // 3. Contributor 5 (Active Contributor)
-  'contributor-5': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="purpleGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#C084FC" />
-      <stop offset="50%" stop-color="#A855F7" />
-      <stop offset="100%" stop-color="#7E22CE" />
-    </linearGradient>
-    <linearGradient id="neonPurpleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#E9D5FF" />
-      <stop offset="100%" stop-color="#A855F7" />
-    </linearGradient>
-    <radialGradient id="purpleGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="purpleBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#purpleGlow)" class="glow-core" />
-
-  <g class="orbit-outer-slow">
-    <polygon points="100,10 178,55 178,145 100,190 22,145 22,55" fill="none" stroke="url(#purpleGradient)" stroke-width="1.5" stroke-dasharray="10 12" stroke-opacity="0.55" />
-    <circle cx="100" cy="10" r="3" fill="#C084FC" />
-    <circle cx="178" cy="55" r="3" fill="#C084FC" />
-    <circle cx="178" cy="145" r="3" fill="#C084FC" />
-    <circle cx="100" cy="190" r="3" fill="#C084FC" />
-    <circle cx="22" cy="145" r="3" fill="#C084FC" />
-    <circle cx="22" cy="55" r="3" fill="#C084FC" />
-  </g>
-
-  <g class="orbit-inner-slow">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#neonPurpleGrad)" stroke-width="2" stroke-dasharray="40 30" stroke-opacity="0.6" />
-  </g>
-
-  <polygon points="100,35 155,65 155,135 100,165 45,135 45,65" fill="#14111E" stroke="#1E293B" stroke-width="3" />
-  <polygon points="100,42 148,68 148,132 100,158 52,132 52,68" fill="none" stroke="url(#purpleGradient)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <circle class="sparkle-a" cx="70" cy="65" r="2.5" fill="#E9D5FF" opacity="0.6" />
-  <circle class="sparkle-b" cx="130" cy="65" r="2" fill="#E9D5FF" opacity="0.4" />
-  <circle class="sparkle-c" cx="75" cy="140" r="2" fill="#E9D5FF" opacity="0.5" />
-
-  <path d="M 78 82 L 64 100 L 78 118" fill="none" stroke="url(#neonPurpleGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 122 82 L 136 100 L 122 118" fill="none" stroke="url(#neonPurpleGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-
-  <text x="100" y="114" font-family="system-ui, -apple-system, sans-serif" font-size="48" font-weight="900" fill="url(#purpleGradient)" text-anchor="middle" filter="url(#purpleBlur)">5</text>
-  <text x="100" y="114" font-family="system-ui, -apple-system, sans-serif" font-size="48" font-weight="900" fill="url(#neonPurpleGrad)" text-anchor="middle">5</text>
-</svg>`,
-
-  // 4. Contributor 10 (Dedicated Contributor)
-  'contributor-10': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="indigoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#818CF8" />
-      <stop offset="50%" stop-color="#6366F1" />
-      <stop offset="100%" stop-color="#4338CA" />
-    </linearGradient>
-    <linearGradient id="neonIndigo" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#C7D2FE" />
-      <stop offset="100%" stop-color="#6366F1" />
-    </linearGradient>
-    <radialGradient id="indigoGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="indigoBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#indigoGlow)" class="glow-core" />
-
-  <g class="orbit-outer">
-    <polygon points="100,10 178,55 178,145 100,190 22,145 22,55" fill="none" stroke="url(#indigoGradient)" stroke-width="1.5" stroke-dasharray="8 10" stroke-opacity="0.55" />
-    <circle cx="100" cy="10" r="3" fill="#818CF8" />
-    <circle cx="178" cy="55" r="3" fill="#818CF8" />
-    <circle cx="178" cy="145" r="3" fill="#818CF8" />
-    <circle cx="100" cy="190" r="3" fill="#818CF8" />
-    <circle cx="22" cy="145" r="3" fill="#818CF8" />
-    <circle cx="22" cy="55" r="3" fill="#818CF8" />
-  </g>
-
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#neonIndigo)" stroke-width="2" stroke-dasharray="30 40" stroke-opacity="0.6" />
-  </g>
-
-  <polygon points="100,35 155,65 155,135 100,165 45,135 45,65" fill="#11121F" stroke="#1E293B" stroke-width="3" />
-  <polygon points="100,42 148,68 148,132 100,158 52,132 52,68" fill="none" stroke="url(#indigoGradient)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <circle class="sparkle-a" cx="68" cy="62" r="2" fill="#C7D2FE" opacity="0.6" />
-  <circle class="sparkle-b" cx="132" cy="62" r="2.5" fill="#C7D2FE" opacity="0.4" />
-
-  <path d="M 72 82 L 58 100 L 72 118" fill="none" stroke="url(#neonIndigo)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 128 82 L 142 100 L 128 118" fill="none" stroke="url(#neonIndigo)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-
-  <text x="100" y="114" font-family="system-ui, -apple-system, sans-serif" font-size="46" font-weight="900" fill="url(#indigoGradient)" text-anchor="middle" filter="url(#indigoBlur)">10</text>
-  <text x="100" y="114" font-family="system-ui, -apple-system, sans-serif" font-size="46" font-weight="900" fill="url(#neonIndigo)" text-anchor="middle">10</text>
-</svg>`,
-
-  // 5. Contributor 25 (Prolific Contributor)
-  'contributor-25': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="pinkGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FB7185" />
-      <stop offset="50%" stop-color="#F43F5E" />
-      <stop offset="100%" stop-color="#BE123C" />
-    </linearGradient>
-    <linearGradient id="neonPink" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FECDD3" />
-      <stop offset="100%" stop-color="#F43F5E" />
-    </linearGradient>
-    <radialGradient id="pinkGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#F43F5E" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="pinkBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#pinkGlow)" class="glow-core" />
-
-  <g class="orbit-outer-fast">
-    <polygon points="100,10 178,55 178,145 100,190 22,145 22,55" fill="none" stroke="url(#pinkGradient)" stroke-width="1.5" stroke-dasharray="8 10" stroke-opacity="0.55" />
-    <circle cx="100" cy="10" r="3" fill="#FB7185" />
-    <circle cx="178" cy="55" r="3" fill="#FB7185" />
-    <circle cx="178" cy="145" r="3" fill="#FB7185" />
-    <circle cx="100" cy="190" r="3" fill="#FB7185" />
-    <circle cx="22" cy="145" r="3" fill="#FB7185" />
-    <circle cx="22" cy="55" r="3" fill="#FB7185" />
-  </g>
-
-  <g class="orbit-inner-fast">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#neonPink)" stroke-width="2" stroke-dasharray="30 40" stroke-opacity="0.6" />
-  </g>
-
-  <polygon points="100,35 155,65 155,135 100,165 45,135 45,65" fill="#1A1115" stroke="#1E293B" stroke-width="3" />
-  <polygon points="100,42 148,68 148,132 100,158 52,132 52,68" fill="none" stroke="url(#pinkGradient)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <circle class="sparkle-a" cx="68" cy="62" r="2" fill="#FECDD3" opacity="0.6" />
-  <circle class="sparkle-b" cx="132" cy="62" r="2.5" fill="#FECDD3" opacity="0.4" />
-
-  <path d="M 72 82 L 58 100 L 72 118" fill="none" stroke="url(#neonPink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 128 82 L 142 100 L 128 118" fill="none" stroke="url(#neonPink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-
-  <text x="100" y="114" font-family="system-ui, -apple-system, sans-serif" font-size="46" font-weight="900" fill="url(#pinkGradient)" text-anchor="middle" filter="url(#pinkBlur)">25</text>
-  <text x="100" y="114" font-family="system-ui, -apple-system, sans-serif" font-size="46" font-weight="900" fill="url(#neonPink)" text-anchor="middle">25</text>
-</svg>`,
-
-  // 6. Contributor 50 (Elite Contributor)
-  'contributor-50': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="amberGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FBBF24" />
-      <stop offset="50%" stop-color="#F59E0B" />
-      <stop offset="100%" stop-color="#B45309" />
-    </linearGradient>
-    <linearGradient id="neonAmber" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FEF3C7" />
-      <stop offset="100%" stop-color="#F59E0B" />
-    </linearGradient>
-    <radialGradient id="amberGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="amberBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#amberGlow)" class="glow-core" />
-
-  <g class="orbit-outer-fast">
-    <polygon points="100,10 178,55 178,145 100,190 22,145 22,55" fill="none" stroke="url(#amberGradient)" stroke-width="1.5" stroke-dasharray="8 10" stroke-opacity="0.6" />
-    <circle cx="100" cy="10" r="3" fill="#FBBF24" />
-    <circle cx="178" cy="55" r="3" fill="#FBBF24" />
-    <circle cx="178" cy="145" r="3" fill="#FBBF24" />
-    <circle cx="100" cy="190" r="3" fill="#FBBF24" />
-    <circle cx="22" cy="145" r="3" fill="#FBBF24" />
-    <circle cx="22" cy="55" r="3" fill="#FBBF24" />
-  </g>
-
-  <g class="orbit-inner-fast">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#neonAmber)" stroke-width="2" stroke-dasharray="30 40" stroke-opacity="0.6" />
-  </g>
-
-  <polygon points="100,35 155,65 155,135 100,165 45,135 45,65" fill="#1A1710" stroke="#1E293B" stroke-width="3" />
-  <polygon points="100,42 148,68 148,132 100,158 52,132 52,68" fill="none" stroke="url(#amberGradient)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <circle class="sparkle-a" cx="68" cy="62" r="2" fill="#FEF3C7" opacity="0.6" />
-  <circle class="sparkle-b" cx="132" cy="62" r="2.5" fill="#FEF3C7" opacity="0.4" />
-
-  <path d="M 78 82 L 64 100 L 78 118" fill="none" stroke="url(#neonAmber)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 122 82 L 136 100 L 122 118" fill="none" stroke="url(#neonAmber)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-
-  <text x="100" y="114" font-family="system-ui, -apple-system, sans-serif" font-size="44" font-weight="900" fill="url(#amberGradient)" text-anchor="middle" filter="url(#amberBlur)">50</text>
-  <text x="100" y="114" font-family="system-ui, -apple-system, sans-serif" font-size="44" font-weight="900" fill="url(#neonAmber)" text-anchor="middle">50</text>
-</svg>`,
-
-  // 7. Contributor 100 (Centurion)
-  'contributor-100': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="centurionGold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFD700" />
-      <stop offset="50%" stop-color="#FFA500" />
-      <stop offset="100%" stop-color="#FF6B00" />
-    </linearGradient>
-    <linearGradient id="centurionRed" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FF4444" />
-      <stop offset="100%" stop-color="#DC2626" />
-    </linearGradient>
-    <linearGradient id="centurionCrimson" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FF6B6B" />
-      <stop offset="100%" stop-color="#B91C1C" />
-    </linearGradient>
-    <radialGradient id="centurionGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#DC2626" stop-opacity="0.32" />
-      <stop offset="70%" stop-color="#991B1B" stop-opacity="0.1" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="centurionBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#centurionGlow)" class="glow-core" />
-
-  <g class="orbit-outer">
-    <circle cx="100" cy="100" r="86" fill="none" stroke="url(#centurionGold)" stroke-width="2" stroke-dasharray="8 6" stroke-opacity="0.65" />
-    <circle cx="100" cy="14" r="3.5" fill="#FFD700" />
-    <circle cx="100" cy="186" r="3.5" fill="#FFD700" />
-  </g>
-
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#centurionRed)" stroke-width="1.5" stroke-dasharray="35 18" stroke-opacity="0.55" />
-  </g>
-
-  <polygon points="100,32 158,62 158,138 100,168 42,138 42,62" fill="#11121F" stroke="#1E293B" stroke-width="3" />
-  <polygon points="100,40 150,66 150,134 100,160 50,134 50,66" fill="none" stroke="url(#centurionRed)" stroke-width="1.5" stroke-opacity="0.75" />
-
-  <path d="M 56 120 C 52 110, 50 98, 52 86 C 54 78, 58 72, 64 68 C 58 78, 56 90, 58 102" fill="none" stroke="url(#centurionGold)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 144 120 C 148 110, 150 98, 148 86 C 146 78, 142 72, 136 68 C 142 78, 144 90, 142 102" fill="none" stroke="url(#centurionGold)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-
-  <path d="M 100 60 L 125 75 L 125 110 L 100 130 L 75 110 L 75 75 Z" fill="none" stroke="url(#centurionCrimson)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 100 65 L 121 77 L 121 108 L 100 125 L 79 108 L 79 77 Z" fill="url(#centurionRed)" opacity="0.2" />
-
-  <path d="M 100 50 L 100 140 M 90 62 L 110 62" fill="none" stroke="url(#centurionGold)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#centurionBlur)" />
-
-  <text x="100" y="102" text-anchor="middle" dominant-baseline="middle" fill="url(#centurionGold)" font-size="22" font-weight="bold" font-family="monospace" filter="url(#centurionBlur)">100</text>
-  <polygon class="sparkle-a" points="100,55 102,63 110,65 102,67 100,75 98,67 90,65 98,63" fill="#FFD700" transform="translate(-42, -18) scale(0.5)" />
-  <polygon class="sparkle-b" points="100,55 102,63 110,65 102,67 100,75 98,67 90,65 98,63" fill="#FF4444" transform="translate(42, 28) scale(0.5)" />
-</svg>`,
-
-  // 8. Merge Master (5 PRs)
-  'merge-master-5': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="mintGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#34D399" />
-      <stop offset="50%" stop-color="#059669" />
-      <stop offset="100%" stop-color="#064E3B" />
-    </linearGradient>
-    <linearGradient id="neonMintGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#A7F3D0" />
-      <stop offset="100%" stop-color="#34D399" />
-    </linearGradient>
-    <radialGradient id="mintGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="mintBlur">
-      <feGaussianBlur stdDeviation="3.5" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#mintGlow)" class="glow-core" />
-
-  <g class="orbit-outer">
-    <circle cx="100" cy="100" r="85" fill="none" stroke="url(#mintGrad)" stroke-width="2" stroke-dasharray="6 8" stroke-opacity="0.65" />
-    <circle cx="100" cy="15" r="3.5" fill="#34D399" />
-    <circle cx="100" cy="185" r="3.5" fill="#34D399" />
-  </g>
-
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="70" fill="none" stroke="url(#neonMintGrad)" stroke-width="1.5" stroke-dasharray="40 20" stroke-opacity="0.5" />
-  </g>
-
-  <polygon points="100,35 155,65 155,135 100,165 45,135 45,65" fill="#111E18" stroke="#1E293B" stroke-width="3" />
-  <polygon points="100,42 148,68 148,132 100,158 52,132 52,68" fill="none" stroke="url(#mintGrad)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <path d="M 100 70 L 100 135" fill="none" stroke="#10B981" stroke-width="4" stroke-linecap="round" />
-  <path d="M 75 75 C 75 95, 100 95, 100 115" fill="none" stroke="url(#neonMintGrad)" stroke-width="3.5" stroke-linecap="round" />
-  <path d="M 125 75 C 125 95, 100 95, 100 115" fill="none" stroke="url(#neonMintGrad)" stroke-width="3.5" stroke-linecap="round" />
-
-  <circle cx="100" cy="70" r="4.5" fill="#111E18" stroke="#10B981" stroke-width="2.5" />
-  <circle cx="75" cy="75" r="4" fill="#111E18" stroke="#34D399" stroke-width="2.5" />
-  <circle cx="125" cy="75" r="4" fill="#111E18" stroke="#34D399" stroke-width="2.5" />
-  <circle cx="100" cy="130" r="4.5" fill="#111E18" stroke="#10B981" stroke-width="2.5" />
-
-  <circle class="node-pulse-anim" cx="100" cy="108" r="9" fill="url(#mintGrad)" stroke="#A7F3D0" stroke-width="2" filter="url(#mintBlur)" />
-
-  <path d="M 88 50 L 92 56 L 100 48 L 108 56 L 112 50 L 108 60 L 92 60 Z" fill="url(#neonMintGrad)" stroke="#10B981" stroke-width="1" stroke-linejoin="round" />
-</svg>`,
-
-  // 9. Merge Champion (10 PRs)
-  'merge-master-10': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="emeraldChampionGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#34D399" />
-      <stop offset="50%" stop-color="#10B981" />
-      <stop offset="100%" stop-color="#064E3B" />
-    </linearGradient>
-    <linearGradient id="goldHighlight" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FDE047" />
-      <stop offset="100%" stop-color="#CA8A04" />
-    </linearGradient>
-    <linearGradient id="neonMintGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#A7F3D0" />
-      <stop offset="100%" stop-color="#34D399" />
-    </linearGradient>
-    <radialGradient id="championGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="championBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#championGlow)" class="glow-core" />
-
-  <g class="orbit-outer">
-    <polygon points="100,10 178,55 178,145 100,190 22,145 22,55" fill="none" stroke="url(#emeraldChampionGrad)" stroke-width="2" stroke-dasharray="10 12" stroke-opacity="0.55" />
-    <circle cx="100" cy="10" r="3.5" fill="#FDE047" />
-    <circle cx="100" cy="190" r="3.5" fill="#FDE047" />
-  </g>
-
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="74" fill="none" stroke="url(#neonMintGrad)" stroke-width="1.5" stroke-dasharray="50 30" stroke-opacity="0.45" />
-  </g>
-
-  <polygon points="100,32 158,62 158,138 100,168 42,138 42,62" fill="#0B1310" stroke="#1E293B" stroke-width="3.5" />
-  <polygon points="100,40 150,66 150,134 100,160 50,134 50,66" fill="none" stroke="url(#emeraldChampionGrad)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <path d="M 52,110 C 45,90 52,70 65,65 M 148,110 C 155,90 148,70 135,65" fill="none" stroke="url(#neonMintGrad)" stroke-width="1.5" stroke-dasharray="4 4" stroke-opacity="0.4" />
-
-  <path d="M 100 68 L 100 138" fill="none" stroke="#10B981" stroke-width="4" stroke-linecap="round" />
-  <path d="M 68 75 C 68 100, 100 100, 100 125" fill="none" stroke="url(#neonMintGrad)" stroke-width="3" stroke-linecap="round" />
-  <path d="M 84 82 C 84 95, 100 95, 100 108" fill="none" stroke="url(#neonMintGrad)" stroke-width="3" stroke-linecap="round" />
-  <path d="M 132 75 C 132 100, 100 100, 100 125" fill="none" stroke="url(#neonMintGrad)" stroke-width="3" stroke-linecap="round" />
-  <path d="M 116 82 C 116 95, 100 95, 100 108" fill="none" stroke="url(#neonMintGrad)" stroke-width="3" stroke-linecap="round" />
-
-  <path class="sparkle-a" d="M 58 135 L 60 138 L 63 135 L 60 132 Z" fill="#FDE047" opacity="0.6" />
-  <path class="sparkle-b" d="M 142 135 L 144 138 L 147 135 L 144 132 Z" fill="#FDE047" opacity="0.6" />
-
-  <circle cx="100" cy="68" r="4.5" fill="#0B1310" stroke="#10B981" stroke-width="2.5" />
-  <circle cx="68" cy="75" r="4" fill="#0B1310" stroke="#34D399" stroke-width="2.5" />
-  <circle cx="84" cy="82" r="3.5" fill="#0B1310" stroke="#34D399" stroke-width="2" />
-  <circle cx="132" cy="75" r="4" fill="#0B1310" stroke="#34D399" stroke-width="2.5" />
-  <circle cx="116" cy="82" r="3.5" fill="#0B1310" stroke="#34D399" stroke-width="2" />
-  <circle cx="100" cy="132" r="4.5" fill="#0B1310" stroke="#10B981" stroke-width="2.5" />
-
-  <circle class="node-pulse-anim" cx="100" cy="114" r="10" fill="url(#emeraldChampionGrad)" stroke="#A7F3D0" stroke-width="2" filter="url(#championBlur)" />
-
-  <path d="M 82 52 L 88 40 L 94 48 L 100 36 L 106 48 L 112 40 L 118 52" fill="none" stroke="url(#goldHighlight)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#championBlur)" />
-</svg>`,
-
-  // 10. Merge Legend (25 PRs)
-  'merge-master-25': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="mergeLegendEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6EE7B7" />
-      <stop offset="50%" stop-color="#10B981" />
-      <stop offset="100%" stop-color="#059669" />
-    </linearGradient>
-    <linearGradient id="mergeLegendGold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFE082" />
-      <stop offset="50%" stop-color="#FFB300" />
-      <stop offset="100%" stop-color="#FF8F00" />
-    </linearGradient>
-    <linearGradient id="mergeLegendTeal" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#5EEAD4" />
-      <stop offset="100%" stop-color="#14B8A6" />
-    </linearGradient>
-    <radialGradient id="mergeLegendGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.3" />
-      <stop offset="70%" stop-color="#065F46" stop-opacity="0.1" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="mergeLegendBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#mergeLegendGlow)" class="glow-core" />
-
-  <g class="orbit-outer">
-    <circle cx="100" cy="100" r="86" fill="none" stroke="url(#mergeLegendEmerald)" stroke-width="2" stroke-dasharray="7 7" stroke-opacity="0.65" />
-    <circle cx="100" cy="14" r="3.5" fill="#6EE7B7" />
-    <circle cx="100" cy="186" r="3.5" fill="#6EE7B7" />
-    <circle cx="14" cy="100" r="2.5" fill="#10B981" />
-    <circle cx="186" cy="100" r="2.5" fill="#10B981" />
-  </g>
-
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#mergeLegendTeal)" stroke-width="1.5" stroke-dasharray="30 20" stroke-opacity="0.5" />
-  </g>
-
-  <polygon points="100,32 158,62 158,138 100,168 42,138 42,62" fill="#11121F" stroke="#1E293B" stroke-width="3" />
-  <polygon points="100,40 150,66 150,134 100,160 50,134 50,66" fill="none" stroke="url(#mergeLegendEmerald)" stroke-width="1.5" stroke-opacity="0.75" />
-
-  <path d="M 65 70 C 65 70, 70 85, 85 95 L 100 105" fill="none" stroke="url(#mergeLegendEmerald)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 135 70 C 135 70, 130 85, 115 95 L 100 105" fill="none" stroke="url(#mergeLegendEmerald)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 100 105 L 100 140 M 90 130 L 100 140 L 110 130" fill="none" stroke="url(#mergeLegendGold)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#mergeLegendBlur)" />
-
-  <circle cx="65" cy="70" r="5" fill="#6EE7B7" opacity="0.9" />
-  <circle cx="135" cy="70" r="5" fill="#6EE7B7" opacity="0.9" />
-  <circle cx="100" cy="105" r="6" fill="url(#mergeLegendGold)" filter="url(#mergeLegendBlur)" />
-
-  <path d="M 82 60 L 88 48 L 94 56 L 100 44 L 106 56 L 112 48 L 118 60" fill="none" stroke="url(#mergeLegendGold)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#mergeLegendBlur)" />
-
-  <text x="100" y="88" text-anchor="middle" dominant-baseline="middle" fill="url(#mergeLegendGold)" font-size="16" font-weight="bold" font-family="monospace" opacity="0.85">25</text>
-  <polygon class="sparkle-a" points="100,55 102,63 110,65 102,67 100,75 98,67 90,65 98,63" fill="#6EE7B7" transform="translate(-38, -22) scale(0.5)" />
-  <polygon class="sparkle-b" points="100,55 102,63 110,65 102,67 100,75 98,67 90,65 98,63" fill="#FFE082" transform="translate(38, 32) scale(0.5)" />
-</svg>`,
-
-  // 11. Week Warrior (7-day streak)
-  'streak-7': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="fireGrad" x1="0%" y1="100%" x2="0%" y2="0%">
-      <stop offset="0%" stop-color="#EA580C" />
-      <stop offset="60%" stop-color="#F97316" />
-      <stop offset="100%" stop-color="#FDE047" />
-    </linearGradient>
-    <linearGradient id="orangeRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#F97316" />
-      <stop offset="100%" stop-color="#C2410C" />
-    </linearGradient>
-    <radialGradient id="fireGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#F97316" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="fireBlur">
-      <feGaussianBlur stdDeviation="3.5" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#fireGlow)" class="glow-core" />
-
-  <g class="orbit-outer-fast">
-    <circle cx="100" cy="100" r="84" fill="none" stroke="url(#orangeRingGrad)" stroke-width="2" stroke-dasharray="10 8" stroke-opacity="0.65" />
-    <circle cx="100" cy="16" r="3" fill="#F97316" />
-    <circle cx="100" cy="184" r="3" fill="#F97316" />
-  </g>
-
-  <g class="orbit-inner-fast">
-    <circle cx="100" cy="100" r="70" fill="none" stroke="#FDBA74" stroke-width="1.5" stroke-dasharray="40 20" stroke-opacity="0.45" />
-  </g>
-
-  <polygon points="100,35 155,65 155,135 100,165 45,135 45,65" fill="#1A1310" stroke="#1E293B" stroke-width="3" />
-  <polygon points="100,42 148,68 148,132 100,158 52,132 52,68" fill="none" stroke="url(#orangeRingGrad)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <path class="flame-anim" d="M 100 135 C 75 135 70 105 85 85 C 70 100 80 120 90 105 C 80 80 100 50 100 50 C 100 50 120 80 110 105 C 120 120 130 100 115 85 C 130 105 125 135 100 135 Z" fill="url(#fireGrad)" filter="url(#fireBlur)" />
-</svg>`,
-
-  // 12. Month Master (30-day streak)
-  'streak-30': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="monthFireGrad" x1="0%" y1="100%" x2="0%" y2="0%">
-      <stop offset="0%" stop-color="#EA580C" />
-      <stop offset="40%" stop-color="#F97316" />
-      <stop offset="80%" stop-color="#FB923C" />
-      <stop offset="100%" stop-color="#FEF08A" />
-    </linearGradient>
-    <linearGradient id="monthGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#F59E0B" />
-      <stop offset="100%" stop-color="#D97706" />
-    </linearGradient>
-    <radialGradient id="monthGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#EA580C" stop-opacity="0.32" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="monthBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#monthGlow)" class="glow-core" />
-
-  <g class="orbit-outer">
-    <polygon points="100,10 178,55 178,145 100,190 22,145 22,55" fill="none" stroke="url(#monthGoldGrad)" stroke-width="2.0" stroke-dasharray="12 10" stroke-opacity="0.65" />
-    <circle cx="100" cy="10" r="3.5" fill="#F59E0B" />
-    <circle cx="178" cy="55" r="3.5" fill="#F59E0B" />
-    <circle cx="178" cy="145" r="3.5" fill="#F59E0B" />
-    <circle cx="100" cy="190" r="3.5" fill="#F59E0B" />
-    <circle cx="22" cy="145" r="3.5" fill="#F59E0B" />
-    <circle cx="22" cy="55" r="3.5" fill="#F59E0B" />
-  </g>
-
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="#FED7AA" stroke-width="1.5" stroke-dasharray="30 25 15 25" stroke-opacity="0.5" />
-  </g>
-
-  <polygon points="100,32 158,62 158,138 100,168 42,138 42,62" fill="#1E140F" stroke="#1E293B" stroke-width="3.5" />
-  <polygon points="100,40 150,66 150,134 100,160 50,134 50,66" fill="none" stroke="url(#monthGoldGrad)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <circle class="sparkle-a" cx="70" cy="130" r="2" fill="#FDBA74" opacity="0.6" />
-  <circle class="sparkle-b" cx="130" cy="130" r="2.5" fill="#FDBA74" opacity="0.4" />
-
-  <path d="M 85 130 C 70 130 65 105 78 90 C 70 100 75 115 82 105 C 75 85 90 70 90 70 C 90 70 100 88 95 108 C 100 118 105 105 98 92 C 105 108 100 130 85 130 Z" fill="url(#monthFireGrad)" opacity="0.85" />
-  <path d="M 115 130 C 100 130 95 108 102 92 C 95 105 100 118 105 108 C 100 88 110 70 110 70 C 110 70 125 85 118 105 C 125 115 130 100 122 90 C 135 105 130 130 115 130 Z" fill="url(#monthFireGrad)" opacity="0.85" />
-  <path class="flame-anim" d="M 100 135 C 72 135 68 105 82 82 C 68 98 78 118 88 102 C 78 75 100 42 100 42 C 100 42 122 75 112 102 C 122 118 132 98 118 82 C 132 105 128 135 100 135 Z" fill="url(#monthFireGrad)" filter="url(#monthBlur)" />
-
-  <path d="M 88 44 L 92 50 L 100 40 L 108 50 L 112 44 L 106 54 L 94 54 Z" fill="url(#monthGoldGrad)" />
-
-  <text x="100" y="114" font-family="system-ui, -apple-system, sans-serif" font-size="32" font-weight="950" fill="#0A0B10" text-anchor="middle" opacity="0.85">30</text>
-</svg>`,
-
-  // 13. Perfect Score
-  'perfect-score': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="goldSealGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FEF08A" />
-      <stop offset="40%" stop-color="#FACC15" />
-      <stop offset="80%" stop-color="#EAB308" />
-      <stop offset="100%" stop-color="#A16207" />
-    </linearGradient>
-    <linearGradient id="goldNeon" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FEF08A" />
-      <stop offset="100%" stop-color="#FACC15" />
-    </linearGradient>
-    <radialGradient id="goldGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#EAB308" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="goldBlur">
-      <feGaussianBlur stdDeviation="3.5" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#goldGlow)" class="glow-core" />
-
-  <g class="orbit-outer">
-    <polygon points="100,10 178,55 178,145 100,190 22,145 22,55" fill="none" stroke="url(#goldSealGrad)" stroke-width="2" stroke-dasharray="10 12" stroke-opacity="0.65" />
-    <circle cx="100" cy="10" r="3.5" fill="#FACC15" />
-    <circle cx="100" cy="190" r="3.5" fill="#FACC15" />
-  </g>
-
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="74" fill="none" stroke="url(#goldNeon)" stroke-width="1.5" stroke-dasharray="50 30" stroke-opacity="0.45" />
-  </g>
-
-  <polygon points="100,32 158,62 158,138 100,168 42,138 42,62" fill="#1A180F" stroke="#1E293B" stroke-width="3.5" />
-  <polygon points="100,40 150,66 150,134 100,160 50,134 50,66" fill="none" stroke="url(#goldSealGrad)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <circle class="sparkle-a" cx="70" cy="130" r="2" fill="#FEF08A" opacity="0.6" />
-  <circle class="sparkle-b" cx="130" cy="130" r="2.5" fill="#FEF08A" opacity="0.4" />
-
-  <circle cx="100" cy="104" r="38" fill="none" stroke="url(#goldSealGrad)" stroke-width="3" stroke-dasharray="8 8" stroke-opacity="0.75" />
-  <circle cx="100" cy="104" r="28" fill="#292518" stroke="url(#goldNeon)" stroke-width="1.5" stroke-opacity="0.45" />
-
-  <path d="M 82 104 L 94 116 L 122 86" fill="none" stroke="url(#goldNeon)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#goldBlur)" />
-  <path d="M 85 45 L 90 52 L 100 42 L 110 52 L 115 45 L 110 58 L 90 58 Z" fill="url(#goldNeon)" stroke="#EAB308" stroke-width="1.5" stroke-linejoin="round" />
-</svg>`,
-
-  // 14. Early Adopter
-  'early-adopter': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="cyberCyan" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#22D3EE" />
-      <stop offset="50%" stop-color="#06B6D4" />
-      <stop offset="100%" stop-color="#0891B2" />
-    </linearGradient>
-    <linearGradient id="cyberIndigo" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#818CF8" />
-      <stop offset="100%" stop-color="#4F46E5" />
-    </linearGradient>
-    <linearGradient id="rocketGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="60%" stop-color="#E2E8F0" />
-      <stop offset="100%" stop-color="#94A3B8" />
-    </linearGradient>
-    <linearGradient id="flameGrad" x1="0%" y1="100%" x2="0%" y2="0%">
-      <stop offset="0%" stop-color="#EF4444" stop-opacity="0" />
-      <stop offset="50%" stop-color="#F97316" stop-opacity="0.8" />
-      <stop offset="100%" stop-color="#FBBF24" stop-opacity="1" />
-    </linearGradient>
-    <radialGradient id="portalGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.32" />
-      <stop offset="100%" stop-color="#0B0C10" stop-opacity="0" />
-    </radialGradient>
-    <filter id="cyanBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#portalGlow)" class="glow-core" />
-
-  <g class="orbit-outer">
-    <circle cx="100" cy="100" r="85" fill="none" stroke="url(#cyberCyan)" stroke-width="2" stroke-dasharray="15 10 5 10" stroke-opacity="0.75" />
-    <circle cx="100" cy="15" r="3.5" fill="#22D3EE" />
-    <circle cx="15" cy="100" r="3.5" fill="#22D3EE" />
-    <circle cx="100" cy="185" r="3.5" fill="#22D3EE" />
-    <circle cx="185" cy="100" r="3.5" fill="#22D3EE" />
-  </g>
-
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#cyberIndigo)" stroke-width="1.5" stroke-dasharray="40 25 15 25" stroke-opacity="0.5" />
-  </g>
-
-  <polygon points="100,35 150,60 150,140 100,165 50,140 50,60" fill="#0F172A" stroke="url(#cyberCyan)" stroke-width="2.5" filter="url(#cyanBlur)" />
-
-  <path class="sparkle-a" d="M 68 55 L 70 58 L 73 55 L 70 52 Z" fill="#22D3EE" />
-  <path class="sparkle-b" d="M 132 55 L 134 58 L 137 55 L 134 52 Z" fill="#22D3EE" />
-
-  <g class="rocket-anim">
-    <path class="rocket-flame-anim" d="M 92 125 L 100 155 L 108 125 Z" fill="url(#flameGrad)" />
-    <path d="M 95 125 L 100 145 L 105 125 Z" fill="#FBBF24" />
-    <path d="M 75 120 C 75 120, 80 125, 90 120 L 90 95 Z" fill="url(#cyberIndigo)" stroke="url(#cyberCyan)" stroke-width="1" />
-    <path d="M 125 120 C 125 120, 120 125, 110 120 L 110 95 Z" fill="url(#cyberIndigo)" stroke="url(#cyberCyan)" stroke-width="1" />
-    <path d="M 90 120 L 90 85 C 90 65, 100 50, 100 50 C 100 50, 110 65, 110 85 L 110 120 Z" fill="url(#rocketGrad)" stroke="#475569" stroke-width="1.5" />
-    <circle cx="100" cy="85" r="6" fill="#0F172A" stroke="url(#cyberCyan)" stroke-width="1.5" />
-    <circle cx="98" cy="83" r="1.5" fill="#FFFFFF" opacity="0.8" />
-    <path d="M 93 70 C 97 60, 100 52, 100 52 C 100 52, 103 60, 107 70 Z" fill="url(#cyberCyan)" />
-  </g>
-</svg>`,
-
-  // 15. Verified Contributor (POW-1)
-  'pow-1': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="powEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#34D399" />
-      <stop offset="100%" stop-color="#059669" />
-    </linearGradient>
-    <linearGradient id="powMint" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#A7F3D0" />
-      <stop offset="100%" stop-color="#34D399" />
-    </linearGradient>
-    <radialGradient id="powGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="powBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#powGlow)" class="glow-core" />
-
-  <g class="orbit-outer-fast">
-    <circle cx="100" cy="100" r="84" fill="none" stroke="url(#powEmerald)" stroke-width="2" stroke-dasharray="10 8" stroke-opacity="0.65" />
-    <circle cx="100" cy="16" r="3.5" fill="#34D399" />
-    <circle cx="100" cy="184" r="3.5" fill="#34D399" />
-  </g>
-
-  <g class="orbit-inner-fast">
-    <circle cx="100" cy="100" r="70" fill="none" stroke="#A7F3D0" stroke-width="1.5" stroke-dasharray="40 20" stroke-opacity="0.45" />
-  </g>
-
-  <polygon points="100,35 155,65 155,135 100,165 45,135 45,65" fill="#111E18" stroke="#1E293B" stroke-width="3" />
-  <polygon points="100,42 148,68 148,132 100,158 52,132 52,68" fill="none" stroke="url(#powEmerald)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <path d="M 80 102 L 94 116 L 124 84" fill="none" stroke="url(#powMint)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#powBlur)" />
-  <path d="M 94 116 L 94 135" fill="none" stroke="#10B981" stroke-width="3" stroke-linecap="round" opacity="0.75" />
-</svg>`,
-
-  // 16. Impact Maker (POW-10)
-  'pow-10': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="impactCyan" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#22D3EE" />
-      <stop offset="100%" stop-color="#0891B2" />
-    </linearGradient>
-    <linearGradient id="impactBlue" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#3B82F6" />
-      <stop offset="100%" stop-color="#1D4ED8" />
-    </linearGradient>
-    <radialGradient id="impactGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="impactBlur">
-      <feGaussianBlur stdDeviation="3.5" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#impactGlow)" class="glow-core" />
-
-  <g class="orbit-outer">
-    <polygon points="100,12 176,56 176,144 100,188 24,144 24,56" fill="none" stroke="url(#impactCyan)" stroke-width="2" stroke-dasharray="8 10" stroke-opacity="0.65" />
-  </g>
-
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#impactBlue)" stroke-width="1.5" stroke-dasharray="40 20" stroke-opacity="0.5" />
-  </g>
-
-  <polygon points="100,32 158,62 158,138 100,168 42,138 42,62" fill="#0F1B1F" stroke="#1E293B" stroke-width="3.5" />
-  <polygon points="100,40 150,66 150,134 100,160 50,134 50,66" fill="none" stroke="url(#impactCyan)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <circle class="sparkle-a" cx="65" cy="55" r="2" fill="#22D3EE" opacity="0.6" />
-  <circle class="sparkle-b" cx="135" cy="55" r="2.5" fill="#22D3EE" opacity="0.4" />
-
-  <path d="M 68 105 L 82 119 L 110 89" fill="none" stroke="#3B82F6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.8" />
-  <path d="M 85 97 L 98 111 L 132 75" fill="none" stroke="url(#impactCyan)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#impactBlur)" />
-  <path d="M 88 44 L 92 50 L 100 40 L 108 50 L 112 44 L 106 54 L 94 54 Z" fill="url(#impactCyan)" stroke="#0891B2" stroke-width="1" />
-</svg>`,
-
-  // 17. FirstMate Mentor
-  'firstmate-mentor': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="aiIndigo" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#A855F7" />
-      <stop offset="50%" stop-color="#6366F1" />
-      <stop offset="100%" stop-color="#3B82F6" />
-    </linearGradient>
-    <linearGradient id="aiCyan" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#E0E7FF" />
-      <stop offset="50%" stop-color="#A5B4FC" />
-      <stop offset="100%" stop-color="#38BDF8" />
-    </linearGradient>
-    <linearGradient id="aiCore" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#F472B6" />
-      <stop offset="50%" stop-color="#C084FC" />
-      <stop offset="100%" stop-color="#60A5FA" />
-    </linearGradient>
-    <radialGradient id="aiGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.32" />
-      <stop offset="60%" stop-color="#3B82F6" stop-opacity="0.12" />
-      <stop offset="100%" stop-color="#0B0C10" stop-opacity="0" />
-    </radialGradient>
-    <filter id="aiNeonBlur">
-      <feGaussianBlur stdDeviation="3.5" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#aiGlow)" class="glow-core" />
-
-  <g class="orbit-outer">
-    <circle cx="100" cy="100" r="85" fill="none" stroke="url(#aiIndigo)" stroke-width="2" stroke-dasharray="12 8" stroke-opacity="0.75" />
-    <circle cx="100" cy="15" r="3.5" fill="#38BDF8" />
-    <circle cx="100" cy="185" r="3.5" fill="#C084FC" />
-  </g>
-
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#aiCyan)" stroke-width="1.5" stroke-dasharray="36 18" stroke-opacity="0.5" />
-    <circle cx="28" cy="100" r="2.5" fill="#A855F7" />
-    <circle cx="172" cy="100" r="2.5" fill="#38BDF8" />
-  </g>
-
-  <polygon points="100,34 156,66 156,134 100,166 44,134 44,66" fill="#10111A" stroke="#1E2033" stroke-width="3" />
-  <polygon points="100,41 149,69 149,131 100,159 51,131 51,69" fill="none" stroke="url(#aiIndigo)" stroke-width="1.5" stroke-opacity="0.85" />
-
-  <path d="M 72 82 Q 80 62 100 62 Q 120 62 128 82 Q 138 98 126 116 Q 116 128 100 138 Q 84 128 74 116 Q 62 98 72 82 Z" fill="none" stroke="url(#aiCyan)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#aiNeonBlur)" />
-
-  <g class="brain-anim">
-    <circle cx="100" cy="98" r="14" fill="url(#aiCore)" opacity="0.95" />
-    <circle cx="100" cy="98" r="7" fill="#FFFFFF" opacity="0.9" filter="url(#aiNeonBlur)" />
-  </g>
-</svg>`,
-
-  // 18. Curator
-  'curator': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="bookmarkBlue" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#60A5FA" />
-      <stop offset="100%" stop-color="#2563EB" />
-    </linearGradient>
-    <linearGradient id="curatorPurple" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#C084FC" />
-      <stop offset="100%" stop-color="#7C3AED" />
-    </linearGradient>
-    <radialGradient id="bookmarkGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="bookmarkBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#bookmarkGlow)" class="glow-core" />
-
-  <g class="orbit-outer">
-    <circle cx="100" cy="100" r="84" fill="none" stroke="url(#bookmarkBlue)" stroke-width="2" stroke-dasharray="10 8" stroke-opacity="0.65" />
-    <circle cx="100" cy="16" r="3" fill="#60A5FA" />
-    <circle cx="100" cy="184" r="3" fill="#60A5FA" />
-  </g>
-
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="70" fill="none" stroke="url(#curatorPurple)" stroke-width="1.5" stroke-dasharray="40 20" stroke-opacity="0.45" />
-  </g>
-
-  <polygon points="100,35 155,65 155,135 100,165 45,135 45,65" fill="#10151E" stroke="#1E293B" stroke-width="3" />
-  <polygon points="100,42 148,68 148,132 100,158 52,132 52,68" fill="none" stroke="url(#bookmarkBlue)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <path d="M 82 50 L 118 50 L 118 135 L 100 120 L 82 135 Z" fill="none" stroke="url(#bookmarkBlue)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-  <polygon class="node-pulse-anim" points="100,82 108,95 100,108 92,95" fill="#60A5FA" filter="url(#bookmarkBlur)" />
-</svg>`,
-
-  // 19. Proof of Work Legend (20 verified PRs)
-  'pow-20': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="pow20Gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FDE68A" />
-      <stop offset="50%" stop-color="#FB923C" />
-      <stop offset="100%" stop-color="#EA580C" />
-    </linearGradient>
-    <linearGradient id="pow20Emerald" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6EE7B7" />
-      <stop offset="100%" stop-color="#10B981" />
-    </linearGradient>
-    <radialGradient id="pow20Glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#FB923C" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="pow20Blur">
-      <feGaussianBlur stdDeviation="3.5" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#pow20Glow)" class="glow-core" />
-  <g class="orbit-outer-fast">
-    <polygon points="100,10 178,55 178,145 100,190 22,145 22,55" fill="none" stroke="url(#pow20Gold)" stroke-width="2" stroke-dasharray="10 8" stroke-opacity="0.7" />
-    <circle cx="100" cy="10" r="3.5" fill="#FDE68A" />
-    <circle cx="100" cy="190" r="3.5" fill="#FB923C" />
-  </g>
-  <g class="orbit-inner-fast">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#pow20Emerald)" stroke-width="1.5" stroke-dasharray="40 20" stroke-opacity="0.55" />
-  </g>
-  <polygon points="100,32 158,62 158,138 100,168 42,138 42,62" fill="#1B130E" stroke="#1E293B" stroke-width="3.5" />
-  <polygon points="100,40 150,66 150,134 100,160 50,134 50,66" fill="none" stroke="url(#pow20Gold)" stroke-width="1.5" stroke-opacity="0.85" />
-  <path d="M 85 52 L 90 60 L 100 48 L 110 60 L 115 52 L 109 65 L 91 65 Z" fill="url(#pow20Gold)" stroke="#EA580C" stroke-width="1" />
-  <text x="100" y="112" font-family="system-ui, -apple-system, sans-serif" font-size="44" font-weight="900" fill="url(#pow20Gold)" text-anchor="middle" filter="url(#pow20Blur)">20</text>
-  <path d="M 80 128 L 94 140 L 122 118" fill="none" stroke="url(#pow20Emerald)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-</svg>`,
-
-  // 20. Project Builder (1 live project)
-  'project-1': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="projBuilderLime" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#DAFA9C" />
-      <stop offset="100%" stop-color="#34D399" />
-    </linearGradient>
-    <linearGradient id="projBuilderEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6EE7B7" />
-      <stop offset="100%" stop-color="#059669" />
-    </linearGradient>
-    <radialGradient id="projBuilderGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#34D399" stop-opacity="0.28" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="projBuilderBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="80" fill="url(#projBuilderGlow)" class="glow-core" />
-  <g class="orbit-outer">
-    <circle cx="100" cy="100" r="84" fill="none" stroke="url(#projBuilderLime)" stroke-width="2" stroke-dasharray="10 8" stroke-opacity="0.65" />
-    <circle cx="100" cy="16" r="3.5" fill="#DAFA9C" />
-    <circle cx="100" cy="184" r="3.5" fill="#34D399" />
-  </g>
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="71" fill="none" stroke="url(#projBuilderEmerald)" stroke-width="1.5" stroke-dasharray="36 18" stroke-opacity="0.5" />
-  </g>
-  <polygon points="100,34 156,66 156,134 100,166 44,134 44,66" fill="#101915" stroke="#1E293B" stroke-width="3.5" />
-  <polygon points="100,41 149,69 149,131 100,159 51,131 51,69" fill="none" stroke="url(#projBuilderLime)" stroke-width="1.5" stroke-opacity="0.85" />
-  <g class="rocket-anim" filter="url(#projBuilderBlur)">
-    <rect x="66" y="72" width="68" height="54" rx="6" fill="#0B130F" stroke="url(#projBuilderLime)" stroke-width="3" />
-    <line x1="66" y1="86" x2="134" y2="86" stroke="#34D399" stroke-width="2" stroke-opacity="0.7" />
-    <circle cx="75" cy="79" r="2.3" fill="#DAFA9C" />
-    <circle cx="83" cy="79" r="2.3" fill="#34D399" />
-    <path d="M 88 113 L 109 94 M 96 94 L 109 94 L 109 107" fill="none" stroke="#DAFA9C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-  </g>
-</svg>`,
-
-  // 21. Project Architect (5 live projects)
-  'project-5': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="projArchGold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FDE68A" />
-      <stop offset="50%" stop-color="#F59E0B" />
-      <stop offset="100%" stop-color="#D97706" />
-    </linearGradient>
-    <linearGradient id="projArchSky" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#7DD3FC" />
-      <stop offset="100%" stop-color="#0284C7" />
-    </linearGradient>
-    <radialGradient id="projArchGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.28" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="projArchBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>${commonStyles}</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#projArchGlow)" class="glow-core" />
-  <g class="orbit-outer-fast">
-    <polygon points="100,12 176,56 176,144 100,188 24,144 24,56" fill="none" stroke="url(#projArchGold)" stroke-width="2" stroke-dasharray="10 8" stroke-opacity="0.65" />
-    <circle cx="100" cy="12" r="3.5" fill="#FDE68A" />
-    <circle cx="100" cy="188" r="3.5" fill="#F59E0B" />
-  </g>
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#projArchSky)" stroke-width="1.5" stroke-dasharray="34 20" stroke-opacity="0.55" />
-  </g>
-  <polygon points="100,32 158,64 158,136 100,168 42,136 42,64" fill="#1A1510" stroke="#1E293B" stroke-width="3.5" />
-  <polygon points="100,40 150,68 150,132 100,160 50,132 50,68" fill="none" stroke="url(#projArchGold)" stroke-width="1.5" stroke-opacity="0.85" />
-  <polygon points="100,60 134,76 100,92 66,76" fill="none" stroke="url(#projArchSky)" stroke-width="2.5" stroke-linejoin="round" />
-  <polyline points="66,92 100,108 134,92" fill="none" stroke="url(#projArchGold)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-  <text x="100" y="142" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="900" fill="url(#projArchGold)" text-anchor="middle" filter="url(#projArchBlur)">5</text>
-</svg>`
+// Self-contained enamel pins. Keep this geometry independent of fonts, filters
+// and external resources so the same SVG works in React, PNG exports and READMEs.
+import { mkdir, writeFile } from 'node:fs/promises';
+
+const ink = '#11152d';
+const white = '#fffcec';
+const gold = 'url(#gold)';
+const ice = 'url(#ice)';
+const enamel = 'url(#enamel)';
+const glass = 'url(#glass)';
+const path = (d, fill, width = 0, stroke = ink) =>
+  `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
+const line = (d, color = ink, width = 3) => path(d, 'none', width, color);
+const oval = (x, y, rx, ry, fill, width = 0) =>
+  `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${ink}" stroke-width="${width}"/>`;
+const dot = (x, y, r, fill, width) => oval(x, y, r, r, fill, width);
+const group = (transform, art) => `<g transform="${transform}">${art}</g>`;
+const pair = art => art + group('translate(200 0) scale(-1 1)', art);
+const glint = (x, y, r, color = white) => group(`translate(${x} ${y}) scale(${r / 10})`,
+  path('M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12', color));
+const gradient = (id, ...colors) =>
+  `<linearGradient id="${id}" x1="0.25" y1="0" x2="0.65" y2="1">${colors.map((color, i) =>
+    `<stop offset="${i / (colors.length - 1)}" stop-color="${color}"/>`).join('')}</linearGradient>`;
+
+const palettes = {
+  mint: ['#eaffaa', '#53efac', '#08a699', '#064f62', '#122344'],
+  azure: ['#e2ffff', '#75efff', '#289fff', '#234bb8', '#191545'],
+  violet: ['#fff1ff', '#edabff', '#a573ff', '#6022b1', '#27134a'],
+  sunset: ['#fff5ab', '#ffbe57', '#ff6244', '#ae2356', '#381744'],
+  rose: ['#fff0fa', '#ffa6c9', '#fc558b', '#ac246a', '#3b154f'],
+  solar: ['#fffdd5', '#ffe681', '#ffa624', '#bc5417', '#53202e'],
 };
 
-let count = 0;
-for (const [id, svgContent] of Object.entries(badges)) {
-  const filePath = path.join(outDir, `${id}.svg`);
-  fs.writeFileSync(filePath, svgContent.trim());
-  count++;
+// Chunky number outlines stay legible even on hosts without embedded fonts.
+const digits = {
+  0: 'M0 -6 Q0 -10 5 -10 Q10 -10 10 -6 V6 Q10 10 5 10 Q0 10 0 6 Z',
+  1: 'M1 -6 L6 -10 V10 M1 10 H11',
+  2: 'M0 -6 Q0 -10 5 -10 Q10 -10 10 -6 V-4 C10 1 0 1 0 10 H10',
+  3: 'M0 -10 H10 L4 -2 Q10 -3 10 3 V5 Q10 12 0 9',
+  5: 'M10 -10 H1 L0 0 Q10 -4 10 4 V5 Q10 12 0 9',
+  7: 'M0 -10 H11 L3 10',
+};
+function plate(number, metal) {
+  const chars = String(number).split('');
+  const w = 18 + 8 * chars.length;
+  const edge = `M${100-w} 157 L${106-w} 150 H${94+w} L${100+w} 157 V176 L${92+w} 185 H${108-w} L${100-w} 176 Z`;
+  return group('translate(0 3)', path(edge, ink, 5)) + path(edge, metal, 4) +
+    chars.map((d,i) => group(`translate(${95 + (i-(chars.length-1)/2)*16} 167)`,line(digits[d],ink,4.5))).join('');
 }
 
-console.log(`Successfully generated ${count} animated badge SVGs in ${outDir}`);
+function pin(title, palette, art, count, gilded = false) {
+  const [light, bright, mid, deep, dark] = palettes[palette];
+  const metal = gilded ? gold : ice;
+  const rays = Array.from({length:16}, (_,i) => group(`rotate(${22.5*i} 100 94)`,
+    path('M100 94 L85 0 H102 Z', white))).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-labelledby="name" stroke-linejoin="round" stroke-linecap="round">
+<title id="name">${title} · FirstIssue.dev</title>
+<defs>
+${gradient('gold','#fffada','#ffd56a','#ee8b26','#fff2a2','#ffc048')}
+${gradient('ice','#ffffff','#e0f1ff','#92a8d9','#fcffff','#a1bde2')}
+${gradient('enamel',light,bright,mid,deep)}
+${gradient('sky',dark,deep,mid)}
+${gradient('glass','#181239','#26308b','#277fea','#76ffff')}
+${gradient('fire','#fffa93','#ffb32d','#ff5f35','#ce224d')}
+<clipPath id="field"><circle cx="100" cy="97" r="74"/></clipPath>
+<style>@media (prefers-reduced-motion:no-preference){.spark{animation:glimmer 4.8s ease-in-out infinite}@keyframes glimmer{0%,38%,62%,100%{opacity:1}50%{opacity:.25}}}</style>
+</defs>
+${dot(100,102,87,dark,4)}
+${dot(100,97,87,metal,4)}
+${dot(100,97,79,mid,3)}
+${dot(100,97,74,'url(#sky)',3)}
+<g clip-path="url(#field)">
+<g opacity=".08">${rays}</g>
+${path('M21 134 Q100 85 179 134 V175 H21 Z',deep)}
+${path('M10 157 Q100 103 190 157 V178 H10 Z',dark)}
+${pair(glint(49,67,5,light)+dot(73,40,2,bright)+dot(42,119,2.2,white)+dot(60,136,2,bright))}
+</g>
+${line('M27 61 A82 82 0 0 1 70 21',white,2.8)}
+${line('M123 176 A82 82 0 0 0 175 130',white,2.5)}
+${art}
+${count ? plate(count,metal) : ''}
+<g class="spark">${glint(34,45,10)+glint(166,140,8)+glint(154,32,4)}</g>
+</svg>`;
+}
+
+// A small family of explorers. The light comes from the upper left.
+const eyes = (y, x = 78) => pair(oval(x,y,6.5,9,ink)+dot(x-1.7,y-3.7,2.5,white));
+const cheeks = y => pair(oval(67,y,7,3.7,'#ff8f87'));
+const smile = (y = 120) => line(`M91 ${y} q9 10 18 0`,ink,4);
+const crown = group('translate(0 -2)',
+  path('M68 37 L86 48 L100 24 L114 48 L132 37 L125 64 Q100 59 75 64 Z',gold,4) +
+  pair(dot(68,37,4,white,2.5))+dot(100,24,5,white,2.5)+path('M100 41 l6 8 -6 7 -6 -7 Z','#e34954',2));
+
+function feline(kind) {
+  const lion = kind === 'lion';
+  const fox = kind === 'fox';
+  const fur = lion ? gold : fox ? 'url(#fire)' : ice;
+  const mane = lion ? path('M100 31 L120 43 L144 42 L151 63 L170 78 L163 102 L170 119 L149 133 L143 151 L116 154 L100 168 L83 154 L58 151 L51 133 L30 119 L37 102 L30 78 L49 63 L56 42 L80 43 Z','#e85d2a',5) : '';
+  const ear = lion ? dot(67,77,17,fur,4)+dot(67,77,9,'#b44d2f') :
+    path('M48 87 Q38 26 48 30 Q73 40 90 67 Z',fur,5)+path('M54 73 L51 45 L73 66 Z','#ff989b',2.7);
+  return mane + pair(ear) +
+    path('M100 56 Q144 56 151 91 L162 104 L151 107 L158 118 Q137 145 100 150 Q63 145 42 118 L49 107 L38 104 L49 91 Q56 56 100 56 Z',fur,4.8)+
+    path('M45 116 Q66 98 100 114 Q134 98 155 116 Q138 143 100 147 Q63 143 45 116',white)+
+    (fox ? pair(path('M55 55 L48 34 L68 47 Z',ink)) : pair(line('M82 61 l4 10 M95 59 l1 9','#6470a0',3)))+
+    eyes(100,77)+cheeks(116)+path('M92 113 Q100 110 108 113 Q107 119 100 121 Q93 119 92 113',ink)+
+    pair(line('M100 121 Q94 132 86 125',ink,3))+
+    (lion ? crown : pair(line('M56 116 l-22 -3 M57 124 l-18 6',ink,3)));
+}
+
+function helmet(robot) {
+  const antenna = robot ? line('M100 55 V30',ink,6)+dot(100,30,9,gold,4) : '';
+  const shell = robot ? 'M48 69 Q48 52 66 52 H134 Q152 52 152 69 V122 Q152 138 134 138 H66 Q48 138 48 122 Z' :
+    'M43 97 A57 58 0 1 1 157 97 Q157 150 100 151 Q43 150 43 97 Z';
+  return antenna+path('M42 159 Q47 120 100 120 Q153 120 158 159 L129 174 H71 Z',ice,4)+
+    pair(path('M52 78 H40 Q32 78 32 90 V111 Q32 120 40 120 H54 Z',gold,4))+
+    path(shell,ice,5)+line('M68 59 Q84 46 105 47',robot?'none':white,5)+
+    path('M100 66 Q147 63 147 99 Q147 133 100 132 Q53 133 53 99 Q53 63 100 66 Z',glass,5)+
+    line('M65 92 Q68 78 89 77','#afefff',4)+
+    (robot ? pair(line('M75 97 v8 M125 97 v8','#b1ffdd',7))+line('M93 109 q7 7 14 0','#caffdd',3) :
+      line('M90 85 V113 M110 90 Q110 103 90 103','#bcffaf',5)+
+      dot(90,85,5,'#bcffaf')+dot(110,90,5,'#bcffaf')+dot(90,113,5,'#bcffaf'))+
+    glint(133,88,7)+path('M79 145 H121 L115 160 H85 Z',ink,3)+line('M92 152 H108','#bbffa3',4);
+}
+const sprout = path('M100 82 Q49 90 40 42 Q90 37 100 82 Z','#8dfa90',5)+
+  path('M100 81 Q105 29 165 30 Q153 86 100 81 Z','#bafa50',5)+
+  line('M63 56 Q92 68 100 87 Q105 66 140 46 M100 85 V107','#13444a',4)+
+  path('M49 122 Q49 85 100 85 Q151 85 151 122 Q151 161 100 161 Q49 161 49 122 Z',ice,5)+
+  line('M65 107 Q74 96 93 96',white,5)+eyes(121,80)+cheeks(132)+smile(130)+glint(148,47,6);
+const rocket = group('rotate(38 100 98)',
+  path('M85 131 Q70 154 100 183 Q130 154 115 131 Z','url(#fire)',4)+
+  path('M94 139 L100 169 L106 139',white)+
+  pair(path('M78 91 Q46 103 57 150 L82 128 Z','#ff6759',4))+
+  path('M78 119 H122 L117 139 H83 Z',gold,4)+
+  path('M100 16 Q143 52 121 123 Q100 132 79 123 Q57 52 100 16 Z',ice,5)+
+  path('M100 16 Q115 29 122 51 Q100 44 78 51 Q85 29 100 16 Z','#ff6557',4)+
+  dot(100,79,20,gold,4)+dot(100,79,14,glass,3)+glint(95,74,6)+line('M100 110 v20',ink,6));
+
+const orbit = group('rotate(-22 100 97)',
+  dot(100,97,53,enamel,5)+path('M55 73 Q74 42 113 51 Q78 57 55 90 Z',white)+
+  path('M48 91 C-30 108 16 145 139 126 Q211 116 154 90 L153 99 C203 116 6 123 47 101 Z',gold,4)+
+  eyes(88,81)+smile(96)+glint(136,72,8))+dot(148,48,9,gold,3);
+const wings = pair(path('M80 86 Q51 93 23 62 Q15 90 35 103 L28 103 Q32 121 49 124 L44 129 Q58 143 81 131 Z',ice,5)+
+  line('M35 103 L54 111 M49 124 L59 126 M34 83 L55 96',ink,3));
+const eagle = wings+path('M54 107 Q54 40 109 39 L104 49 Q131 40 147 48 L134 61 Q157 79 143 108 L155 119 L137 121 L134 136 L116 134 L100 153 L84 134 L66 136 L63 121 L45 119 Z',ice,5)+
+  pair(path('M62 82 Q60 119 98 101 Z',gold,4)+dot(79,97,6,ink)+dot(78,95,2,white))+
+  path('M83 111 L100 101 L117 111 L100 136 Z',gold,4)+line('M81 66 L95 76 M105 76 L119 66','#91a1cc',4);
+const owl = path('M41 42 L82 59 Q100 54 118 59 L159 42 L154 83 Q177 155 100 155 Q23 155 46 83 Z',enamel,5)+
+  pair(dot(73,97,30,ice,4)+dot(73,97,21,gold,3)+dot(73,97,14,ink)+dot(69,92,5,white)+
+    line('M57 62 L79 72',white,5)+oval(80,147,10,6,gold,3))+
+  path('M89 112 L100 102 L111 112 L100 129 Z',gold,4);
+const trophy = wings+path('M92 93 H108 Q103 129 126 133 H74 Q97 129 92 93 Z',gold,4)+
+  path('M55 50 H145 Q146 115 100 118 Q54 115 55 50 Z',gold,5)+
+  line('M68 66 Q68 85 79 94',white,5)+path('M55 42 H145 Q153 49 145 56 H55 Q47 49 55 42 Z',gold,4)+
+  path('M100 63 L106 75 L120 77 L110 87 L112 100 L100 94 L88 100 L90 87 L80 77 L94 75 Z',enamel,3)+
+  path('M73 130 H127 L134 147 H66 Z',gold,4);
+function flame(large) {
+  return (large ? wings : '') +
+    path('M60 77 Q83 69 87 26 Q125 46 126 77 Q139 69 144 54 Q180 134 108 155 Q47 158 44 112 Q40 83 60 57 Z','url(#fire)',5)+
+    path('M65 115 Q64 140 100 146 Q152 138 120 91 L116 106 Q110 83 93 74 Q91 95 80 102 L73 93 Z','#fff5a3')+
+    eyes(115,82)+smile(121)+line('M79 79 L91 63',white,4)+(large ? glint(99,54,10) : '');
+}
+const jewel = path('M26 82 L64 43 H136 L174 82 L100 161 Z',glass,5)+
+  path('M26 82 L64 43 H136 L174 82 Z','#80edff',4)+
+  path('M66 82 L100 43 L134 82 L100 161 Z','#38acff',4)+
+  path('M66 82 L100 43 L134 82 Z',white,4)+
+  line('M64 43 L66 82 M136 43 L134 82 M100 82 V148',ink,3)+
+  glint(66,79,17)+glint(150,57,10)+glint(49,117,7);
+const dawn = dot(100,87,41,gold,5)+line('M46 88 H154 M60 100 H140 M77 113 H123','#d9532f',5)+
+  path('M30 130 L75 72 L103 113 L132 87 L168 132 Q100 202 30 130 Z',glass,4)+
+  path('M52 101 L75 72 L97 104 L80 98 L72 111 L66 97 Z',ice,3)+
+  line('M67 142 L113 120 L101 137 L125 133','#ffa83d',5)+
+  line('M96 66 Q102 65 106 71 Q108 64 116 63 M121 43 q5 -2 9 3 q1 -5 7 -7',ink,3);
+const shield = path('M100 31 Q128 51 157 52 Q165 128 100 164 Q35 128 43 52 Q72 51 100 31 Z',ice,5)+
+  path('M100 48 Q119 61 144 64 Q145 116 100 147 Q55 116 56 64 Q81 61 100 48 Z',enamel,4)+
+  line('M75 94 L93 112 L127 77',ink,20)+line('M75 94 L93 112 L127 77',white,12)+glint(58,60,10);
+const sword = group('rotate(42 100 97)',
+  path('M100 2 L119 38 L113 116 H87 L81 38 Z',ice,5)+
+  path('M100 7 V112 H111 L116 38 Z','#7caffd')+line('M100 44 L100 107',ink,3)+
+  path('M91 113 H109 V158 H91 Z','#9855cf',4)+line('M91 141 L109 131 M91 153 L109 143',ink,3)+
+  dot(100,161,12,gold,4)+path('M56 99 L75 112 H125 L144 99 L140 126 H60 Z',gold,4)+
+  dot(100,117,15,gold,4)+dot(100,117,8,enamel,2))+glint(136,42,12);
+const regalia = path('M34 62 L72 90 L100 40 L128 90 L166 62 L148 136 Q100 122 52 136 Z',gold,5)+
+  path('M49 126 Q100 113 151 126 L151 144 Q100 132 49 144 Z',gold,4)+
+  pair(dot(34,62,9,ice,4)+dot(68,107,6,white,3))+dot(100,40,11,ice,4)+
+  path('M100 70 L119 95 L100 119 L81 95 Z',enamel,4)+glint(96,90,7)+glint(149,83,9);
+const cube = (x,y,s,fill) => group(`translate(${x} ${y}) scale(${s})`,
+  path('M0 -34 L31 -17 V17 L0 34 L-31 17 V-17 Z',fill,4)+
+  path('M0 -33 L30 -17 L0 0 L-30 -17 Z',white)+
+  line('M-31 -17 L0 0 L31 -17 M0 0 V33',ink,4)+line('M-23 -5 V10 L-15 15',white,3));
+const blocks = cube(69,120,1,glass)+cube(131,120,1,enamel)+cube(100,68,1,gold)+glint(73,56,9);
+const castle = line('M100 76 V23',ink,5)+path('M100 23 L143 35 L100 48 Z','#ff684b',4)+
+  path('M65 139 V94 H78 V58 H122 V94 H135 V139 Z',gold,5)+
+  pair(path('M38 71 H51 V82 H65 V71 H78 V100 L73 106 V142 H43 V106 L38 100 Z',ice,4)+
+    line('M43 103 H72 M58 117 V128',ink,5))+line('M100 75 V89',ink,7)+
+  path('M86 141 V121 A14 14 0 0 1 114 121 V141 Z',glass,4)+line('M36 143 H164',ink,6);
+const book = path('M32 57 H168 V143 Q134 139 100 154 Q66 139 32 143 Z',gold,5)+
+  pair(path('M42 46 Q81 46 100 65 V143 Q81 125 42 129 Z',ice,4)+
+    line('M57 71 L83 77 M57 86 L83 92 M57 101 L75 105',ink,4))+
+  path('M116 55 L140 47 V107 L128 94 L116 106 Z',enamel,4);
+
+const pins = [
+  ['first-contribution','First Contribution','mint',sprout],
+  ['first-merge','First Merge','violet',helmet(false)],
+  ['contributor-5','Active Contributor','mint',feline('fox'),5],
+  ['contributor-10','Dedicated Contributor','azure',rocket,10],
+  ['contributor-25','Prolific Contributor','violet',orbit,25],
+  ['contributor-50','Elite Contributor','sunset',eagle,50,true],
+  ['contributor-100','Centurion','solar',feline('lion'),100,true],
+  ['merge-master-5','Merge Master','rose',feline('cat'),5],
+  ['merge-master-10','Merge Champion','azure',owl,10],
+  ['merge-master-25','Merge Legend','violet',trophy,25,true],
+  ['streak-7','Week Warrior','sunset',flame(false),7],
+  ['streak-30','Month Master','solar',flame(true),30,true],
+  ['perfect-score','Perfect Score','azure',jewel,null,true],
+  ['early-adopter','Early Adopter','sunset',dawn,null,true],
+  ['pow-1','Verified Contributor','mint',shield],
+  ['pow-10','Impact Maker','violet',sword,10],
+  ['pow-20','Proof of Work Legend','rose',regalia,20,true],
+  ['project-1','Project Builder','mint',blocks],
+  ['project-5','Project Architect','azure',castle,5],
+  ['firstmate-mentor','FirstMate Mentor','mint',helmet(true)],
+  ['curator','Curator','rose',book],
+];
+
+const dir = new URL('../public/badges/', import.meta.url);
+await mkdir(dir, {recursive: true});
+for (const [id, ...options] of pins) {
+  await writeFile(new URL(id + '.svg', dir), pin(...options) + '\n');
+}

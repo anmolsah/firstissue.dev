@@ -1,58 +1,77 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, Download, Share2, Twitter, Linkedin, Facebook, Link as LinkIcon, Check } from 'lucide-react';
 import { TwitterShareButton, LinkedinShareButton, FacebookShareButton } from 'react-share';
-import { toPng } from 'html-to-image';
+import { downloadBadgePng } from '../utils/downloadBadge';
+import { ownerCredential, verificationUrl, isVerificationId } from '../services/badgeCredentials';
 import BadgeImage from './BadgeImage';
 
-const BadgeShareModal = ({ badge, onClose, username }) => {
+const BadgeShareModal = ({ badge, onClose, credential }) => {
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [readmeFormat, setReadmeFormat] = useState('markdown');
   const [downloading, setDownloading] = useState(false);
-  const [isCapturing, setIsCapturing] = useState(false);
 
-  const shareUrl = `https://firstissue.dev/badges/${badge.id}`;
-  const shareTitle = `Earned the "${badge.name}" badge on FirstIssue.dev`;
-  const shareDescription = `${badge.description} - Verified open-source milestone on FirstIssue.dev.`;
+  const [error, setError] = useState('');
+  const [revoking, setRevoking] = useState(false);
 
-  const animatedBadgeUrl = `https://firstissue.dev/badges/${badge.id}.svg`;
-  const previewBadgeUrl = `/badges/${badge.id}.svg`;
+  useEffect(() => {
+    function escape(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    }
+    document.addEventListener('keydown', escape, true);
+    return () => document.removeEventListener('keydown', escape, true);
+  }, [onClose]);
+
+  if (!credential?.earned || credential.badge_id !== badge.id ||
+      !isVerificationId(credential.verification_id) || !credential.username) return null;
+  const { username, verification_id: id } = credential;
+  const badgeUrl = verificationUrl(id);
+  async function revoke() {
+    if (!window.confirm('Revoke this link? Existing posts and PNGs will no longer verify.')) return;
+    setRevoking(true);
+    try {
+      await ownerCredential(badge.id, 'revoke', id);
+      onClose();
+    } catch {
+      setError('Could not revoke your verification link. Try again.');
+      setRevoking(false);
+    }
+  }
+  const shareUrl = `${badgeUrl}?utm_source=badge&utm_medium=social`;
+  const readmeUrl = `${badgeUrl}?utm_source=badge&utm_medium=readme`;
+  const shareTitle = `I earned the "${badge.name}" badge on FirstIssue.dev`;
+  const shareDescription = badge.description;
+  const animatedBadgeUrl = `https://firstissue.dev${badge.image}`;
 
   const downloadBadge = async () => {
     if (downloading) return;
     setDownloading(true);
-    setIsCapturing(true);
 
     try {
-      const element = document.getElementById(`badge-share-${badge.id}`);
-      if (!element) {
-        throw new Error('Badge element not found');
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 150));
-
-      const dataUrl = await toPng(element, {
-        backgroundColor: '#0F0F0F',
-        pixelRatio: 3,
-      });
-
-      const link = document.createElement('a');
-      link.download = `firstissue-${badge.id}.png`;
-      link.href = dataUrl;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch (error) {
-      console.error('Error downloading badge:', error);
-      alert('Failed to download badge image. Please try again.');
+      await downloadBadgePng(badge, id);
+    } catch {
+      setError('Could not download this badge. Reopen the badge to check your access.');
     } finally {
       setDownloading(false);
-      setIsCapturing(false);
     }
   };
 
-  const copyLink = () => {
-    navigator.clipboard.writeText(shareUrl);
+  async function copy(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setError('');
+      return true;
+    } catch {
+      setError('Copy failed. Select and copy the text manually.');
+      return false;
+    }
+  }
+
+  const copyLink = async () => {
+    if (!await copy(badgeUrl)) return;
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
@@ -74,16 +93,16 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
 
   const getSnippetText = () => {
     if (readmeFormat === 'markdown') {
-      return `[![${badge.name}](${animatedBadgeUrl})](${shareUrl})`;
+      return `[![${badge.name}](${animatedBadgeUrl})](${readmeUrl})`;
     }
     if (readmeFormat === 'html') {
-      return `<a href="${shareUrl}"><img src="${animatedBadgeUrl}" alt="${badge.name}" width="150" /></a>`;
+      return `<a href="${readmeUrl.replaceAll('&', '&amp;')}"><img src="${animatedBadgeUrl}" alt="${badge.name}" width="150" /></a>`;
     }
-    return `[![${badge.name}](${getShieldsIOBadge()})](${shareUrl})`;
+    return `[![${badge.name}](${getShieldsIOBadge()})](${readmeUrl})`;
   };
 
-  const copyReadmeSnippet = () => {
-    navigator.clipboard.writeText(getSnippetText());
+  const copyReadmeSnippet = async () => {
+    if (!await copy(getSnippetText())) return;
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
   };
@@ -99,6 +118,7 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
         <button
           type="button"
           onClick={onClose}
+          autoFocus
           aria-label="Close share dialog"
           className="absolute top-4 right-4 p-1.5 text-[#A8ADB6] hover:text-[#F4F4F0] hover:bg-[#1C1E23] rounded-[4px] transition-colors z-10"
         >
@@ -115,10 +135,10 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
                 id="share-badge-modal-title"
                 className="text-xs font-mono font-semibold text-[#F4F4F0] uppercase tracking-wider"
               >
-                Share Milestone Badge
+                Share verified badge
               </h2>
               <p className="text-xs text-[#A8ADB6] mt-0.5">
-                {badge.name} — @{username}
+                {badge.name}{username && ` @${username}`}
               </p>
             </div>
           </div>
@@ -127,21 +147,13 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
         <div className="p-5 space-y-5">
           <div
             className="bg-[#0F0F0F] rounded-[4px] border border-[#22242A] p-6 flex justify-center"
-            id={`badge-share-${badge.id}`}
           >
-            <div className="text-center">
-              <BadgeImage
-                badge={badge}
-                size="large"
-                showDetails={true}
-                disableBlur={isCapturing}
-                showEarned={false}
-              />
-              <div className="mt-12 pt-3 border-t border-[#22242A]">
-                <p className="text-[#8C929C] text-[11px] font-mono uppercase tracking-wider mb-0.5">
-                  Earned by
-                </p>
-                <p className="text-sm font-semibold text-[#F4F4F0]">@{username}</p>
+            <div className="text-center min-w-0">
+              <BadgeImage badge={badge} />
+              <div className="mt-5 pt-3 border-t border-[#22242A]">
+                {username && (
+                  <p className="text-sm font-semibold text-[#F4F4F0]">Earned by @{username}</p>
+                )}
                 <p className="text-[#DAFA9C] text-[11px] font-mono uppercase tracking-wider mt-1">
                   FirstIssue.dev
                 </p>
@@ -227,7 +239,7 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
                   <img src={getShieldsIOBadge()} alt={badge.name} className="h-6 my-1" />
                 ) : (
                   <img
-                    src={previewBadgeUrl}
+                    src={badge.image}
                     alt={badge.name}
                     className="w-24 h-24 sm:w-28 sm:h-28"
                   />
@@ -260,11 +272,14 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
             </div>
           </div>
 
+          <a className="block break-all text-xs text-[#DAFA9C] underline" href={badgeUrl}
+            target="_blank" rel="noreferrer">{badgeUrl}</a>
+          {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
               onClick={downloadBadge}
-              disabled={downloading}
+              disabled={downloading || revoking}
               className="flex items-center justify-center gap-1.5 py-2.5 bg-[#0B0C0E] hover:bg-[#1C1E23] border border-[#2B2E36] text-[#F4F4F0] rounded-[4px] text-xs font-semibold disabled:opacity-50 transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
@@ -284,11 +299,15 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
               ) : (
                 <>
                   <LinkIcon className="w-3.5 h-3.5" />
-                  Copy URL
+                  Copy link
                 </>
               )}
             </button>
           </div>
+          <button type="button" onClick={revoke} disabled={revoking || downloading}
+            className="w-full text-xs text-red-300 underline underline-offset-4">
+            {revoking ? 'Revoking…' : 'Revoke verification link'}
+          </button>
         </div>
       </div>
     </div>

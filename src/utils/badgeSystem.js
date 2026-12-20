@@ -493,36 +493,6 @@ export function checkEarnedBadges(stats, contributions = [], attestations = [], 
   return earnedBadges;
 }
 
-// Generate Open Badges Assertion (for verification)
-export function generateBadgeAssertion(badge, recipient) {
-  return {
-    '@context': 'https://w3id.org/openbadges/v2',
-    type: 'Assertion',
-    id: `https://firstissue.dev/badges/assertions/${recipient.id}/${badge.id}`,
-    badge: {
-      type: 'BadgeClass',
-      id: `https://firstissue.dev/badges/${badge.id}`,
-      name: badge.name,
-      description: badge.description,
-      image: `https://firstissue.dev${badge.image}`,
-      criteria: {
-        narrative: badge.criteria.narrative
-      },
-      issuer: badge.issuer
-    },
-    recipient: {
-      type: 'email',
-      hashed: false,
-      identity: recipient.email
-    },
-    issuedOn: badge.issuedOn || new Date().toISOString(),
-    verification: {
-      type: 'hosted',
-      url: `https://firstissue.dev/badges/verify/${recipient.id}/${badge.id}`
-    }
-  };
-}
-
 // Get badge rarity info
 export function getBadgeRarityInfo(rarity) {
   const rarityConfig = {

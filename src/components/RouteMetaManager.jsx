@@ -1,12 +1,19 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { issuePageMeta } from "../../scripts/seo/languages.mjs";
 import { applyRouteSeoMeta, formatSlugTitle } from "../utils/seoMeta";
+import { ALL_BADGES } from "../utils/badgeSystem";
 
 const STATIC_ROUTE_META = {
+  "/badges": {
+    title: "Contribution Badges | FirstIssue.dev",
+    description: "Explore the full collection of FirstIssue.dev badges and learn how to earn them through open source contributions, merged pull requests and projects.",
+    canonicalPath: "/badges",
+  },
   "/": {
     title: "FirstIssue.dev — Ship Your First Open Source PR",
     description:
-      "Discover 1,420+ active beginner GitHub issues paired with AI Smart Match, Contribution Kits, Repo Health scores, and verified PR credentials.",
+      "Browse GitHub issues by language paired with AI Smart Match, Contribution Kits, Repo Health scores, and verified PR credentials.",
     canonicalPath: "/",
   },
   "/explore": {
@@ -92,6 +99,9 @@ const STATIC_ROUTE_META = {
 function resolveMetaForPath(pathname) {
   const clean = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
 
+  const issueMeta = issuePageMeta(clean);
+  if (issueMeta) return issueMeta;
+
   if (STATIC_ROUTE_META[clean]) {
     return STATIC_ROUTE_META[clean];
   }
@@ -130,13 +140,22 @@ function resolveMetaForPath(pathname) {
     };
   }
 
+  if (clean.startsWith("/verify/")) {
+    return {
+      title: "Badge verification | FirstIssue.dev",
+      description: "Check an individual FirstIssue.dev contribution credential.",
+      canonicalPath: clean,
+      noindex: true,
+    };
+  }
+
   // Badge showcase: /badges/:badgeId
   const badgeMatch = clean.match(/^\/badges\/([^/]+)$/);
-  if (badgeMatch) {
-    const badgeName = formatSlugTitle(badgeMatch[1]);
+  const badge = badgeMatch && ALL_BADGES.find((item) => item.id === badgeMatch[1]);
+  if (badge) {
     return {
-      title: `${badgeName} Open Badge | FirstIssue.dev`,
-      description: `Mozilla Open Badges 2.0 credential for "${badgeName}" earned on FirstIssue.dev.`,
+      title: `${badge.name} Badge | FirstIssue.dev`,
+      description: badge.criteria.narrative,
       canonicalPath: clean,
     };
   }

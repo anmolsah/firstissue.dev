@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Award, Lock, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 import BadgeCard from './BadgeCard';
 import BadgeModal from './BadgeModal';
@@ -10,19 +10,16 @@ const FILTER_TABS = [
   { key: 'locked', label: 'Locked' },
 ];
 
-const BadgesSection = ({ stats, contributions = [], attestations = [], projects = [], username }) => {
-  const [earnedBadges, setEarnedBadges] = useState([]);
+const BadgesSection = ({ stats, contributions = [], attestations = [], projects = [] }) => {
   const [selectedBadge, setSelectedBadge] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all');
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  useEffect(() => {
-    if (stats) {
-      const badges = checkEarnedBadges(stats, contributions, attestations, projects);
-      setEarnedBadges(badges);
-    }
-  }, [stats, contributions, attestations, projects]);
+  const earnedBadges = useMemo(
+    () => stats ? checkEarnedBadges(stats, contributions, attestations, projects) : [],
+    [stats, contributions, attestations, projects]
+  );
 
   const allBadges = useMemo(() => Object.values(BADGE_DEFINITIONS), []);
   const earnedBadgeIds = useMemo(() => earnedBadges.map((b) => b.id), [earnedBadges]);
@@ -138,9 +135,7 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
             onClick={() => handleBadgeClick({ ...nextBadge, earned: false })}
             className="mt-4 w-full flex items-center gap-3 p-3 bg-[#0B0C0E] rounded-[4px] border border-[#22242A] hover:border-[#2B2E36] transition-colors group cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-[4px] bg-[#17181B] border border-[#2B2E36] flex items-center justify-center shrink-0">
-              <Lock className="w-4 h-4 text-[#8C929C]" />
-            </div>
+            <img src={nextBadge.image} width="48" height="48" alt="" />
             <div className="flex-1 text-left min-w-0">
               <p className="text-[11px] text-[#8C929C] font-mono uppercase tracking-wider">
                 Next Milestone
@@ -156,7 +151,7 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
 
       {!isCollapsed && (
         <>
-          <div className="px-5 pt-3 pb-1 flex gap-1.5 border-b border-[#22242A] bg-[#0F0F0F]">
+          <div className="px-3 sm:px-5 pt-3 pb-1 flex flex-wrap gap-1.5 border-b border-[#22242A] bg-[#0F0F0F]">
             {FILTER_TABS.map((tab) => {
               const count =
                 tab.key === 'all'
@@ -192,7 +187,7 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
 
           <div className="p-5">
             {filteredBadges.length > 0 ? (
-              <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(128px,100%),1fr))] gap-2.5 sm:gap-3">
                 {filteredBadges.map((badge) => (
                   <BadgeCard
                     key={badge.id}
@@ -240,7 +235,6 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
         <BadgeModal
           badge={selectedBadge}
           earned={selectedBadge.earned}
-          username={username}
           onClose={() => setShowModal(false)}
         />
       )}

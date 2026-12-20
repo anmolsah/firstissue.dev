@@ -12,6 +12,7 @@ import StatusPage from "./pages/StatusPageNew";
 import ProfilePage from "./pages/ProfilePageNew";
 import SupportPage from "./pages/SupportPage";
 import ExplorePage from "./pages/ExplorePage";
+import GoodFirstIssuesPage from "./pages/GoodFirstIssuesPage";
 import TermsPage from "./pages/TermsPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import DocsPage from "./pages/DocsPage";
@@ -19,6 +20,7 @@ import DocsSectionPage from "./pages/DocsSectionPage";
 import DocsArticlePage from "./pages/DocsArticlePage";
 import TestGitHubPage from "./pages/TestGitHubPage";
 import BadgeShowcasePage from "./pages/BadgeShowcasePage";
+import BadgeVerificationPage from "./pages/BadgeVerificationPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PublicProfilePage from "./pages/PublicProfilePage";
 import Footer from "./components/Footer";
@@ -50,6 +52,7 @@ const PublicOnlyRoute = ({ children }) => {
 
 // Layout wrapper that conditionally shows Navbar/Footer
 const AppLayout = ({ children }) => {
+  const { user, signOut } = useAuth();
   const location = useLocation();
 
   // Pages with their own sidebar layout - hide global Navbar/Footer
@@ -76,7 +79,7 @@ const AppLayout = ({ children }) => {
     <div className="min-h-screen flex flex-col bg-[#0F0F0F] text-[#F4F4F0]">
       <RouteMetaManager />
       <ScrollToTop />
-      {!hideGlobalLayout && !isLoginPage && <Navbar />}
+      {!hideGlobalLayout && !isLoginPage && <Navbar user={user} signOut={signOut} />}
       {!isLoginPage && <GitHubReconnectBanner />}
       <Toaster
         position="top-right"
@@ -121,6 +124,7 @@ const App = () => {
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/support" element={<SupportPage />} />
               <Route path="/explore" element={<ExplorePage />} />
+              <Route path="/good-first-issues/:slug?" element={<GoodFirstIssuesPage />} />
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/docs" element={<DocsPage />} />
@@ -130,7 +134,8 @@ const App = () => {
                 path="/docs/:section/:article"
                 element={<DocsArticlePage />}
               />
-              <Route path="/badges/:badgeId" element={<BadgeShowcasePage />} />
+              <Route path="/badges/:badgeId?" element={<BadgeShowcasePage />} />
+              <Route path="/verify/:verificationId" element={<BadgeVerificationPage />} />
               <Route path="/u/:username" element={<PublicProfilePage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

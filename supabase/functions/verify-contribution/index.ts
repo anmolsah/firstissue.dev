@@ -82,7 +82,7 @@ serve(async (req: Request) => {
   }
 
   try {
-    const { action, attestationId, prUrl, githubUsername } = await req.json();
+    const { action, attestationId, prUrl } = await req.json();
 
     // ── Authenticate the caller; derive userId from the JWT, never the body ──
     let userClient;
@@ -169,8 +169,8 @@ serve(async (req: Request) => {
       });
     }
 
-    if (!prUrl || !githubUsername) {
-      return new Response(JSON.stringify({ error: "Missing prUrl or githubUsername" }), {
+    if (!prUrl) {
+      return new Response(JSON.stringify({ error: "Missing prUrl" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" }
       });
     }
@@ -198,7 +198,7 @@ serve(async (req: Request) => {
     }
 
     // Parse PR URL
-    const urlMatch = prUrl.match(/github\.com\/([^\/]+)\/([^\/]+)\/pull\/(\d+)/);
+    const urlMatch = prUrl.match(/^https:\/\/github\.com\/([\w-]+)\/([\w.-]+)\/pull\/([1-9]\d*)\/?(?:[?#].*)?$/i);
     if (!urlMatch) {
       return new Response(JSON.stringify({ error: "Invalid GitHub PR URL format" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" }
@@ -206,7 +206,6 @@ serve(async (req: Request) => {
     }
 
     const [, owner, repo, pullNumber] = urlMatch;
-    const repoName = `${owner}/${repo}`;
 
     const prRes = await fetch(`${GITHUB_API_BASE}/repos/${owner}/${repo}/pulls/${pullNumber}`, { headers: ghHeaders });
 
@@ -223,8 +222,11 @@ serve(async (req: Request) => {
 
     const prData = await prRes.json();
 
-    if (prData.user.login.toLowerCase() !== githubUsername.toLowerCase()) {
-      return new Response(JSON.stringify({ error: `Verification failed: PR author (${prData.user.login}) does not match your GitHub username (${githubUsername})` }), {
+    const githubId = user.identities?.find((i) => i.provider === "github")?.id;
+    const repoName = prData.base?.repo?.full_name;
+    if (!githubId || String(prData.user?.id) !== githubId || !repoName ||
+        prData.number !== Number(pullNumber)) {
+      return new Response(JSON.stringify({ error: "PR author must match your linked GitHub account." }), {
         status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" }
       });
     }
@@ -289,6 +291,7 @@ serve(async (req: Request) => {
 
     const attestationData = {
       user_id: userId,
+      verified_github_id: githubId,
       repo_name: repoName,
       pr_number: parseInt(pullNumber, 10),
       pr_title: prData.title,

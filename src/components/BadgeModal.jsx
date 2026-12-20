@@ -1,51 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { X, Calendar, CheckCircle, Lock, Share2, Award, Star, Zap, Trophy, Flame, Target, Crown, Sparkles, GitMerge, Brain } from 'lucide-react';
+import React, { useEffect, useCallback } from 'react';
+import { X, Calendar, CheckCircle, Lock } from 'lucide-react';
 import { getBadgeRarityInfo } from '../utils/badgeSystem';
-import BadgeShareModal from './BadgeShareModal';
-import FirstContributionBadge from './badges/FirstContributionBadge';
-import FirstMergeBadge from './badges/FirstMergeBadge';
-import ActiveContributorBadge from './badges/ActiveContributorBadge';
-import DedicatedContributorBadge from './badges/DedicatedContributorBadge';
-import ProlificContributorBadge from './badges/ProlificContributorBadge';
-import EliteContributorBadge from './badges/EliteContributorBadge';
-import MergeMasterBadge from './badges/MergeMasterBadge';
-import EarlyAdopterBadge from './badges/EarlyAdopterBadge';
-import MergeChampionBadge from './badges/MergeChampionBadge';
-import WeekWarriorBadge from './badges/WeekWarriorBadge';
-import MonthMasterBadge from './badges/MonthMasterBadge';
-import PerfectScoreBadge from './badges/PerfectScoreBadge';
-import VerifiedContributorBadge from './badges/VerifiedContributorBadge';
-import ImpactMakerBadge from './badges/ImpactMakerBadge';
-import ProofOfWorkLegendBadge from './badges/ProofOfWorkLegendBadge';
-import ProjectBuilderBadge from './badges/ProjectBuilderBadge';
-import ProjectArchitectBadge from './badges/ProjectArchitectBadge';
-import CenturionBadge from './badges/CenturionBadge';
-import MergeLegendBadge from './badges/MergeLegendBadge';
-import FirstMateMentorBadge from './badges/FirstMateMentorBadge';
+import BadgeActions from './BadgeActions';
 
-const BADGE_ICONS = {
-  'first-contribution': Star,
-  'first-merge': GitMerge,
-  'contributor-5': Target,
-  'contributor-10': Zap,
-  'contributor-25': Trophy,
-  'contributor-50': Crown,
-  'contributor-100': Crown,
-  'merge-master-5': GitMerge,
-  'merge-master-10': Trophy,
-  'merge-master-25': Trophy,
-  'streak-7': Flame,
-  'streak-30': Flame,
-  'perfect-score': Crown,
-  'early-adopter': Sparkles,
-  'firstmate-mentor': Brain,
-};
-
-const BadgeModal = ({ badge, earned, onClose, username }) => {
-  const [showShareModal, setShowShareModal] = useState(false);
-
+const BadgeModal = ({ badge, earned, onClose }) => {
   const rarityInfo = getBadgeRarityInfo(badge.rarity);
-  const BadgeIcon = BADGE_ICONS[badge.id] || Award;
 
   const handleClose = useCallback(() => {
     onClose();
@@ -53,7 +12,7 @@ const BadgeModal = ({ badge, earned, onClose, username }) => {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') handleClose();
+      if (e.key === 'Escape' && !e.defaultPrevented) handleClose();
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
@@ -67,7 +26,6 @@ const BadgeModal = ({ badge, earned, onClose, username }) => {
   if (!badge) return null;
 
   return (
-    <>
       <div
         className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
         onClick={(e) => {
@@ -91,35 +49,8 @@ const BadgeModal = ({ badge, earned, onClose, username }) => {
           </button>
 
           <div className="relative pt-10 pb-6 px-6 flex flex-col items-center bg-[#0F0F0F] border-b border-[#22242A]">
-            <div className={`relative w-28 h-28 rounded-full flex items-center justify-center bg-[#141518] border-2 ${rarityInfo.borderColor}`}>
-              {earned ? (
-                badge.id === 'first-contribution' ? <FirstContributionBadge earned={earned} variant="raw" /> :
-                badge.id === 'first-merge' ? <FirstMergeBadge earned={earned} variant="raw" /> :
-                badge.id === 'contributor-5' ? <ActiveContributorBadge earned={earned} variant="raw" /> :
-                badge.id === 'contributor-10' ? <DedicatedContributorBadge earned={earned} variant="raw" /> :
-                badge.id === 'contributor-25' ? <ProlificContributorBadge earned={earned} variant="raw" /> :
-                badge.id === 'contributor-50' ? <EliteContributorBadge earned={earned} variant="raw" /> :
-                badge.id === 'contributor-100' ? <CenturionBadge earned={earned} variant="raw" /> :
-                badge.id === 'merge-master-5' ? <MergeMasterBadge earned={earned} variant="raw" /> :
-                badge.id === 'early-adopter' ? <EarlyAdopterBadge earned={earned} variant="raw" /> :
-                badge.id === 'merge-master-10' ? <MergeChampionBadge earned={earned} variant="raw" /> :
-                badge.id === 'merge-master-25' ? <MergeLegendBadge earned={earned} variant="raw" /> :
-                badge.id === 'streak-7' ? <WeekWarriorBadge earned={earned} variant="raw" /> :
-                badge.id === 'streak-30' ? <MonthMasterBadge earned={earned} variant="raw" /> :
-                badge.id === 'perfect-score' ? <PerfectScoreBadge earned={earned} variant="raw" /> :
-                badge.id === 'pow-1' ? <VerifiedContributorBadge earned={earned} variant="raw" /> :
-                badge.id === 'pow-10' ? <ImpactMakerBadge earned={earned} variant="raw" /> :
-                badge.id === 'pow-20' ? <ProofOfWorkLegendBadge earned={earned} variant="raw" /> :
-                badge.id === 'project-1' ? <ProjectBuilderBadge earned={earned} variant="raw" /> :
-                badge.id === 'project-5' ? <ProjectArchitectBadge earned={earned} variant="raw" /> :
-                badge.id === 'firstmate-mentor' ? <FirstMateMentorBadge earned={earned} variant="raw" /> :
-                <BadgeIcon className={`w-10 h-10 ${rarityInfo.color}`} />
-              ) : (
-                <Lock className="w-9 h-9 text-[#8C929C]" />
-              )}
-            </div>
-
-            <h2 className={`mt-5 text-xl font-semibold text-center tracking-tight ${
+            <img src={badge.image} alt="" width="176" height="176" />
+            <h2 className={`mt-3 text-xl font-semibold text-center tracking-tight ${
               earned ? 'text-[#F4F4F0]' : 'text-[#8C929C]'
             }`}>
               {badge.name}
@@ -178,18 +109,7 @@ const BadgeModal = ({ badge, earned, onClose, username }) => {
               </div>
             )}
 
-            {earned && (
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowShareModal(true)}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors"
-                >
-                  <Share2 className="w-3.5 h-3.5" />
-                  Share Badge
-                </button>
-              </div>
-            )}
+            {earned && <BadgeActions badge={badge} profile />}
 
             <div className="pt-3 border-t border-[#22242A] flex items-center justify-between text-xs">
               <span className="text-[#8C929C] font-mono uppercase">Issuer</span>
@@ -198,15 +118,6 @@ const BadgeModal = ({ badge, earned, onClose, username }) => {
           </div>
         </div>
       </div>
-
-      {showShareModal && (
-        <BadgeShareModal
-          badge={badge}
-          username={username}
-          onClose={() => setShowShareModal(false)}
-        />
-      )}
-    </>
   );
 };
 

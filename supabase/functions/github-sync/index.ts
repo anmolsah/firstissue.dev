@@ -2,7 +2,7 @@
 // Deploy: supabase functions deploy github-sync
 
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
-import { createUserClient } from '../_shared/supabaseClient.ts';
+import { createAdminClient, createUserClient } from '../_shared/supabaseClient.ts';
 import {
   extractReferencedIssueNumbers,
   isMissingColumnError,
@@ -67,11 +67,6 @@ const fetchGitHub = async (endpoint: string, token: string) => {
   return response.json();
 };
 
-const getGitHubUsername = async (token: string) => {
-  const user = await fetchGitHub("/user", token);
-  return user.login;
-};
-
 const parseGitHubUrl = (url: string) => {
   const regex = /github\.com\/([^\/]+)\/([^\/]+)\/(issues|pull)\/(\d+)/;
   const match = url.match(regex);
@@ -118,15 +113,21 @@ serve(async (req: Request) => {
     }
 
     const token = profile.github_token;
-    const username = await getGitHubUsername(token);
+    const github = await fetchGitHub("/user", token);
+    const githubId = user.identities?.find((i) => i.provider === 'github')?.id;
+    if (!githubId || String(github.id) !== githubId) {
+      throw new Error("Reconnect the GitHub account linked to this profile.");
+    }
+    const username = github.login;
 
     // 4. Fetch GitHub Data + FirstIssue discovery signals in parallel
-    const [assignedIssues, pullRequests, discoverySignals] = await Promise.all([
+    const [assignedIssues, authored, discoverySignals] = await Promise.all([
       fetchGitHub(`/search/issues?q=assignee:${username}+is:issue&per_page=100`, token).then(d => d.items || []),
       fetchGitHub(`/search/issues?q=author:${username}+is:pr&per_page=100&sort=updated`, token).then(d => d.items || []),
       loadUserDiscoverySignals(supabaseClient, user.id),
     ]);
 
+    const pullRequests = authored.filter((pr: any) => pr.user?.id === github.id);
     console.log(`Found ${assignedIssues.length} assigned issues and ${pullRequests.length} PRs`);
 
     // 5. Build a lookup map of PRs by repo for fast linking (avoids N+1 findLinkedPR calls)
@@ -148,6 +149,7 @@ serve(async (req: Request) => {
     const prsNeedingDetails: { pr: any; parsed: any; contributionIndex: number }[] = [];
 
     for (const issue of assignedIssues) {
+      if (!issue.assignees?.some((account: any) => account.id === github.id)) continue;
       const parsed = parseGitHubUrl(issue.html_url);
       if (!parsed) continue;
 
@@ -328,6 +330,21 @@ serve(async (req: Request) => {
       }
 
       if (upsertError) throw upsertError;
+
+      // Build badge evidence exclusively from the authenticated GitHub response.
+      // Never promote user-editable contributions by reading them back from the DB.
+      const evidence = contributions.map((item) => ({
+        user_id: user.id,
+        github_id: githubId,
+        repo: `${item.github_repo_owner}/${item.github_repo_name}`.toLowerCase(),
+        issue_number: item.github_issue_number,
+        pr_number: item.pr_number ?? null,
+        pr_status: item.pr_status ?? null,
+        activity_at: item.pr_merged_at ?? item.pr_created_at ?? item.assigned_at,
+      }));
+      const { error: evidenceError } = await createAdminClient().from('badge_activity')
+        .upsert(evidence, { onConflict: 'user_id,github_id,repo,issue_number' });
+      if (evidenceError) throw evidenceError;
     }
 
     const attributedCount = contributions.filter((c) => c.discovered_on_firstissue).length;
