@@ -1,138 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="impactCyan" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#22D3EE" />
-      <stop offset="100%" stop-color="#0891B2" />
-    </linearGradient>
-    <linearGradient id="impactBlue" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#3B82F6" />
-      <stop offset="100%" stop-color="#1D4ED8" />
-    </linearGradient>
-    <radialGradient id="impactGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="impactBlur">
-      <feGaussianBlur stdDeviation="3.5" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>
-    @keyframes spin-cw {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    @keyframes spin-ccw {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(-360deg); }
-    }
-    @keyframes pulse-glow {
-      0%, 100% { opacity: 0.35; transform: scale(0.97); }
-      50% { opacity: 0.85; transform: scale(1.03); }
-    }
-    @keyframes pulse-node {
-      0%, 100% { transform: scale(1); opacity: 0.85; }
-      50% { transform: scale(1.2); opacity: 1; }
-    }
-    @keyframes sparkle-pulse {
-      0%, 100% { opacity: 0.25; transform: scale(0.85); }
-      50% { opacity: 1; transform: scale(1.3); }
-    }
-    @keyframes flame-flicker {
-      0%, 100% { transform: scale(1) translateY(0); }
-      50% { transform: scale(1.04, 0.96) translateY(-2.5px); }
-    }
-    @keyframes rocket-float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-4px); }
-    }
-    @keyframes rocket-fire {
-      0%, 100% { transform: scaleY(1); opacity: 0.8; }
-      50% { transform: scaleY(1.35) scaleX(0.9); opacity: 1; }
-    }
-    @keyframes brain-pulse {
-      0%, 100% { transform: scale(1); opacity: 0.85; }
-      50% { transform: scale(1.15); opacity: 1; }
-    }
-    .orbit-outer {
-      transform-origin: 100px 100px;
-      animation: spin-cw 25s linear infinite;
-    }
-    .orbit-outer-fast {
-      transform-origin: 100px 100px;
-      animation: spin-cw 20s linear infinite;
-    }
-    .orbit-outer-slow {
-      transform-origin: 100px 100px;
-      animation: spin-cw 28s linear infinite;
-    }
-    .orbit-inner {
-      transform-origin: 100px 100px;
-      animation: spin-ccw 15s linear infinite;
-    }
-    .orbit-inner-fast {
-      transform-origin: 100px 100px;
-      animation: spin-ccw 12s linear infinite;
-    }
-    .orbit-inner-slow {
-      transform-origin: 100px 100px;
-      animation: spin-ccw 18s linear infinite;
-    }
-    .glow-core {
-      transform-origin: 100px 100px;
-      animation: pulse-glow 3s ease-in-out infinite;
-    }
-    .sparkle-a {
-      transform-origin: 65px 45px;
-      animation: sparkle-pulse 1.8s ease-in-out infinite;
-    }
-    .sparkle-b {
-      transform-origin: 135px 95px;
-      animation: sparkle-pulse 2.2s ease-in-out infinite 0.7s;
-    }
-    .sparkle-c {
-      transform-origin: 100px 60px;
-      animation: sparkle-pulse 2s ease-in-out infinite 0.3s;
-    }
-    .node-pulse-anim {
-      transform-origin: 85px 110px;
-      animation: pulse-node 2s ease-in-out infinite;
-    }
-    .flame-anim {
-      transform-origin: 100px 135px;
-      animation: flame-flicker 0.85s ease-in-out infinite;
-    }
-    .rocket-anim {
-      transform-origin: 100px 90px;
-      animation: rocket-float 2.5s ease-in-out infinite;
-    }
-    .rocket-flame-anim {
-      transform-origin: 100px 125px;
-      animation: rocket-fire 0.4s ease-in-out infinite;
-    }
-    .brain-anim {
-      transform-origin: 100px 98px;
-      animation: brain-pulse 2s ease-in-out infinite;
-    }
-</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#impactGlow)" class="glow-core" />
-
-  <g class="orbit-outer">
-    <polygon points="100,12 176,56 176,144 100,188 24,144 24,56" fill="none" stroke="url(#impactCyan)" stroke-width="2" stroke-dasharray="8 10" stroke-opacity="0.65" />
-  </g>
-
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#impactBlue)" stroke-width="1.5" stroke-dasharray="40 20" stroke-opacity="0.5" />
-  </g>
-
-  <polygon points="100,32 158,62 158,138 100,168 42,138 42,62" fill="#0F1B1F" stroke="#1E293B" stroke-width="3.5" />
-  <polygon points="100,40 150,66 150,134 100,160 50,134 50,66" fill="none" stroke="url(#impactCyan)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <circle class="sparkle-a" cx="65" cy="55" r="2" fill="#22D3EE" opacity="0.6" />
-  <circle class="sparkle-b" cx="135" cy="55" r="2.5" fill="#22D3EE" opacity="0.4" />
-
-  <path d="M 68 105 L 82 119 L 110 89" fill="none" stroke="#3B82F6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.8" />
-  <path d="M 85 97 L 98 111 L 132 75" fill="none" stroke="url(#impactCyan)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#impactBlur)" />
-  <path d="M 88 44 L 92 50 L 100 40 L 108 50 L 112 44 L 106 54 L 94 54 Z" fill="url(#impactCyan)" stroke="#0891B2" stroke-width="1" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-labelledby="name" stroke-linejoin="round" stroke-linecap="round">
+<title id="name">Impact Maker · FirstIssue.dev</title>
+<defs>
+<linearGradient id="gold" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#fffada"/><stop offset="0.25" stop-color="#ffd56a"/><stop offset="0.5" stop-color="#ee8b26"/><stop offset="0.75" stop-color="#fff2a2"/><stop offset="1" stop-color="#ffc048"/></linearGradient>
+<linearGradient id="ice" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#e0f1ff"/><stop offset="0.5" stop-color="#92a8d9"/><stop offset="0.75" stop-color="#fcffff"/><stop offset="1" stop-color="#a1bde2"/></linearGradient>
+<linearGradient id="enamel" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#fff1ff"/><stop offset="0.3333333333333333" stop-color="#edabff"/><stop offset="0.6666666666666666" stop-color="#a573ff"/><stop offset="1" stop-color="#6022b1"/></linearGradient>
+<linearGradient id="sky" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#27134a"/><stop offset="0.5" stop-color="#6022b1"/><stop offset="1" stop-color="#a573ff"/></linearGradient>
+<linearGradient id="glass" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#181239"/><stop offset="0.3333333333333333" stop-color="#26308b"/><stop offset="0.6666666666666666" stop-color="#277fea"/><stop offset="1" stop-color="#76ffff"/></linearGradient>
+<linearGradient id="fire" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#fffa93"/><stop offset="0.3333333333333333" stop-color="#ffb32d"/><stop offset="0.6666666666666666" stop-color="#ff5f35"/><stop offset="1" stop-color="#ce224d"/></linearGradient>
+<clipPath id="field"><circle cx="100" cy="97" r="74"/></clipPath>
+<style>@media (prefers-reduced-motion:no-preference){.spark{animation:glimmer 4.8s ease-in-out infinite}@keyframes glimmer{0%,38%,62%,100%{opacity:1}50%{opacity:.25}}}</style>
+</defs>
+<ellipse cx="100" cy="102" rx="87" ry="87" fill="#27134a" stroke="#11152d" stroke-width="4"/>
+<ellipse cx="100" cy="97" rx="87" ry="87" fill="url(#ice)" stroke="#11152d" stroke-width="4"/>
+<ellipse cx="100" cy="97" rx="79" ry="79" fill="#a573ff" stroke="#11152d" stroke-width="3"/>
+<ellipse cx="100" cy="97" rx="74" ry="74" fill="url(#sky)" stroke="#11152d" stroke-width="3"/>
+<g clip-path="url(#field)">
+<g opacity=".08"><g transform="rotate(0 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(22.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(45 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(67.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(90 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(112.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(135 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(157.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(180 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(202.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(225 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(247.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(270 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(292.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(315 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(337.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g></g>
+<path d="M21 134 Q100 85 179 134 V175 H21 Z" fill="#6022b1" stroke="#11152d" stroke-width="0"/>
+<path d="M10 157 Q100 103 190 157 V178 H10 Z" fill="#27134a" stroke="#11152d" stroke-width="0"/>
+<g transform="translate(49 67) scale(0.5)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#fff1ff" stroke="#11152d" stroke-width="0"/></g><ellipse cx="73" cy="40" rx="2" ry="2" fill="#edabff" stroke="#11152d" stroke-width="0"/><ellipse cx="42" cy="119" rx="2.2" ry="2.2" fill="#fffcec" stroke="#11152d" stroke-width="0"/><ellipse cx="60" cy="136" rx="2" ry="2" fill="#edabff" stroke="#11152d" stroke-width="0"/><g transform="translate(200 0) scale(-1 1)"><g transform="translate(49 67) scale(0.5)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#fff1ff" stroke="#11152d" stroke-width="0"/></g><ellipse cx="73" cy="40" rx="2" ry="2" fill="#edabff" stroke="#11152d" stroke-width="0"/><ellipse cx="42" cy="119" rx="2.2" ry="2.2" fill="#fffcec" stroke="#11152d" stroke-width="0"/><ellipse cx="60" cy="136" rx="2" ry="2" fill="#edabff" stroke="#11152d" stroke-width="0"/></g>
+</g>
+<path d="M27 61 A82 82 0 0 1 70 21" fill="none" stroke="#fffcec" stroke-width="2.8"/>
+<path d="M123 176 A82 82 0 0 0 175 130" fill="none" stroke="#fffcec" stroke-width="2.5"/>
+<g transform="rotate(42 100 97)"><path d="M100 2 L119 38 L113 116 H87 L81 38 Z" fill="url(#ice)" stroke="#11152d" stroke-width="5"/><path d="M100 7 V112 H111 L116 38 Z" fill="#7caffd" stroke="#11152d" stroke-width="0"/><path d="M100 44 L100 107" fill="none" stroke="#11152d" stroke-width="3"/><path d="M91 113 H109 V158 H91 Z" fill="#9855cf" stroke="#11152d" stroke-width="4"/><path d="M91 141 L109 131 M91 153 L109 143" fill="none" stroke="#11152d" stroke-width="3"/><ellipse cx="100" cy="161" rx="12" ry="12" fill="url(#gold)" stroke="#11152d" stroke-width="4"/><path d="M56 99 L75 112 H125 L144 99 L140 126 H60 Z" fill="url(#gold)" stroke="#11152d" stroke-width="4"/><ellipse cx="100" cy="117" rx="15" ry="15" fill="url(#gold)" stroke="#11152d" stroke-width="4"/><ellipse cx="100" cy="117" rx="8" ry="8" fill="url(#enamel)" stroke="#11152d" stroke-width="2"/></g><g transform="translate(136 42) scale(1.2)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g>
+<g transform="translate(0 3)"><path d="M66 157 L72 150 H128 L134 157 V176 L126 185 H74 L66 176 Z" fill="#11152d" stroke="#11152d" stroke-width="5"/></g><path d="M66 157 L72 150 H128 L134 157 V176 L126 185 H74 L66 176 Z" fill="url(#ice)" stroke="#11152d" stroke-width="4"/><g transform="translate(87 167)"><path d="M1 -6 L6 -10 V10 M1 10 H11" fill="none" stroke="#11152d" stroke-width="4.5"/></g><g transform="translate(103 167)"><path d="M0 -6 Q0 -10 5 -10 Q10 -10 10 -6 V6 Q10 10 5 10 Q0 10 0 6 Z" fill="none" stroke="#11152d" stroke-width="4.5"/></g>
+<g class="spark"><g transform="translate(34 45) scale(1)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="translate(166 140) scale(0.8)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="translate(154 32) scale(0.4)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g></g>
 </svg>

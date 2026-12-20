@@ -1,34 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Award, X, Star, Zap, Trophy, Flame, Target, Crown, Sparkles, GitMerge, Brain, FolderGit2, Layers, ShieldCheck } from 'lucide-react';
+import { X } from 'lucide-react';
 import { getBadgeRarityInfo } from '../utils/badgeSystem';
-
-const BADGE_ICONS = {
-  'first-contribution': Star,
-  'first-merge': GitMerge,
-  'contributor-5': Target,
-  'contributor-10': Zap,
-  'contributor-25': Trophy,
-  'contributor-50': Crown,
-  'contributor-100': Crown,
-  'merge-master-5': GitMerge,
-  'merge-master-10': Trophy,
-  'merge-master-25': Trophy,
-  'streak-7': Flame,
-  'streak-30': Flame,
-  'perfect-score': Crown,
-  'early-adopter': Sparkles,
-  'pow-1': ShieldCheck,
-  'pow-10': ShieldCheck,
-  'pow-20': ShieldCheck,
-  'project-1': FolderGit2,
-  'project-5': Layers,
-  'firstmate-mentor': Brain,
-};
 
 const BadgeUnlockedNotification = ({ badge, onClose }) => {
   const [phase, setPhase] = useState('entering');
   const rarityInfo = getBadgeRarityInfo(badge.rarity);
-  const BadgeIcon = BADGE_ICONS[badge.id] || Award;
 
   const handleDismiss = useCallback(() => {
     setPhase('exiting');
@@ -73,14 +49,7 @@ const BadgeUnlockedNotification = ({ badge, onClose }) => {
         </button>
 
         <div className="flex items-start gap-3 pr-6">
-          <div className="relative shrink-0">
-            <div
-              className={`w-12 h-12 rounded-[4px] flex items-center justify-center ${rarityInfo.bgColor} border ${rarityInfo.borderColor}`}
-            >
-              <BadgeIcon className={`w-6 h-6 ${rarityInfo.color}`} />
-            </div>
-          </div>
-
+          <img src={badge.image} width="72" height="72" alt="" className="shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="text-xs font-mono font-semibold text-[#DAFA9C] uppercase tracking-wider mb-0.5">
               Badge Unlocked

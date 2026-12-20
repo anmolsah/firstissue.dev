@@ -9,6 +9,12 @@ import ContributionTree from "../components/ContributionTree";
 import TrustedByMarquee from "../components/TrustedByMarquee";
 import AddProjectModal from "../components/AddProjectModal";
 import { ArrowRight, Check, Copy, ExternalLink, Plus, Terminal } from "lucide-react";
+import { ALL_BADGES } from "../utils/badgeSystem";
+import { LANGUAGES } from "../../scripts/seo/languages.mjs";
+
+const FEATURED_BADGES = ALL_BADGES.filter((badge) =>
+  ["first-contribution", "first-merge", "contributor-100"].includes(badge.id)
+);
 
 const DISPATCH_QUEUE = [
   {
@@ -130,8 +136,6 @@ const LandingPage = () => {
   const [addProjectOpen, setAddProjectOpen] = useState(false);
   const walkthroughVideoRef = useRef(null);
   const [videoSrc, setVideoSrc] = useState(null);
-  const contributorCounterRef = useRef(null);
-  const [contributorCount, setContributorCount] = useState(0);
 
   // Auto-cycle the interactive dispatch queue & kit preview
   useEffect(() => {
@@ -153,58 +157,6 @@ const LandingPage = () => {
 
     return () => clearInterval(timer);
   }, [isQueuePaused]);
-
-  // Animate the 2,000+ contributor counter from 0 to 2000 when scrolled into view
-  useEffect(() => {
-    const el = contributorCounterRef.current;
-    const target = 2000;
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-    if (prefersReduced || !el || typeof IntersectionObserver === "undefined") {
-      setContributorCount(target);
-      return undefined;
-    }
-
-    let rafId = null;
-    let hasAnimated = false;
-
-    const startAnimation = () => {
-      if (hasAnimated) return;
-      hasAnimated = true;
-      const duration = 1500;
-      const startTime = performance.now();
-
-      const tick = (now) => {
-        const elapsed = now - startTime;
-        const progress = Math.min(elapsed / duration, 1);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        setContributorCount(Math.round(eased * target));
-        if (progress < 1) {
-          rafId = requestAnimationFrame(tick);
-        }
-      };
-
-      rafId = requestAnimationFrame(tick);
-    };
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          startAnimation();
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.2 }
-    );
-
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      if (rafId !== null) cancelAnimationFrame(rafId);
-    };
-  }, []);
 
   useEffect(() => {
     const videoEl = walkthroughVideoRef.current;
@@ -259,16 +211,16 @@ const LandingPage = () => {
 
             <div className="lg:col-span-5 flex flex-col gap-5">
               <p className="text-base sm:text-[17px] leading-[1.5] text-[#A8ADB6] max-w-[60ch] text-pretty">
-                Curated active GitHub issues vetted for starter clarity, paired
-                with setup commands, likely files, and verified PR credentials.
+                Find an open issue, get the project running and track your first
+                pull request through review.
               </p>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <Link
-                  to="/explore"
+                  to="/good-first-issues"
                   className="px-5 py-3 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] text-sm font-semibold rounded-[4px] transition-colors inline-flex items-center justify-center gap-2 min-h-[44px]"
                 >
-                  <span>Browse 1,420 Ready Issues</span>
+                  <span>Browse issues by language</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <a
@@ -287,8 +239,8 @@ const LandingPage = () => {
 
               <div className="font-mono text-xs text-[#8C929C] flex flex-wrap gap-x-6 gap-y-2 tabular-nums">
                 <span>
-                  <strong className="text-[#F4F4F0] font-medium">1,420</strong>{" "}
-                  active beginner issues
+                  <strong className="text-[#F4F4F0] font-medium">{LANGUAGES.length}</strong>{" "}
+                  languages
                 </span>
                 <span>
                   <strong className="text-[#F4F4F0] font-medium">$0</strong>{" "}
@@ -536,51 +488,32 @@ const LandingPage = () => {
       <ContributionKitShowcase />
 
       {/* Interactive Community Contribution Tree */}
-      <ContributionTree />
+      <div id="user-count-section">
+        <ContributionTree />
+      </div>
 
-      {/* Contributor Telemetry Ledger */}
-      <section
-        id="user-count-section"
-        className="py-14 px-4 sm:px-6 lg:px-8 border-t border-[#22242A] bg-[#0F0F0F]"
-      >
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-5 space-y-2.5">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F0] text-balance">
-              Built for student and early-career contributors shipping public code.
+      <section className="py-14 px-4 sm:px-6 lg:px-8 border-t border-[#22242A] bg-[#0F0F0F]">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+          <div className="space-y-3">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F0]">
+              Celebrate your first merge.
             </h2>
-            <p className="text-sm text-[#A8ADB6] max-w-[55ch] leading-relaxed text-pretty">
-              Active tickets stay verified against GitHub GraphQL and REST endpoints so your effort goes into code review, not dead threads.
+            <p className="text-sm text-[#A8ADB6] max-w-[55ch] leading-relaxed">
+              Earn badges as you contribute to open source. Save your favorites as images or add them to your GitHub profile README.
             </p>
+            <Link to="/badges" className="inline-flex items-center gap-2 text-sm font-medium text-[#DAFA9C] hover:underline">
+              Explore all {ALL_BADGES.length} badges <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
-
-          <div
-            ref={contributorCounterRef}
-            className="lg:col-span-7 border border-[#2B2E36] bg-[#141518] rounded-[4px] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#22242A]"
-          >
-            <div className="p-5">
-              <p className="font-mono text-xl font-bold tabular-nums text-[#F4F4F0]">
-                {contributorCount.toLocaleString()}+
-              </p>
-              <p className="text-xs text-[#A8ADB6] mt-1 leading-relaxed text-pretty">
-                Active student and early-career open-source contributors
-              </p>
-            </div>
-            <div className="p-5">
-              <p className="font-mono text-xl font-bold tabular-nums text-[#DAFA9C]">
-                1,420
-              </p>
-              <p className="text-xs text-[#A8ADB6] mt-1 leading-relaxed text-pretty">
-                Unclaimed beginner issues indexed with setup hints
-              </p>
-            </div>
-            <div className="p-5">
-              <p className="font-mono text-xl font-bold tabular-nums text-[#34D399]">
-                SHA-256
-              </p>
-              <p className="text-xs text-[#A8ADB6] mt-1 leading-relaxed text-pretty">
-                GitHub PR state verification &amp; exportable PDF / PNG proof
-              </p>
-            </div>
+          <div className="grid grid-cols-3 gap-3">
+            {FEATURED_BADGES.map((badge) => (
+              <Link key={badge.id} to={`/badges/${badge.id}`}
+                className="group flex flex-col items-center gap-2 text-center text-xs text-[#CFD2DD] hover:text-[#DAFA9C]">
+                <img src={badge.image} alt="" width="136" height="136" loading="lazy"
+                  className="motion-safe:transition-transform motion-safe:group-hover:-translate-y-1" />
+                {badge.name}
+              </Link>
+            ))}
           </div>
         </div>
       </section>

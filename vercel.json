@@ -29,7 +29,7 @@
       ]
     },
     {
-      "source": "/badges/(.*)",
+      "source": "/badges/:id.svg",
       "headers": [
         { "key": "Content-Type", "value": "image/svg+xml; charset=utf-8" },
         { "key": "Cache-Control", "value": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400" },
@@ -54,6 +54,8 @@
     }
   ],
   "rewrites": [
+    { "source": "/good-first-issues", "destination": "/good-first-issues/index.html" },
+    { "source": "/good-first-issues/:slug", "destination": "/good-first-issues/:slug/index.html" },
     { "source": "/(.*)", "destination": "/" }
   ]
 }

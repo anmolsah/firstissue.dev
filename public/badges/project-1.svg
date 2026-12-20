@@ -1,137 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="projBuilderLime" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#DAFA9C" />
-      <stop offset="100%" stop-color="#34D399" />
-    </linearGradient>
-    <linearGradient id="projBuilderEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6EE7B7" />
-      <stop offset="100%" stop-color="#059669" />
-    </linearGradient>
-    <radialGradient id="projBuilderGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#34D399" stop-opacity="0.28" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="projBuilderBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>
-    @keyframes spin-cw {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    @keyframes spin-ccw {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(-360deg); }
-    }
-    @keyframes pulse-glow {
-      0%, 100% { opacity: 0.35; transform: scale(0.97); }
-      50% { opacity: 0.85; transform: scale(1.03); }
-    }
-    @keyframes pulse-node {
-      0%, 100% { transform: scale(1); opacity: 0.85; }
-      50% { transform: scale(1.2); opacity: 1; }
-    }
-    @keyframes sparkle-pulse {
-      0%, 100% { opacity: 0.25; transform: scale(0.85); }
-      50% { opacity: 1; transform: scale(1.3); }
-    }
-    @keyframes flame-flicker {
-      0%, 100% { transform: scale(1) translateY(0); }
-      50% { transform: scale(1.04, 0.96) translateY(-2.5px); }
-    }
-    @keyframes rocket-float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-4px); }
-    }
-    @keyframes rocket-fire {
-      0%, 100% { transform: scaleY(1); opacity: 0.8; }
-      50% { transform: scaleY(1.35) scaleX(0.9); opacity: 1; }
-    }
-    @keyframes brain-pulse {
-      0%, 100% { transform: scale(1); opacity: 0.85; }
-      50% { transform: scale(1.15); opacity: 1; }
-    }
-    .orbit-outer {
-      transform-origin: 100px 100px;
-      animation: spin-cw 25s linear infinite;
-    }
-    .orbit-outer-fast {
-      transform-origin: 100px 100px;
-      animation: spin-cw 20s linear infinite;
-    }
-    .orbit-outer-slow {
-      transform-origin: 100px 100px;
-      animation: spin-cw 28s linear infinite;
-    }
-    .orbit-inner {
-      transform-origin: 100px 100px;
-      animation: spin-ccw 15s linear infinite;
-    }
-    .orbit-inner-fast {
-      transform-origin: 100px 100px;
-      animation: spin-ccw 12s linear infinite;
-    }
-    .orbit-inner-slow {
-      transform-origin: 100px 100px;
-      animation: spin-ccw 18s linear infinite;
-    }
-    .glow-core {
-      transform-origin: 100px 100px;
-      animation: pulse-glow 3s ease-in-out infinite;
-    }
-    .sparkle-a {
-      transform-origin: 65px 45px;
-      animation: sparkle-pulse 1.8s ease-in-out infinite;
-    }
-    .sparkle-b {
-      transform-origin: 135px 95px;
-      animation: sparkle-pulse 2.2s ease-in-out infinite 0.7s;
-    }
-    .sparkle-c {
-      transform-origin: 100px 60px;
-      animation: sparkle-pulse 2s ease-in-out infinite 0.3s;
-    }
-    .node-pulse-anim {
-      transform-origin: 85px 110px;
-      animation: pulse-node 2s ease-in-out infinite;
-    }
-    .flame-anim {
-      transform-origin: 100px 135px;
-      animation: flame-flicker 0.85s ease-in-out infinite;
-    }
-    .rocket-anim {
-      transform-origin: 100px 90px;
-      animation: rocket-float 2.5s ease-in-out infinite;
-    }
-    .rocket-flame-anim {
-      transform-origin: 100px 125px;
-      animation: rocket-fire 0.4s ease-in-out infinite;
-    }
-    .brain-anim {
-      transform-origin: 100px 98px;
-      animation: brain-pulse 2s ease-in-out infinite;
-    }
-</style>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-labelledby="name" stroke-linejoin="round" stroke-linecap="round">
+<title id="name">Project Builder · FirstIssue.dev</title>
+<defs>
+<linearGradient id="gold" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#fffada"/><stop offset="0.25" stop-color="#ffd56a"/><stop offset="0.5" stop-color="#ee8b26"/><stop offset="0.75" stop-color="#fff2a2"/><stop offset="1" stop-color="#ffc048"/></linearGradient>
+<linearGradient id="ice" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#e0f1ff"/><stop offset="0.5" stop-color="#92a8d9"/><stop offset="0.75" stop-color="#fcffff"/><stop offset="1" stop-color="#a1bde2"/></linearGradient>
+<linearGradient id="enamel" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#eaffaa"/><stop offset="0.3333333333333333" stop-color="#53efac"/><stop offset="0.6666666666666666" stop-color="#08a699"/><stop offset="1" stop-color="#064f62"/></linearGradient>
+<linearGradient id="sky" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#122344"/><stop offset="0.5" stop-color="#064f62"/><stop offset="1" stop-color="#08a699"/></linearGradient>
+<linearGradient id="glass" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#181239"/><stop offset="0.3333333333333333" stop-color="#26308b"/><stop offset="0.6666666666666666" stop-color="#277fea"/><stop offset="1" stop-color="#76ffff"/></linearGradient>
+<linearGradient id="fire" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#fffa93"/><stop offset="0.3333333333333333" stop-color="#ffb32d"/><stop offset="0.6666666666666666" stop-color="#ff5f35"/><stop offset="1" stop-color="#ce224d"/></linearGradient>
+<clipPath id="field"><circle cx="100" cy="97" r="74"/></clipPath>
+<style>@media (prefers-reduced-motion:no-preference){.spark{animation:glimmer 4.8s ease-in-out infinite}@keyframes glimmer{0%,38%,62%,100%{opacity:1}50%{opacity:.25}}}</style>
+</defs>
+<ellipse cx="100" cy="102" rx="87" ry="87" fill="#122344" stroke="#11152d" stroke-width="4"/>
+<ellipse cx="100" cy="97" rx="87" ry="87" fill="url(#ice)" stroke="#11152d" stroke-width="4"/>
+<ellipse cx="100" cy="97" rx="79" ry="79" fill="#08a699" stroke="#11152d" stroke-width="3"/>
+<ellipse cx="100" cy="97" rx="74" ry="74" fill="url(#sky)" stroke="#11152d" stroke-width="3"/>
+<g clip-path="url(#field)">
+<g opacity=".08"><g transform="rotate(0 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(22.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(45 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(67.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(90 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(112.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(135 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(157.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(180 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(202.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(225 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(247.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(270 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(292.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(315 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(337.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g></g>
+<path d="M21 134 Q100 85 179 134 V175 H21 Z" fill="#064f62" stroke="#11152d" stroke-width="0"/>
+<path d="M10 157 Q100 103 190 157 V178 H10 Z" fill="#122344" stroke="#11152d" stroke-width="0"/>
+<g transform="translate(49 67) scale(0.5)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#eaffaa" stroke="#11152d" stroke-width="0"/></g><ellipse cx="73" cy="40" rx="2" ry="2" fill="#53efac" stroke="#11152d" stroke-width="0"/><ellipse cx="42" cy="119" rx="2.2" ry="2.2" fill="#fffcec" stroke="#11152d" stroke-width="0"/><ellipse cx="60" cy="136" rx="2" ry="2" fill="#53efac" stroke="#11152d" stroke-width="0"/><g transform="translate(200 0) scale(-1 1)"><g transform="translate(49 67) scale(0.5)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#eaffaa" stroke="#11152d" stroke-width="0"/></g><ellipse cx="73" cy="40" rx="2" ry="2" fill="#53efac" stroke="#11152d" stroke-width="0"/><ellipse cx="42" cy="119" rx="2.2" ry="2.2" fill="#fffcec" stroke="#11152d" stroke-width="0"/><ellipse cx="60" cy="136" rx="2" ry="2" fill="#53efac" stroke="#11152d" stroke-width="0"/></g>
+</g>
+<path d="M27 61 A82 82 0 0 1 70 21" fill="none" stroke="#fffcec" stroke-width="2.8"/>
+<path d="M123 176 A82 82 0 0 0 175 130" fill="none" stroke="#fffcec" stroke-width="2.5"/>
+<g transform="translate(69 120) scale(1)"><path d="M0 -34 L31 -17 V17 L0 34 L-31 17 V-17 Z" fill="url(#glass)" stroke="#11152d" stroke-width="4"/><path d="M0 -33 L30 -17 L0 0 L-30 -17 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/><path d="M-31 -17 L0 0 L31 -17 M0 0 V33" fill="none" stroke="#11152d" stroke-width="4"/><path d="M-23 -5 V10 L-15 15" fill="none" stroke="#fffcec" stroke-width="3"/></g><g transform="translate(131 120) scale(1)"><path d="M0 -34 L31 -17 V17 L0 34 L-31 17 V-17 Z" fill="url(#enamel)" stroke="#11152d" stroke-width="4"/><path d="M0 -33 L30 -17 L0 0 L-30 -17 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/><path d="M-31 -17 L0 0 L31 -17 M0 0 V33" fill="none" stroke="#11152d" stroke-width="4"/><path d="M-23 -5 V10 L-15 15" fill="none" stroke="#fffcec" stroke-width="3"/></g><g transform="translate(100 68) scale(1)"><path d="M0 -34 L31 -17 V17 L0 34 L-31 17 V-17 Z" fill="url(#gold)" stroke="#11152d" stroke-width="4"/><path d="M0 -33 L30 -17 L0 0 L-30 -17 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/><path d="M-31 -17 L0 0 L31 -17 M0 0 V33" fill="none" stroke="#11152d" stroke-width="4"/><path d="M-23 -5 V10 L-15 15" fill="none" stroke="#fffcec" stroke-width="3"/></g><g transform="translate(73 56) scale(0.9)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g>
 
-  <circle cx="100" cy="100" r="80" fill="url(#projBuilderGlow)" class="glow-core" />
-  <g class="orbit-outer">
-    <circle cx="100" cy="100" r="84" fill="none" stroke="url(#projBuilderLime)" stroke-width="2" stroke-dasharray="10 8" stroke-opacity="0.65" />
-    <circle cx="100" cy="16" r="3.5" fill="#DAFA9C" />
-    <circle cx="100" cy="184" r="3.5" fill="#34D399" />
-  </g>
-  <g class="orbit-inner">
-    <circle cx="100" cy="100" r="71" fill="none" stroke="url(#projBuilderEmerald)" stroke-width="1.5" stroke-dasharray="36 18" stroke-opacity="0.5" />
-  </g>
-  <polygon points="100,34 156,66 156,134 100,166 44,134 44,66" fill="#101915" stroke="#1E293B" stroke-width="3.5" />
-  <polygon points="100,41 149,69 149,131 100,159 51,131 51,69" fill="none" stroke="url(#projBuilderLime)" stroke-width="1.5" stroke-opacity="0.85" />
-  <g class="rocket-anim" filter="url(#projBuilderBlur)">
-    <rect x="66" y="72" width="68" height="54" rx="6" fill="#0B130F" stroke="url(#projBuilderLime)" stroke-width="3" />
-    <line x1="66" y1="86" x2="134" y2="86" stroke="#34D399" stroke-width="2" stroke-opacity="0.7" />
-    <circle cx="75" cy="79" r="2.3" fill="#DAFA9C" />
-    <circle cx="83" cy="79" r="2.3" fill="#34D399" />
-    <path d="M 88 113 L 109 94 M 96 94 L 109 94 L 109 107" fill="none" stroke="#DAFA9C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-  </g>
+<g class="spark"><g transform="translate(34 45) scale(1)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="translate(166 140) scale(0.8)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="translate(154 32) scale(0.4)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g></g>
 </svg>

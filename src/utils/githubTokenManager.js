@@ -37,20 +37,28 @@ export const getStoredGitHubToken = async (userId) => {
     try {
         const { data: profile, error } = await supabase
             .from('profiles')
-            .select('github_token')
+            .select('github_token, github_token_expires_at')
             .eq('id', userId)
             .single();
 
-        if (error || !profile?.github_token) {
+        if (error) throw error;
+        if (!profile?.github_token || Date.parse(profile.github_token_expires_at) <= Date.now()) {
             return null;
         }
 
         return profile.github_token;
     } catch (error) {
-        console.error("Error getting stored GitHub token:", error);
-        return null;
+        throw new Error("Could not check your GitHub connection. Please try again.", { cause: error });
     }
 };
+
+// A fresh OAuth session can arrive before AuthContext finishes its profile upsert.
+// A refreshed Supabase session may no longer carry the GitHub provider token.
+export async function getGitHubTokenForUser(userId) {
+    const { data, error } = await supabase.auth.getSession();
+    if (error || !userId || data.session?.user?.id !== userId) return null;
+    return data.session.provider_token || getStoredGitHubToken(userId);
+}
 
 /**
  * Clear GitHub token (for logout or reconnect)

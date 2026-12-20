@@ -13,7 +13,7 @@
 import { supabase } from '../lib/supabase';
 
 /**
- * Track an outbound issue click event.
+ * Track an issue discovery or outbound click.
  *
  * - Fires a custom Umami event named "issue_click"
  * - Inserts a row into the Supabase `issue_click_events` table (including `user_id` when signed in)
@@ -23,7 +23,7 @@ import { supabase } from '../lib/supabase';
  *
  * @param {object} data
  * @param {string} data.issueUrl - The raw GitHub issue URL (without UTM)
- * @param {string} data.source  - Feature surface: 'explore' | 'smart_match' | 'bookmarks' | 'status'
+ * @param {string} data.source  - Feature surface: 'seo' | 'explore' | 'smart_match' | 'bookmarks' | 'status'
  * @param {string} data.repo    - Repository name (e.g. 'facebook/react')
  * @param {string} data.action  - Click action: 'title_click' | 'view_issue' | 'external_link' | 'repo_link'
  * @param {string} [data.userId] - Optional authenticated user ID (auto-resolved from session if omitted)
