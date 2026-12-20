@@ -54,6 +54,8 @@
     }
   ],
   "rewrites": [
+    { "source": "/good-first-issues", "destination": "/good-first-issues/index.html" },
+    { "source": "/good-first-issues/:slug", "destination": "/good-first-issues/:slug/index.html" },
     { "source": "/(.*)", "destination": "/" }
   ]
 }

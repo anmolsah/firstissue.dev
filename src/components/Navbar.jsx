@@ -1,11 +1,9 @@
 import React from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { useAuth } from "../contexts/AuthContext";
 import { Menu, X, ArrowUpRight } from "lucide-react";
 import { BrandLogo } from "./BrandMark";
 
-const Navbar = () => {
-  const { user, signOut } = useAuth();
+const Navbar = ({ user, signOut }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = React.useState(false);

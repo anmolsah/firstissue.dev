@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { issuePageMeta } from "../../scripts/seo/languages.mjs";
 import { applyRouteSeoMeta, formatSlugTitle } from "../utils/seoMeta";
 
 const STATIC_ROUTE_META = {
@@ -91,6 +92,9 @@ const STATIC_ROUTE_META = {
 
 function resolveMetaForPath(pathname) {
   const clean = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
+
+  const issueMeta = issuePageMeta(clean);
+  if (issueMeta) return issueMeta;
 
   if (STATIC_ROUTE_META[clean]) {
     return STATIC_ROUTE_META[clean];

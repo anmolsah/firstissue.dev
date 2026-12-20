@@ -10,9 +10,22 @@
 
 export const LABELS = ["good first issue", "help wanted"];
 
-// Minimum number of quality issues required to publish (and index) a page.
-// Below this we skip the page entirely rather than ship a thin one.
-export const MIN_ISSUES = 6;
+export function issuePageMeta(canonicalPath) {
+  if (canonicalPath === "/good-first-issues") {
+    return {
+      canonicalPath,
+      title: "Good First Issues by Programming Language | FirstIssue.dev",
+      description: "Browse beginner-friendly GitHub issues by programming language. Find setup instructions and practical tips for your first open source contribution.",
+    };
+  }
+  const lang = LANGUAGES.find(l => canonicalPath === `/good-first-issues/${l.slug}`);
+  if (!lang) return null;
+  return {
+    canonicalPath,
+    title: `Good First Issues in ${lang.name} on GitHub | FirstIssue.dev`,
+    description: `Find beginner-friendly ${lang.name} issues on GitHub. Learn how to set up a ${lang.name} project, choose a task and make your first open source contribution.`,
+  };
+}
 
 // Max issues rendered per page.
 export const MAX_ISSUES = 24;
