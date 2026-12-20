@@ -1,0 +1,56 @@
+name: Sync FirstMate guides
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'firstissue-doc/**'
+      - 'scripts/kb/**'
+      - 'scripts/seed_kb.js'
+      - 'scripts/generate-llms.mjs'
+      - '.github/workflows/sync-kb-docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firstmate-guide-sync
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/generate-llms.mjs
+      - run: npm run test:kb
+      - run: npm install --prefix ./node_modules/.kb-sql-test --no-save --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.6.3 @electric-sql/pglite-pgvector@0.1.3
+      - run: node scripts/kb/test-database.mjs
+
+  sync:
+    needs: validate
+    if: github.ref == 'refs/heads/main' && vars.FIRSTMATE_KB_SYNC_ENABLED == 'true'
+    environment: firstmate-kb
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Sync only approved contribution guides
+        run: npm run seed-kb -- --only-contribution-docs
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

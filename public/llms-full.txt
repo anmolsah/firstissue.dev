@@ -106,3 +106,3485 @@ Your profile calculates badges from your activity. Sign in to review milestones 
 - **Support & Pricing**: https://firstissue.dev/support
 - **GitHub Repository**: https://github.com/anmolsah/firstissue.dev
 - **Creator**: Anmol Sah (@anmolsah)
+
+---
+
+# Contribution guides
+
+## Syncing Forks & Managing Remotes
+
+[Read this guide](https://firstissue.dev/docs/advanced-git-workflows/fork-syncing-upstream)
+
+When contributing to open source, changes are constantly being merged into the parent project. Keeping your fork in sync avoids painful merge conflicts later.
+
+## 1. Setting Up Upstream Remote
+
+```bash
+# Check your existing remotes (usually just origin):
+git remote -v
+
+# Add the parent project as upstream:
+git remote add upstream https://github.com/original-owner/repo.git
+
+# Verify both origin and upstream are configured:
+git remote -v
+```
+
+## 2. The Golden Rebase Routine
+
+```bash
+# 1. Fetch latest changes from the parent project:
+git fetch upstream
+
+# 2. Checkout your feature branch:
+git checkout feat/my-cool-feature
+
+# 3. Rebase your work on top of upstream/main:
+git rebase upstream/main
+
+# 4. Push updated commits to your GitHub fork:
+git push --force-with-lease origin feat/my-cool-feature
+```
+
+> [!WARNING] Always Use --force-with-lease
+> Never use plain 'git push --force'. If someone else pushed to the branch, '--force' will obliterate their work. '--force-with-lease' verifies no unknown remote commits exist before pushing.
+
+---
+
+## Debugging with Git Bisect
+
+[Read this guide](https://firstissue.dev/docs/advanced-git-workflows/git-bisect-debugging)
+
+## Overview
+
+Something worked last week and is broken today, and there are dozens of commits in between. Instead of reading every one, you can use `git bisect`. You tell Git one commit where the bug exists and one where it does not. Git checks out a commit halfway between them and asks you to test it. Each answer cuts the remaining range roughly in half, so 1,000 commits take about 10 tests.
+
+## Before You Start
+
+You need two things:
+
+- A bad commit, where the bug happens. This is usually your latest commit.
+- A good commit, where the bug did not happen. An old release tag or a commit from before anyone noticed the problem works well.
+
+You also need a reliable way to tell whether the bug is present, such as a command, a test, or a few clicks in the app.
+
+> [!TIP] Start With a Clean Working Tree
+> Commit or stash your changes first with `git stash push -u`. Bisect checks out older commits, and uncommitted work can block the checkout or confuse your test results. Run `git stash pop` when you are done.
+
+## Build a Practice Repository
+
+Try bisect on a small repository where one commit breaks an addition script. Run these commands in Git Bash, WSL, or a macOS or Linux terminal:
+
+```bash
+git init bisect-demo
+cd bisect-demo
+
+# Create 8 commits. From the 6th one on, the script subtracts instead of adding.
+for i in 1 2 3 4 5 6 7 8; do
+  if [ "$i" -lt 6 ]; then op='+'; else op='-'; fi
+  echo "echo \$(( \$1 $op \$2 ))" > add.sh
+  echo "change $i" >> notes.txt
+  git add add.sh notes.txt
+  git commit -m "change $i"
+done
+
+# Should print 5, but prints -1
+sh add.sh 2 3
+```
+
+## Search by Hand
+
+Start a session, then mark the current commit as bad and the first commit as good. `HEAD~7` means seven commits before the current one.
+
+```bash
+git bisect start
+git bisect bad
+git bisect good HEAD~7
+```
+
+Git checks out a commit in the middle and shows how much is left:
+
+```text
+Bisecting: 3 revisions left to test after this (roughly 2 steps)
+[b0adbd3...] change 4
+```
+
+Your commit hashes will differ from the ones shown here. Now test this commit:
+
+```bash
+sh add.sh 2 3
+```
+
+It prints `5`, so the bug is not here yet:
+
+```bash
+git bisect good
+```
+
+Git moves to `change 6`. Run the same test. This time it prints `-1`:
+
+```bash
+git bisect bad
+```
+
+Git moves to `change 5`, which prints `5`:
+
+```bash
+git bisect good
+```
+
+Only one commit can be responsible now, and Git names it:
+
+```text
+ffa0bda... is the first 'bad' commit
+    change 6
+```
+
+Older Git versions print "first bad commit" without the quotes.
+
+## Read the Result and Reset
+
+Look at what the commit changed while you still have its hash:
+
+```bash
+git show <commit-hash>
+```
+
+Then end the session. This returns you to the branch you started on:
+
+```bash
+git bisect reset
+```
+
+> [!WARNING] Always Reset
+> During a bisect you are in a detached HEAD state on an old commit. Run `git bisect reset` before you write any new code, even if you give up partway through.
+
+## Let Git Run the Test for You
+
+If a command can detect the bug, `git bisect run` does the whole search. The command's exit code is the answer:
+
+- `0` means the commit is good.
+- `125` means the commit cannot be tested, so skip it.
+- Any other code from `1` to `127` means the commit is bad.
+
+```bash
+# Arguments to start: the bad commit first, then the good one
+git bisect start HEAD HEAD~7
+
+# Succeeds only when the script prints 5
+git bisect run sh -c 'test "$(sh add.sh 2 3)" = 5'
+
+git bisect reset
+```
+
+In a real project, the command is often your test runner, for example `git bisect run npm test`.
+
+> [!INFO] Keep Your Test Script Outside the History
+> Bisect changes the files in your working tree at every step. If you write a new script to reproduce the bug, leave it untracked or save it outside the repository, so it is still there when Git checks out an older commit.
+
+## Common Pitfalls
+
+- A commit does not build or cannot be tested. Run `git bisect skip` and Git picks another one nearby.
+- You marked a commit the wrong way. Save your session with `git bisect log > bisect.log`, delete the wrong line from the file, then run `git bisect reset` followed by `git bisect replay bisect.log`.
+- The "good" commit already has the bug. The result will be meaningless, so test it before you trust it.
+- The test fails only sometimes. Run it several times before marking a commit, because one wrong answer sends the search to the wrong half.
+
+## Quick Reference
+
+```bash
+git bisect start          # begin a session
+git bisect bad            # current commit has the bug
+git bisect good <commit>  # this commit does not
+git bisect skip           # cannot test this commit
+git bisect run <command>  # automate the search
+git bisect log            # show your answers so far
+git bisect reset          # finish and return to your branch
+```
+
+---
+
+## Git Stashing & Worktrees
+
+[Read this guide](https://firstissue.dev/docs/advanced-git-workflows/git-stash-worktrees)
+
+Need to switch branches to review a PR or fix an urgent bug without committing your half-finished changes? Git provides two powerful tools: Stash and Worktree.
+
+## 1. Labeled Stashing
+
+```bash
+# Save untracked and modified files with a clear label:
+git stash push -u -m "wip: stripe checkout modal"
+
+# List all saved stashes:
+git stash list
+
+# Inspect changes inside the top stash:
+git stash show -p stash@{0}
+
+# Restore and pop the stash:
+git stash pop
+```
+
+## 2. Git Worktrees: Simultaneous Branches
+
+Git worktree allows you to checkout multiple branches in separate directories on disk at the same time, without touching your current node_modules or build cache.
+
+```bash
+# Check out a branch in a parallel folder:
+git worktree add ../hotfix-folder -b hotfix/critical-api-bug
+
+# Now navigate and work in both directories simultaneously:
+cd ../hotfix-folder
+npm test
+
+# When finished, remove the worktree:
+git worktree remove ../hotfix-folder
+```
+
+---
+
+## Debugging GitHub Actions & CI/CD PR Checks
+
+[Read this guide](https://firstissue.dev/docs/advanced-git-workflows/github-actions-debugging)
+
+When you open a Pull Request, automated CI/CD workflows run linters, type checks, and integration tests. Understanding how to read and reproduce CI failures saves maintainers and contributors immense time.
+
+## 1. How to Read CI Failure Logs
+
+1. On your GitHub PR, scroll to the checks section at the bottom.
+2. Click 'Details' next to any red ❌ check.
+3. Expand the failed step (often named 'Run linter', 'Run tests', or 'Build').
+4. Look for the first error line or failing assertion near the top of the trace.
+
+## 2. Reproducing Checks Locally
+
+Most projects configure package scripts that mirror CI checks:
+
+```bash
+# Run the linter locally to catch formatting errors:
+npm run lint
+
+# Run tests locally:
+npm test
+
+# Test production build bundle:
+npm run build
+```
+
+> [!INFO] Amending Without New Commits
+> If you just need to fix a small lint failure in your latest commit, use 'git commit --amend --no-edit' followed by 'git push --force-with-lease origin branch-name' to keep your commit history clean.
+
+---
+
+## Interactive Rebase & Squashing Commits
+
+[Read this guide](https://firstissue.dev/docs/advanced-git-workflows/interactive-rebase-squash)
+
+While developing a feature, your local git log often fills up with 'wip', 'fix typo', and 'cleanup' commits. Interactive rebase lets you tidy up these commits into clean, logical units before requesting review.
+
+## 1. Starting an Interactive Rebase
+
+```bash
+# Rebase the last 4 commits on your current branch:
+git rebase -i HEAD~4
+```
+
+Git opens your default terminal editor showing the list of commits from oldest to newest with action keywords:
+
+```text
+pick a1b2c3d feat(auth): add google oauth provider
+squash d4e5f6g fix typo in auth config
+fixup h7i8j9k remove debug logs
+
+# Commands:
+# p, pick = use commit
+# r, reword = use commit, but edit the commit message
+# e, edit = pause for amending
+# s, squash = meld into previous commit and keep message
+# f, fixup = like squash, but discard this commit's log message
+# d, drop = remove commit
+```
+
+> [!INFO] Squash vs Fixup
+> Use 'squash' when you want to combine messages, and 'fixup' when the commit is just a small bugfix or typo whose individual message isn't worth keeping.
+
+---
+
+## Architecture Deep Dive (Scalability & Concurrency)
+
+[Read this guide](https://firstissue.dev/docs/architecture-guide/architecture-deep-dive)
+
+This structured guide covers the core architectural principles of FirstIssue.dev: What, Why, How, Scale, and Failure. Below are the concepts paired with real-world implementation examples.
+
+## 1. High-Level Architecture
+
+FirstIssue.dev operates on a serverless, decoupled architecture. The frontend is a React Single Page Application (SPA) hosted on Vercel. The backend utilizes Supabase (managed PostgreSQL) for data persistence, Supabase Auth for identity, and Supabase Edge Functions (Deno) for secure, compute-heavy tasks like AI generation and GitHub syncing. External APIs (GitHub, OpenAI) are accessed exclusively via these Edge Functions.
+
+```typescript
+// Example: A lightweight Deno Edge Function acting as the secure API Gateway
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+serve(async (req) => {
+  const supabaseClient = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_ANON_KEY'));
+  return new Response(JSON.stringify({ status: 'Architecture Online' }), { headers: { "Content-Type": "application/json" } });
+});
+```
+
+## 2. Core User Flows: Submitting a Contribution
+
+1. User authenticates via GitHub OAuth on the frontend.
+2. User pastes a PR URL or triggers an automatic sync.
+3. The frontend invokes a Supabase Edge Function to securely query the GitHub API.
+4. The Edge Function verifies PR status, author match, and merges.
+5. The backend signs a cryptographic 'Proof of Work' (Attestation) and upserts it into the PostgreSQL database.
+6. The frontend receives a success response and renders an interactive 3D MetalCard for the user's portfolio.
+
+```javascript
+// Example: Frontend invoking the Edge Function to sync a PR
+const syncContribution = async (prUrl) => {
+  const { data, error } = await supabase.functions.invoke('github-sync', {
+    body: { url: prUrl }
+  });
+
+  if (error) throw new Error('Sync failed');
+  return data;
+};
+```
+
+## 3. Detailed Component Design
+
+- Frontend (React/Vite): Uses TanStack Query for server state caching and optimistic UI updates. TailwindCSS and Framer Motion handle styling and animations.
+- Edge Functions (Deno): Stateless, distributed functions that act as the API Gateway for external services. They hold all secrets (OpenAI Keys, Admin DB keys).
+- PostgreSQL DB: Uses Row Level Security (RLS) to enforce data access rules at the database level. pgvector is used to store and query AI embeddings for the Copilot.
+
+```javascript
+// Example: React Component using TanStack Query for optimal component design
+import { useQuery } from '@tanstack/react-query';
+
+function Portfolio() {
+  const { data: contributions, isLoading } = useQuery({
+    queryKey: ['contributions'],
+    queryFn: fetchUserContributions
+  });
+
+  if (isLoading) return <SkeletonLoader />;
+  return <MetalCardGrid data={contributions} />;
+}
+```
+
+## 4. API Design
+
+Instead of building a traditional REST API, the frontend directly queries the Supabase database using the Supabase client. This is safe because RLS policies restrict what data can be read or mutated. For operations requiring secrets (e.g., generating AI kits), the client calls RPCs (Remote Procedure Calls) or Edge Functions.
+
+```javascript
+// Example: Securely fetching user contributions directly from the client
+const { data, error } = await supabase
+  .from('contributions')
+  .select('*')
+  .eq('pr_status', 'merged')
+  .order('created_at', { ascending: false });
+// RLS ensures users ONLY get their own data, no backend endpoint needed!
+```
+
+## 5. Data Flow
+
+Data flows unidirectionally for GitHub syncs: GitHub API -> Edge Function (parsing/transformation) -> PostgreSQL (Storage) -> React Client (Real-time updates via Supabase Realtime). For AI Copilot, User Query -> Edge Function -> pgvector (context retrieval) -> OpenAI API -> Client (streaming response).
+
+```javascript
+// Example: Edge Function fetching from GitHub and pushing to Supabase
+const githubRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/pulls/${prNumber}`, {
+  headers: { Authorization: `Bearer ${GITHUB_TOKEN}` }
+});
+const prData = await githubRes.json();
+
+// Push to DB
+await supabaseAdmin.from('contributions').upsert({
+  user_id: userId,
+  pr_url: prData.html_url,
+  title: prData.title
+});
+```
+
+## 6. Authentication & Authorization
+
+Authentication is managed via Supabase Auth using GitHub OAuth. Upon login, a JWT is issued to the client. Authorization is handled via PostgreSQL Row Level Security (RLS). For example, the policy 'auth.uid() = user_id' ensures users can only modify their own 'contributions' rows.
+
+```sql
+-- Example: Creating an RLS Policy for Authorization
+ALTER TABLE contributions ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can insert their own contributions"
+ON contributions FOR INSERT
+WITH CHECK ( auth.uid() = user_id );
+
+CREATE POLICY "Users can view their own contributions"
+ON contributions FOR SELECT
+USING ( auth.uid() = user_id );
+```
+
+## 7. Caching & Performance
+
+- Client Caching: TanStack Query caches API responses in the browser memory, preventing redundant network requests during navigation.
+- Edge Caching: Vercel CDN caches static assets globally.
+- Sync Throttling: To respect GitHub's rate limits, the client enforces a 5-minute cooldown before allowing a manual or automatic data sync.
+
+```javascript
+// Example: Configuring TanStack Query for optimal client caching
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5, // Data is fresh for 5 minutes
+      cacheTime: 1000 * 60 * 30, // Keep in cache for 30 minutes
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+```
+
+## 8. Scalability
+
+The architecture scales horizontally almost infinitely. Vercel automatically scales the frontend delivery. Supabase Edge Functions automatically spin up instances globally based on traffic. PostgreSQL is scaled vertically initially, with read replicas planned for heavy public portfolio read workloads.
+
+```sql
+-- Example: Scaling AI Vector Search with pgvector HNSW Index
+CREATE INDEX ON kb_embeddings USING hnsw (embedding vector_cosine_ops)
+WITH (m = 16, ef_construction = 64);
+-- This index allows scalable, sub-millisecond similarity search across millions of vectors.
+```
+
+## 9. Background Jobs / Async Processing
+
+Heavy tasks like bulk generating AI portfolios or scraping documentation for the knowledge base run asynchronously. We use Supabase pg_cron for scheduled background jobs, such as cleaning up stale chat sessions or resetting monthly AI quotas for free users.
+
+```sql
+-- Example: Scheduling a daily cleanup job using pg_cron
+SELECT cron.schedule(
+  'cleanup-stale-sessions',
+  '0 0 * * *', -- Runs every day at midnight
+  $$ DELETE FROM chat_sessions WHERE created_at < NOW() - INTERVAL '30 days' $$
+);
+```
+
+## 10. Reliability & Failure Handling
+
+For the AI Contribution Kit, handling quota concurrency is critical. We use Atomic Row Locks ('SELECT ... FOR UPDATE') in PL/pgSQL to serialize concurrent requests, preventing race conditions where users might bypass quotas. If an external API (like OpenAI) fails, the edge function catches the error and issues a refund to the user's quota via a 'refund_kit_quota' RPC.
+
+```sql
+-- Example: Atomic Row Lock in PL/pgSQL to prevent concurrency bugs
+SELECT kit_count INTO v_used
+FROM public.contribution_kit_usage
+WHERE user_id = p_user_id AND usage_month = v_month
+FOR UPDATE; -- This locks the row until the transaction completes!
+
+IF v_used >= p_limit THEN
+    RETURN false;
+END IF;
+```
+
+## 11. Security
+
+We follow a Zero-Trust Architecture. Sensitive GitHub OAuth provider tokens are never exposed to the frontend. All GitHub API calls are proxied through server-side Edge Functions. The database is strictly locked down by RLS.
+
+```typescript
+// Example: Edge Function securely validating the user's JWT token
+const authHeader = req.headers.get('Authorization');
+const token = authHeader.replace('Bearer ', '');
+
+const { data: { user }, error } = await supabaseClient.auth.getUser(token);
+if (error || !user) {
+  return new Response('Unauthorized', { status: 401 });
+}
+// Proceed with secure logic for authenticated user...
+```
+
+## 12. Monitoring & Observability
+
+We leverage Vercel Analytics for frontend web vitals. Supabase provides native observability for database query performance and Edge Function invocation logs. We track API rate limits closely to avoid being blocked by GitHub.
+
+```javascript
+// Example: Custom tracking for Edge Function execution time
+console.time('GitHub API Request');
+const response = await fetch(githubUrl, { headers });
+console.timeEnd('GitHub API Request'); // Automatically logged in Supabase Observability
+
+// Check Rate Limit Headers
+const limit = response.headers.get('x-ratelimit-remaining');
+console.log(`GitHub API calls remaining: ${limit}`);
+```
+
+---
+
+## Website Workflow & System Architecture
+
+[Read this guide](https://firstissue.dev/docs/architecture-guide/system-architecture)
+
+FirstIssue.dev is a developer verification and issue-matching platform that helps contributors ship open-source pull requests while building GitHub-verified portfolios. This guide outlines the platform's workflow, database architecture, and integration with the GitHub API.
+
+## High-Level System Architecture
+
+The platform is built using a modern, serverless architecture that separates the user-facing frontend from sensitive back-end operations. This ensures security when handling users' GitHub OAuth tokens and performing cryptographic operations.
+
+:::diagram architecture
+alt: "FirstIssue.dev System Architecture Diagram"
+caption: "Figure 1: Serverless topology separating the SPA from Edge Functions, PostgreSQL, and GitHub APIs."
+:::
+
+## Core Components
+
+- Frontend Application: Built with Vite, React, Tailwind CSS, and Framer Motion for responsive, keyboard-accessible UI interactions.
+- Supabase Backend: Handles user authentication (OAuth via GitHub), database storage, and serves as our API layer.
+- Supabase Edge Functions: Serverless JavaScript/TypeScript functions running on Deno. These securely make calls to the GitHub GraphQL/REST APIs, sign Proof of Work credentials, and generate payment webhooks without exposing private tokens to the client.
+- GitHub Sync Engine: Periodically fetches pull requests, assignments, and commits from the user's connected GitHub account to build their activity stats.
+- Proof of Work (PoW) Verification Engine: Validates that a submitted PR is merged, belongs to the logged-in user, and scores its impact based on repository prestige and codebase diff size.
+
+## Step-by-Step Workflow Behind the Scenes
+
+### 1. Authentication & Syncing
+
+When a user signs in, Supabase handles the OAuth handshake with GitHub. It returns a temporary provider token. The sync engine immediately triggers a secure Supabase Edge Function that uses this provider token to request the user's recent repository contributions.
+
+### 2. Proof of Work Submission
+
+To claim a contribution, a user inputs a merged PR link (e.g., github.com/owner/repo/pull/123). The frontend sends this to our Edge Function. The backend performs the following checks:
+
+1. GitHub API check: Fetches details of the PR using GitHub GraphQL API.
+2. Author matching: Validates that the PR author's GitHub ID matches the authenticated user's GitHub ID.
+3. Status check: Validates that the PR state is marked as 'MERGED'.
+4. Attestation signing: If valid, the engine cryptographically signs a JSON payload proving the contribution.
+
+### 3. MetalCard Generation
+
+Once the attestation is verified and saved to the Supabase database, the client UI is notified. The application renders an interactive 3D MetalCard matching the programming languages detected in the PR. The card can be downloaded as an image using html-to-image conversion, enabling seamless sharing.
+
+## Data Model & Database Design
+
+The data is structured cleanly to support real-time querying and secure validation. The core tables include:
+
+- profiles: Stores user metadata, display name, bio, location, and total impact score.
+- contributions: Cached representation of GitHub PRs, issues, and sync statuses.
+- attestations: Stores cryptographically signed Proof of Work credentials (SHA-256 verification digests, impact scores).
+- supporters: Manages subscription status, payment IDs, and freemium feature limits.
+
+> [!INFO] Security Consideration
+> All operations involving the GitHub API are proxied through server-side Edge Functions. This ensures GitHub OAuth provider tokens are never stored long-term in the database or exposed in client browser memory.
+
+---
+
+## Building Your Open Source Portfolio
+
+[Read this guide](https://firstissue.dev/docs/best-practices/building-portfolio)
+
+Your open source contributions are valuable portfolio pieces that demonstrate real-world coding skills, collaboration abilities, and commitment to continuous learning.
+
+## Documenting Your Contributions
+
+Keep track of your contributions for future reference:
+
+- Maintain a list of merged pull requests
+- Screenshot or save links to significant contributions
+- Note the technologies and skills you used
+- Document challenges you overcame
+- Track feedback and recognition received
+
+## GitHub Profile Optimization
+
+- Pin your best repositories
+- Write descriptive commit messages
+- Maintain consistent contribution activity
+- Create a compelling profile README
+- Showcase diverse project types and languages
+
+## Resume and LinkedIn
+
+Highlight your open source work professionally:
+
+```text
+Open Source Contributor | JavaScript, Python
+• Contributed to 15+ open source projects with 25+ merged pull requests
+• Fixed critical bugs in popular libraries used by 10,000+ developers
+• Improved documentation and user experience for developer tools
+• Collaborated with international teams using Git, GitHub, and Agile practices
+```
+
+> [!TIP] Quality Over Quantity
+> Focus on meaningful contributions rather than just the number of PRs. One well-documented, impactful contribution is worth more than dozens of trivial ones.
+
+---
+
+## Open Source Etiquette
+
+[Read this guide](https://firstissue.dev/docs/best-practices/contribution-etiquette)
+
+Open source communities thrive on mutual respect and collaboration. Following these etiquette guidelines will help you build positive relationships and successful contributions.
+
+## Before Contributing
+
+- Read the project README and CONTRIBUTING guidelines
+- Search open and closed issues to avoid duplicate submissions
+- Comment on the issue to request assignment before writing code
+- Ask questions in the issue thread to clarify requirements
+- Evaluate your schedule to ensure timely completion of assigned tasks
+
+## Communication Guidelines
+
+- Be respectful and professional in all interactions
+- Use clear, concise language
+- Assume positive intent from others
+- Thank maintainers for their time and feedback
+- Be patient - responses may take time
+
+## Code Contribution Best Practices
+
+- Follow the project's coding style and conventions
+- Write clear commit messages
+- Keep changes focused and minimal
+- Test your changes thoroughly
+- Update documentation when necessary
+
+> [!WARNING] What NOT to Do
+> Don't spam maintainers, don't take criticism personally, don't make unrelated changes, and don't abandon your contributions without communication.
+
+## Building Relationships
+
+Open source is about community. Here's how to build lasting relationships:
+
+- Help other contributors with their questions
+- Review and test other people's pull requests
+- Participate in project discussions and planning
+- Share your experience and learnings
+- Celebrate others' contributions and milestones
+
+---
+
+## Conventional Commits Specification
+
+[Read this guide](https://firstissue.dev/docs/best-practices/conventional-commits)
+
+Conventional Commits is a lightweight convention on top of commit messages. It provides an easy set of rules for creating an explicit commit history, which makes it easier to write automated tools on top of. By structuring commit messages systematically, teams can automate release notes generation, semantic versioning (major, minor, patch), and build status tracking.
+
+## Commit Message Format
+
+The commit message should be structured as follows:
+
+```text
+<type>[optional scope]: <description>
+
+[optional body]
+
+[optional footer(s)]
+```
+
+## Standard Commit Types
+
+The type is mandatory and describes the nature of the change. Standard types include:
+
+- feat: A new feature is introduced to the codebase.
+- fix: A bug fix is applied to the codebase.
+- docs: Documentation-only changes (e.g. updating README, API docs).
+- style: Changes that do not affect the meaning of the code (formatting, white-space, missing semi-colons).
+- refactor: A code change that neither fixes a bug nor adds a feature, but improves internal structure.
+- perf: A code change that improves performance.
+- test: Adding missing tests or correcting existing tests.
+- chore: Updates to build processes, auxiliary tools, or libraries (e.g. updating node modules).
+
+## Adding Scopes and Descriptions
+
+The scope is an optional noun providing additional contextual information about where the change was made (e.g. feat(auth):, fix(parser):).
+
+The description is a short summary of the code changes. It should be written in the imperative mood (e.g., 'add login button' instead of 'added login button' or 'adds login button').
+
+```text
+feat(auth): implement GitHub OAuth authentication flow
+fix(landing-page): correct alignment of CTA buttons on mobile devices
+docs(api): document query parameters for the search endpoint
+```
+
+## Documenting Breaking Changes
+
+Breaking changes indicate that API compatibility has been broken, necessitating a major version bump in semantic versioning. You can specify a breaking change in two ways:
+
+- Add an exclamation mark (!) immediately after the type/scope (e.g., feat(auth)!: remove deprecated password field).
+- Add a 'BREAKING CHANGE:' prefix at the beginning of the footer section.
+
+```text
+refactor(api)!: remove deprecated v1 search endpoint
+
+We have migrated all clients to the v2 search engine, which provides structured responses.
+
+BREAKING CHANGE: The v1 search endpoint (/api/v1/search) has been completely removed.
+```
+
+## Benefits of Conventional Commits
+
+- Automated CHANGELOG generation: Tools like standard-version or release-please parse your commit history to build beautiful lists of changes automatically.
+- Semantic Versioning: Automated build systems can automatically bump the package version (major for breaking changes, minor for feat, patch for fix).
+- Better collaboration: Clear commit histories make it easy for other developers to scan what has changed and why.
+
+> [!INFO] Git Commit Hooks
+> You can enforce Conventional Commits in your local environment using tools like Husky and commitlint. These tools intercept your 'git commit' command and validate the message structure before letting the commit succeed.
+
+---
+
+## Pre-PR Self-Review Checklist
+
+[Read this guide](https://firstissue.dev/docs/best-practices/pre-pr-checklist)
+
+Before opening a pull request (PR), review your work as if you were the maintainer. This helps catch accidental changes and gives reviewers enough context to assess your contribution.
+
+## 1. Confirm the scope
+
+- Read the issue again and compare your changes with its acceptance criteria.
+- Follow the repository's contribution guide, including any assignment or approval requirements.
+- Keep unrelated refactoring, formatting changes and dependency updates out of the PR.
+
+> [!TIP] One purpose per PR
+> A small, focused change is easier to review. Save unrelated improvements for a separate issue or PR.
+
+## 2. Inspect your changes
+
+Run these commands from the repository root:
+
+```bash
+git status --short
+git diff
+git diff --staged
+git diff --check
+git diff --cached --check
+```
+
+The first command lists changed files, including untracked files. The next two show unstaged and staged changes. The final two flag whitespace errors in those changes.
+
+Once you have committed your work, compare your branch with the upstream default branch. For example, if the upstream remote is called origin and its default branch is main:
+
+```bash
+git fetch origin
+git diff --stat origin/main...HEAD
+git diff origin/main...HEAD
+```
+
+Replace the remote and branch names to match the repository. If origin points to your fork, use the upstream remote instead. Read the entire diff and make sure it contains only the intended changes.
+
+## 3. Run the project's checks
+
+Use the commands from the contribution guide or CI workflow. For example, in a JavaScript project that defines these scripts:
+
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+Run the relevant tests and checks for your changes. For a bug fix, reproduce the original problem and verify that it no longer occurs. For documentation, check examples, links and the rendered page.
+
+> [!WARNING] Report failures honestly
+> Do not mark a check as passed if it failed or was not run. Follow the project's submission requirements; if a required check is blocked, explain why and ask the maintainer before submitting.
+
+## 4. Prepare the PR description
+
+- Use a title that describes the change.
+- Explain the problem and what your change does.
+- Link the relevant issue. Use Closes #123 when the PR fully resolves issue 123 in the same repository; use a regular issue reference for partial work.
+- List the exact checks you ran and their results, including any limitations.
+- For UI changes, attach relevant before-and-after screenshots or a short recording. Avoid showing private information.
+- Disclose assistance when the project's contribution policy requires it. Do not claim review or testing that did not happen.
+
+## Final checklist
+
+- The changes address the agreed issue and contain no unrelated edits.
+- The staged and committed diffs have been reviewed.
+- Required tests, lint and build checks have passed.
+- Documentation and screenshots are updated where relevant.
+- The PR description explains the change and records validation accurately.
+
+If any required item is incomplete, resolve it or follow the maintainer's instructions before requesting review.
+
+---
+
+## Semantic Versioning and Changelogs
+
+[Read this guide](https://firstissue.dev/docs/best-practices/semver-and-changelogs)
+
+When a project publishes a new version, users need to know whether an update may affect their existing integrations and what has changed. Semantic Versioning (SemVer) gives version numbers a consistent meaning. A changelog records the changes that matter to people using or maintaining the project.
+
+## 1. Understand MAJOR.MINOR.PATCH
+
+For software with a stable public API, SemVer uses three numbers in the form `MAJOR.MINOR.PATCH`, for example `2.4.1`.
+
+- **MAJOR** — increase it when you make an incompatible change to the public API. Example: `2.4.1` → `3.0.0`.
+- **MINOR** — increase it when you add functionality in a backward-compatible way. Example: `2.4.1` → `2.5.0`.
+- **PATCH** — increase it when you make a backward-compatible bug fix. Example: `2.4.1` → `2.4.2`.
+
+A normal SemVer version has the form `X.Y.Z`. Its numeric parts must be non-negative integers without leading zeroes. When a version has been published, do not change the contents of that release; publish a new version instead.
+
+> [!INFO] Compatibility is about the public contract
+> A change is breaking when users who rely on the project's declared public API must change their code or workflow to keep using it. Internal refactoring that preserves that contract does not automatically require a major release.
+
+## 2. Define the public API first
+
+SemVer works only when a project explains what it considers public. Depending on the project, the public API may include:
+
+- Exported functions, classes, types, and modules.
+- Documented command-line commands, options, and exit codes.
+- Supported configuration keys and their documented defaults.
+- Public HTTP endpoints, request formats, and response formats.
+- Extension points or interfaces that other packages are expected to implement.
+
+Document the supported contract and any compatibility promises. Avoid treating every internal implementation detail as a promise to users.
+
+Version `1.0.0` defines the public API for a stable release. Before `1.0.0`, SemVer describes the `0.y.z` series as initial development: the public API should not be assumed stable, and incompatible changes may happen. A project can still make stronger promises during this period, but it should state them clearly.
+
+## 3. Recognize breaking changes
+
+Examples that may require a MAJOR version increase after `1.0.0` include:
+
+- Removing or renaming a public function, command, configuration key, or endpoint.
+- Changing a public function so previously valid arguments are no longer accepted.
+- Changing a response or output format in a way that breaks existing consumers.
+- Raising the minimum supported runtime in a way that excludes users covered by the previous support policy.
+- Changing a documented default so existing integrations behave incompatibly.
+
+The right decision depends on the project's published compatibility guarantees. A project may define additional rules for plug-ins, command-line interfaces, configuration files, or data formats.
+
+## 4. Choose a version from the whole release
+
+Imagine a library is currently at `1.6.3`:
+
+- Fix a crash without changing the public API: likely `1.6.4` (PATCH).
+- Add an optional, backward-compatible public method: likely `1.7.0` (MINOR).
+- Rename a required public method: likely `2.0.0` (MAJOR).
+- Publish a test candidate for the next major release: for example, `2.0.0-rc.1`.
+
+These are examples, not a substitute for a project's release policy. Consider all changes included in a release, not only the last commit. A release containing one breaking change needs a MAJOR increase even if it also contains bug fixes and new features.
+
+## 5. Understand pre-release versions and build metadata
+
+SemVer allows optional identifiers after the patch number:
+
+- **Pre-release versions** use a hyphen, such as `2.0.0-alpha.1`, `2.0.0-beta.2`, or `2.0.0-rc.1`.
+- **Build metadata** uses a plus sign, such as `2.0.0+build.45`.
+
+A pre-release version has lower precedence than the corresponding final version. For example, `2.0.0-rc.1` comes before `2.0.0`. When pre-release identifiers are compared, numeric identifiers are compared numerically; numeric identifiers have lower precedence than non-numeric identifiers.
+
+Build metadata can identify a build or commit, but it does not affect version precedence. For example, `2.0.0+build.45` and `2.0.0+build.46` have equal SemVer precedence.
+
+> [!TIP] Keep release candidates distinct
+> Use pre-release identifiers for versions that are not yet final. Publish the normal version only when the project is ready to make that release.
+
+## 6. Write a useful CHANGELOG.md
+
+A changelog is a human-readable, curated record of notable changes. It is not necessarily a copy of every commit message. Summarize what users, operators, and contributors need to know.
+
+A common structure starts with an `Unreleased` section and then lists published versions in reverse chronological order (newest first):
+
+```markdown
+# Changelog
+
+All notable changes to this project are documented here.
+
+## [Unreleased]
+
+### Added
+- Add support for exporting filtered results.
+
+### Fixed
+- Prevent the CLI from failing when the optional path is omitted.
+
+## [1.7.0] - 2026-12-20
+
+### Added
+- Add an optional CSV export method.
+
+### Changed
+- Improve validation messages for invalid configuration.
+
+## [1.6.4] - 2026-11-30
+
+### Fixed
+- Correctly handle empty search results.
+```
+
+Common categories from Keep a Changelog include:
+
+- **Added:** new features.
+- **Changed:** changes to existing functionality.
+- **Deprecated:** features that are still available but are planned for removal.
+- **Removed:** features that have been removed.
+- **Fixed:** bug fixes.
+- **Security:** security-related changes. Follow the project's security disclosure policy when documenting them.
+
+Keep the newest release at the top. Use a consistent date format such as `YYYY-MM-DD`, and write entries from the user's point of view. If users need to change configuration or code, include a migration note and a short example.
+
+> [!TIP] Write for someone upgrading
+> Explain the effect of a change, not only the internal file or function that was edited. A note such as "The `--output` option now accepts a directory" is more useful to users than "Updated the CLI parser."
+
+## 7. Use Conventional Commits as a release aid
+
+Conventional Commits is a convention for structuring commit messages. A common format is:
+
+```text
+<type>[optional scope][!]: <description>
+
+[optional body]
+
+[optional footer(s)]
+```
+
+Examples:
+
+```text
+feat(api): add CSV export endpoint
+fix(cli): handle an empty configuration path
+docs: explain the upgrade process
+refactor(parser): simplify token handling
+feat!: remove the legacy authentication option
+```
+
+Common types include `feat` for a feature, `fix` for a bug fix, `docs` for documentation, `test` for tests, `refactor` for restructuring, `perf` for performance improvements, and `build` or `ci` for build and automation changes.
+
+### Communicate breaking changes
+
+A `!` after the type or scope marks a breaking change. Explain the impact in the message body or in a `BREAKING CHANGE:` footer:
+
+```text
+feat(config)!: rename the outputDirectory option
+
+BREAKING CHANGE: Replace `outputDirectory` with `outputDir` in configuration files.
+```
+
+Conventional Commits can help maintainers prepare changelogs and automate release workflows. Some release tools map `feat` to a MINOR increase, `fix` to a PATCH increase, and breaking changes to a MAJOR increase. That mapping is a project or tool policy, not a replacement for checking the public API and the complete release.
+
+## 8. A practical release checklist
+
+Before publishing a release, maintainers can:
+
+1. Review the changes since the previous release.
+2. Identify public API changes and check compatibility promises.
+3. Choose the version according to SemVer and the project's release policy.
+4. Update `CHANGELOG.md` with clear, user-facing summaries and the release date.
+5. Add migration notes for changes that require user action.
+6. Run the project's tests, build, and release checks.
+7. Tag and publish the release using the documented process.
+
+Do not publish a version or create a release tag in a project unless you have maintainer authorization.
+
+## Further reading
+
+- [Semantic Versioning 2.0.0](https://semver.org/)
+- [Keep a Changelog](https://keepachangelog.com/en/2.0.0/)
+- [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
+
+---
+
+## Understanding Code Review
+
+[Read this guide](https://firstissue.dev/docs/contribution-guide/code-review)
+
+Code review is a collaborative process where experienced developers help improve your code. Don't worry - it's a learning opportunity, not a judgment!
+
+## What Reviewers Look For
+
+- Code correctness and functionality
+- Code style and consistency
+- Performance implications
+- Security considerations
+- Test coverage
+- Documentation updates
+
+## Types of Review Comments
+
+- Suggestions - Structured proposals for enhancement
+- Questions - Clarifications regarding your technical approach
+- Issues - Bug reports or design flaws that require resolution
+- Praise - Positive code reviews and architectural validation
+- Nitpicks - Minor styling, naming, or formatting recommendations
+
+## How to Respond to Feedback
+
+1. Read all comments carefully
+2. Ask questions if something isn't clear
+3. Make requested changes promptly
+4. Explain your reasoning if you disagree
+5. Thank reviewers for their time
+6. Mark conversations as resolved after addressing them
+
+> [!TIP] Remember
+> Code review feedback is about the code, not about you personally. Every developer, no matter how experienced, receives feedback on their code.
+
+---
+
+## Creating Great Pull Requests
+
+[Read this guide](https://firstissue.dev/docs/contribution-guide/pull-requests)
+
+A well-written pull request is your chance to clearly communicate your changes and make a great impression on maintainers.
+
+## PR Title Best Practices
+
+- Be specific and descriptive
+- Use action verbs (Fix, Add, Update, Remove)
+- Reference the issue number if applicable
+- Keep it under 50 characters when possible
+
+### Good vs. Bad PR Titles
+
+Name the action and the part of the project it affects. A reviewer should be able to tell what changed from the title alone.
+
+```text
+Bad title  | Good title
+-----------|---------------------------
+Fix bug    | Fix login on small screens
+Update     | Add setup steps to README
+Tests      | Test empty search results
+```
+
+## Writing Your First Pull Request Description
+
+Follow the project's template if one appears when you open the pull request. Otherwise, copy the Markdown below and replace the prompts with details from your change. Remove the screenshots section if the interface looks the same.
+
+```markdown
+## What changed
+Describe the change in one or two sentences.
+
+## Why
+What problem did users encounter?
+
+## How I tested it
+List the steps you tried and the results.
+
+## Screenshots
+Add before and after images for UI changes.
+
+Closes #<issue-number>
+```
+
+> [!TIP] Link the issue
+> For issue 123, replace the last line with Closes #123. Use this when the pull request fully resolves the issue. For partial work, write Related to #123 instead.
+
+## Writing a Detailed Description Body
+
+A pull request description is the primary source of context for code reviewers. While the code changes show what was modified, the description explains why the changes were necessary, the design choices made, and how to verify that the implementation is correct.
+
+- Context and Problem: Explain the root cause of the issue or the user need behind the feature. Why was this code written?
+- Technical Approach: Describe your implementation strategy. Highlight non-obvious design choices or structural changes in the codebase.
+- Verification Steps: Provide detailed instructions on how a reviewer can manually test your changes in their local environment.
+- Impact and Risks: List potential edge cases or side effects that this pull request might introduce (e.g. migration requirements, performance impact).
+
+## Linking Issues with Magic Keywords
+
+GitHub and other hosting providers support automatic issue closing when a pull request is merged. By linking pull requests to issues, you keep project boards organized and ensure clean traceability.
+
+To close an issue automatically, use one of the supported keywords followed by the issue reference in your PR description:
+
+- Keywords: close, closes, closed, fix, fixes, fixed, resolve, resolves, resolved
+- Local references (same repository): 'Closes #45'
+- Cross-repository references (different repository in the same organization): 'Fixes owner/repo#82'
+
+```markdown
+## Linked Issues
+This pull request implements the requested feature and solves the bug.
+
+Closes #42
+```
+
+## Handling CI/CD Failures
+
+Most professional and open source projects run automated validation pipelines (CI/CD) on every pull request. These checks compile the codebase, run styling checks (linters), and execute test suites. A red status check means your PR cannot be merged yet.
+
+### Step 1: Read the Failure Logs
+
+Go to the bottom of the pull request page on GitHub. Locate the failing check, click 'Details', and view the console output to find the exact file name, line number, and error message.
+
+### Step 2: Run Checks Locally
+
+Do not rely on the CI/CD pipeline to test your fixes. Run the verification commands on your local machine to speed up iteration.
+
+```bash
+# Run syntax and code formatting checks
+npm run lint
+
+# Run unit and integration tests
+npm run test
+
+# Build the production bundle to check for transpilation errors
+npm run build
+```
+
+### Step 3: Commit and Push the Fix
+
+Once you have resolved the error locally, stage, commit, and push your changes to your feature branch. The pull request will automatically update and restart the CI/CD pipeline.
+
+---
+
+## Open Source Contribution Workflow
+
+[Read this guide](https://firstissue.dev/docs/contribution-guide/workflow)
+
+Every open source contribution follows a similar workflow. Understanding this process will make you a confident contributor to any project.
+
+## The Complete Workflow
+
+1. Find an issue on FirstIssue.dev
+2. Read the issue description and project guidelines
+3. Comment on the issue to express interest
+4. Fork the repository to your GitHub account
+5. Clone your fork to your local machine
+6. Create a new branch for your changes
+7. Make your changes and test them
+8. Commit your changes with a clear message
+9. Push your branch to your fork
+10. Create a Pull Request to the original repository
+11. Respond to feedback and make requested changes
+12. Track and monitor your pull request until it is merged.
+
+## Step-by-Step Example
+
+Let's walk through a real example of contributing to a project:
+
+```bash
+# 1. Fork the repository on GitHub, then clone your fork
+git clone https://github.com/YOUR_USERNAME/awesome-project.git
+cd awesome-project
+
+# 2. Create a new branch for your feature
+git checkout -b fix-typo-in-readme
+
+# 3. Make your changes (edit files)
+# Fix the typo in README.md
+
+# 4. Stage and commit your changes
+git add README.md
+git commit -m "Fix typo in installation instructions"
+
+# 5. Push your branch to your fork
+git push origin fix-typo-in-readme
+```
+
+After pushing, GitHub will show you a button to create a Pull Request. Click it and fill out the PR template with details about your changes.
+
+> [!TIP] Best Practice
+> Always create a new branch for each contribution. Never work directly on the main branch!
+
+## Collaborative Development Models
+
+In professional software engineering, there are two primary methods for managing code contributions: the Fork and Pull model and the Shared Repository model.
+
+### The Fork and Pull Model
+
+Used by default in open source projects. Since you do not have write access to the original codebase (the upstream repository), you create a personal copy (a fork) under your own GitHub account. You write code in your fork and submit a pull request, requesting that the upstream maintainers pull your changes into the main repository. This model protects public repositories from unauthorized or malicious changes.
+
+### The Shared Repository Model
+
+Common in corporate settings and small startup teams. All contributors have write access to a single, shared repository. Instead of forking, developers clone the main repository directly, create feature branches, and submit pull requests. Access control is maintained using GitHub branch protection rules, which restrict direct pushes to main/master branches and require automated checks or code reviews before merging.
+
+## Managing Remotes: Origin vs Upstream
+
+When working with a forked repository, Git needs to know about two different remote versions of the codebase. These are tracked using remotes, which are simply aliases for repository URLs.
+
+- origin: Points to your personal fork of the repository on GitHub. You have full write (push) access here.
+- upstream: Points to the original repository owned by the organization or project creator. You only have read access here.
+
+### Syncing Your Fork with Upstream Changes
+
+As other developers merge changes into the upstream repository, your local clone and remote fork will fall behind. To keep your project up to date, you must sync your repository regularly.
+
+```bash
+# 1. Add the upstream remote (only needed once after cloning)
+git remote add upstream https://github.com/original-owner/original-repo.git
+
+# 2. Verify both remotes are registered
+git remote -v
+
+# 3. Switch to your local main branch
+git checkout main
+
+# 4. Fetch the latest changes from upstream
+git fetch upstream
+
+# 5. Merge upstream changes into your local main branch
+git merge upstream/main
+
+# 6. Push the updated main branch to your remote fork (origin)
+git push origin main
+```
+
+> [!INFO] Rebasing Feature Branches
+> If you have an active feature branch and main has updated, do not merge main into your branch. Instead, rebase your feature branch on top of upstream/main: git checkout feature-branch && git rebase upstream/main. This keeps Git history clean and linear.
+
+---
+
+## Evaluating Projects
+
+[Read this guide](https://firstissue.dev/docs/finding-issues/project-evaluation)
+
+Not all open source projects are created equal. Learning to evaluate projects will help you find welcoming communities and successful contribution experiences.
+
+## Signs of a Healthy Project
+
+-  Clear README with setup instructions
+-  CONTRIBUTING.md file with guidelines
+- ️ Well-organized issues with proper labels
+-  Maintainers respond to issues and PRs
+-  Recent commits and releases
+-  Reasonable number of stars and forks
+-  Automated tests and CI/CD setup
+
+## Red Flags to Avoid
+
+-  No activity for months
+-  Issues with no responses from maintainers
+-  Rude or unwelcoming community interactions
+-  No documentation or setup instructions
+-  Hundreds of open issues with no organization
+-  No tests or quality checks
+
+## Evaluating an Issue
+
+Before working on an issue, check these factors:
+
+1. Is the issue description clear and detailed?
+2. Has anyone else claimed to work on it recently?
+3. Are there any linked discussions or related issues?
+4. Does the maintainer seem responsive to questions?
+5. Is the scope reasonable for your skill level?
+
+> [!WARNING] Avoid These Issues
+> Skip issues that are vague, very old (6+ months), have many people already working on them, or seem way above your current skill level.
+
+## Testing Project Friendliness
+
+Before diving deep, test the waters:
+
+```text
+1. Comment on an issue asking a clarifying question
+2. See how quickly and helpfully maintainers respond
+3. Check if they welcome newcomers warmly
+4. Look at how they handle other contributors' questions
+```
+
+---
+
+## Using FirstIssue.dev Filters
+
+[Read this guide](https://firstissue.dev/docs/finding-issues/using-filters)
+
+FirstIssue.dev's powerful filtering system helps you discover issues that match your interests, skills, and availability. Let's explore how to use each filter effectively.
+
+## Language Filter
+
+Choose programming languages you're comfortable with or want to learn:
+
+- JavaScript - Web development, Node.js projects
+- Python - Data science, web backends, automation
+- Java - Enterprise applications, Android development
+- TypeScript - Modern web applications
+- Go - Cloud infrastructure, microservices
+- Rust - Systems programming, performance-critical apps
+
+> [!INFO] Learning Tip
+> Don't be afraid to select a language you're learning! Many 'good first issue' tasks are perfect for practicing new languages.
+
+## Label Filters
+
+Use labels to find issues that match your experience level:
+
+- good first issue - Your best starting point
+- help wanted - Projects actively seeking contributors
+- documentation - Great for non-coding contributions
+- bug - Fix existing problems
+- enhancement - Add new features
+
+## Project Size Filter
+
+- Small projects (< 100 stars) - More personal attention from maintainers
+- Medium projects (100-1000 stars) - Good balance of activity and approachability
+- Large projects (> 1000 stars) - High impact but more competitive
+
+## Activity Filter
+
+Choose how recently the issue was updated:
+
+- Last 24 hours - Very active issues
+- Last week - Recently active projects
+- Last month - Still maintained projects
+- Older - Might be stale, proceed with caution
+
+---
+
+## Your First Open Source Contribution
+
+[Read this guide](https://firstissue.dev/docs/getting-started/first-steps)
+
+Welcome to your open source journey! FirstIssue.dev is designed to help students and beginners find their perfect first contribution. This guide will walk you through the entire process.
+
+![Four-step first open source contribution roadmap: Step 1 Create Account and connect GitHub, Step 2 Find First Issue with good first issue filters, Step 3 Bookmark and Track status from Saved to Applied to Working On to Done, and Step 4 Contribute Code and open a Pull Request, alongside README.md and CONTRIBUTING.md essentials.](https://firstissue.dev/docs-images/getting-started/first-contribution-roadmap.svg)
+
+## What is Open Source?
+
+Open source software is code that's freely available for anyone to view, use, and contribute to. It's like a collaborative cookbook where developers worldwide share recipes (code) and help improve them together.
+
+> [!INFO] Why Contribute to Open Source?
+> Contributing to open source helps you learn from real projects, build your portfolio, connect with developers worldwide, and give back to the community.
+
+## Step 1: Create Your Account
+
+1. Visit FirstIssue.dev and click 'Sign Up'
+2. Connect your GitHub account (required for contributions)
+3. Complete your profile with your interests and skill level
+4. Verify your email address
+
+## Step 2: Find Your First Issue
+
+Navigate to the Explore page to discover beginner-friendly issues. Use our smart filters to find issues that match your skills and interests.
+
+- Filter by programming language (JavaScript, Python, Java, etc.)
+- Look for 'good first issue' and 'help wanted' labels
+- Choose issues with clear descriptions and recent activity
+- Start with documentation or small bug fixes
+
+## Step 3: Bookmark and Track Issues
+
+Found an interesting issue? Bookmark it to save for later and track your progress through our status system.
+
+```text
+Issue Status Flow:
+Saved -> Applied -> Working On -> Done
+```
+
+## Step 4: Make Your Contribution
+
+Ready to contribute? Click 'View on GitHub' to go to the actual issue and start your contribution journey.
+
+> [!TIP] Pro Tip
+> Always comment on the issue first to let maintainers know you're interested in working on it. This prevents duplicate work and shows you're engaged!
+
+## Configuring Git Credentials and Security
+
+Before pushing code to remote repositories, you need a secure way to authenticate with GitHub. Modern platforms have deprecated simple password authentication in favor of secure keys.
+
+### Generating and Configuring SSH Keys
+
+SSH (Secure Shell) keys allow you to connect and authenticate to remote servers and services securely. By setting up SSH, you can push and pull code without typing your GitHub username and password every time.
+
+1. Open your terminal or Git Bash.
+2. Generate a new SSH key using the Ed25519 algorithm: ssh-keygen -t ed25519 -C "your_email@example.com"
+3. When prompted to save the key, press Enter to accept the default location.
+4. Type a secure passphrase when prompted (optional but highly recommended).
+5. Start the SSH agent in the background: eval "$(ssh-agent -s)"
+6. Add your generated private key to the SSH agent: ssh-add ~/.ssh/id_ed25519
+7. Copy the public key to your clipboard: cat ~/.ssh/id_ed25519.pub
+8. Add the public key to your GitHub account under Settings -> SSH and GPG keys.
+
+```bash
+# Generate SSH key
+ssh-keygen -t ed25519 -C "developer@example.com"
+
+# Start ssh-agent
+eval "$(ssh-agent -s)"
+
+# Add SSH key
+ssh-add ~/.ssh/id_ed25519
+
+# Display public key to copy to GitHub
+cat ~/.ssh/id_ed25519.pub
+```
+
+### Verifying the SSH Connection
+
+To ensure your SSH key is properly registered and accepted, test the connection using the following command:
+
+```bash
+ssh -T git@github.com
+```
+
+You should see a message confirming successful authentication, such as: 'Hi username! You've successfully authenticated, but GitHub does not provide shell access.'
+
+### Configuring GPG Commit Signatures
+
+Signing commits using GPG (GNU Privacy Guard) keys provides cryptographic proof that a commit actually came from you. GitHub displays a 'Verified' badge next to signed commits, which enhances repository security and prevents commit spoofing.
+
+1. Download and install GPG suite for your operating system (e.g., Gpg4win for Windows, GPG Tools for macOS).
+2. Generate a GPG key pair: gpg --full-generate-key
+3. Choose RSA and RSA (default), key size 4096, and set an expiration time (recommended: 2y).
+4. List your secret GPG keys to find the key ID: gpg --list-secret-keys --keyid-format=long
+5. Look for the sec line (e.g., sec rsa4096/3AA5C34371567BD2) and copy the ID (the alphanumeric string after the slash).
+6. Export the GPG public key block: gpg --armor --export 3AA5C34371567BD2
+7. Copy the entire GPG key block (including BEGIN/END headers) and add it to your GitHub settings under SSH and GPG keys.
+8. Configure Git to sign commits with this key: git config --global user.signingkey 3AA5C34371567BD2
+9. Enable signing for all commits by default: git config --global commit.gpgsign true
+
+```bash
+# Generate GPG key
+gpg --full-generate-key
+
+# List GPG keys to locate the long ID
+gpg --list-secret-keys --keyid-format=long
+
+# Export public key for GitHub
+gpg --armor --export YOUR_GPG_KEY_ID
+
+# Configure global Git signing settings
+git config --global user.signingkey YOUR_GPG_KEY_ID
+git config --global commit.gpgsign true
+```
+
+---
+
+## Using FirstIssue.dev Platform
+
+[Read this guide](https://firstissue.dev/docs/getting-started/platform-guide)
+
+FirstIssue.dev is your gateway to discovering amazing open source opportunities. This guide covers all the platform features to help you make the most of your experience.
+
+![End-to-end FirstIssue.dev platform workflow across four stages: Explore Page to filter and preview issues, Bookmarks and Status tracking from Saved to Done, Proof of Work verification for merged GitHub pull requests, and 3D MetalCards on your shareable public developer profile.](https://firstissue.dev/docs-images/getting-started/platform-workflow.svg)
+
+## Explore Page - Finding Issues
+
+The Explore page is where you'll discover beginner-friendly issues from across GitHub:
+
+- Use filters to narrow down issues by language, labels, and project size
+- Sort by recency, popularity, or difficulty
+- Preview issue details without leaving the page
+- Select 'View on GitHub' to access the external repository
+
+## Bookmarks - Save for Later
+
+Found interesting issues but not ready to work on them? Use bookmarks:
+
+1. Click the bookmark icon () on any issue
+2. Visit your Bookmarks page to see all saved issues
+3. Update status as you progress: Saved → Applied → Working On → Done
+4. Filter your bookmarks by status or language
+
+## Status Tracking
+
+Track your contribution journey with our status system:
+
+- Saved - Issues saved for future consideration
+- Applied - Issues where interest has been declared or comments made
+- Working On - Issues actively in development
+- Done - Successfully merged or resolved contributions
+
+## Profile & Statistics
+
+Your profile page shows your open source journey:
+
+- Contribution statistics and development progress
+- Achievement badges and user milestones
+- Languages and technologies utilized in contributions
+- Personal contribution goals and developmental targets
+
+> [!TIP] Pro Tip
+> Regularly update your issue statuses to keep track of your progress and help us recommend better issues for you!
+
+## Proof of Work (PoW) Attestations
+
+To combat resume padding and prove actual contribution impact, FirstIssue.dev introduces cryptographic Proof of Work (PoW) Attestations. You can input any merged GitHub pull request URL to verify it automatically.
+
+-  Paste your merged PR URL in the Proof of Work tab
+- Verification is executed instantly via a secure Supabase Edge Function
+- A cryptographically signed attestation is stored, verifying ownership of the contribution
+- Earn an impact score based on the contribution size and complexity
+
+## 3D MetalCards & Impact Showcase
+
+Every verified Proof of Work is minted into a premium, interactive 3D MetalCard. These cards visually showcase your accomplishments:
+
+- Interactive 3D card layouts responding to hover movements
+- Color-coded by the primary programming language of the pull request
+- Displays repository details, PR number, title, hash, and impact score
+- Downloadable as a high-quality PNG for external portfolios
+
+## Public Developer Profiles & Freemium Limits
+
+Your contributions and MetalCards are aggregated on your Public Developer Profile page. Share your unique link (e.g., /u/your-username) with recruiters, team leads, or on your social profiles to show off your verified portfolio.
+
+> [!WARNING] Freemium Limits
+> To ensure system resources are fairly distributed, free tier accounts are limited to minting 1 free Proof of Work credential. To unlock unlimited verified attestations and 3D MetalCards, you can upgrade to the Supporter plan at any time.
+
+---
+
+## Understanding GitHub Labels
+
+[Read this guide](https://firstissue.dev/docs/getting-started/understanding-labels)
+
+GitHub labels are like tags that help categorize and prioritize issues. Understanding them is crucial for finding the right contribution opportunities.
+
+![Visual guide to common GitHub issue labels grouped into Beginner-Friendly labels (good first issue, help wanted, beginner friendly, documentation, first-timers-only), Issue Type and Difficulty labels (bug, enhancement, cleanup, design, easy, low/med/high), and Labels to Avoid Early On (breaking change, major refactor, security, critical).](https://firstissue.dev/docs-images/getting-started/github-labels-guide.svg)
+
+## Beginner-Friendly Labels
+
+- good first issue - Suitable for first-time contributors
+- help wanted - Maintainers seeking community support
+- beginner friendly - Low complexity tasks for beginners
+- documentation - Improving or adding guides, tutorials, and references
+- first-timers-only - Reserved exclusively for first-time contributors
+
+## Issue Type Labels
+
+- bug - Issues tracking software bugs or unexpected behaviors
+- enhancement - Feature additions or code improvements
+- documentation - Updates or additions to project documentation
+- cleanup - Refactoring, formatting, and structural code cleanup
+- design - Visual style, UI, and UX improvements
+
+## Priority and Difficulty
+
+- high priority - High-impact issues requiring urgent resolution
+- medium priority - General tasks and standard priority issues
+- low priority - Non-blocking improvements and minor adjustments
+- easy - Simple tasks suitable for beginner developers
+- hard - Complex architecture or deep implementation tasks
+
+> [!WARNING] Labels to Avoid as a Beginner
+> Stay away from labels like 'breaking change', 'major refactor', 'security', or 'critical' until you gain more experience.
+
+---
+
+## Advanced & History Management
+
+[Read this guide](https://firstissue.dev/docs/git-commands/advanced-history)
+
+These are powerful tools for rewriting history, undoing changes, and saving work temporarily. Use with caution!
+
+## Stashing Changes
+
+- git stash - Temporarily shelves (stashes) all modified tracked files
+- git stash pop - Reapplies the most recently stashed changes and removes them from the stash list
+
+```bash
+# Stash your current changes
+git stash
+
+# Apply stashed changes
+git stash pop
+
+# List all stashes
+git stash list
+```
+
+## Rebasing
+
+- git rebase <base> - Reapplies commits from your current branch onto the tip of another branch, often used to clean up history
+- git rebase -i <base> - Starts an interactive rebase, allowing you to edit, squash, or reorder commits
+
+```bash
+# Rebase your branch onto main
+git rebase main
+
+# Interactive rebase to clean up commits
+git rebase -i HEAD~3
+```
+
+## Resetting and Reverting
+
+- git reset --soft <commit> - Moves the branch pointer back to a commit, keeping your staged and working directory changes
+- git reset --hard <commit> - Warning: Resets the branch pointer and discards all staged and working directory changes to match the specified commit. Use with extreme caution
+- git revert <commit> - Creates a new commit that undoes the changes made in a specified previous commit. This is a safe way to undo public history
+
+```bash
+# Soft reset (keeps changes)
+git reset --soft HEAD~1
+
+# Hard reset (DANGER: discards changes)
+git reset --hard HEAD~1
+
+# Revert a commit (safe for public history)
+git revert abc123
+```
+
+> [!WARNING] Danger Zone
+> git reset --hard permanently deletes your changes. Never use it on commits that have been pushed to a shared repository. Use git revert instead for public history.
+
+## Advanced History Tools
+
+- git cherry-pick <commit> - Applies the changes from a specific commit onto your current branch
+- git log -- <file> - Shows the commit history for a specific file
+- git blame <file> - Shows what revision and author last modified each line of a file
+
+```bash
+# Cherry-pick a specific commit
+git cherry-pick abc123
+
+# View history of a file
+git log -- index.html
+
+# See who changed each line
+git blame index.html
+```
+
+> [!INFO] When to Use These Commands
+> These advanced commands are powerful but can be dangerous. Use them when you need to clean up your local history before pushing, but avoid rewriting history that others depend on.
+
+---
+
+## Basic Snapshotting (The Core Workflow)
+
+[Read this guide](https://firstissue.dev/docs/git-commands/basic-snapshotting)
+
+This is the fundamental edit-stage-commit workflow for tracking file changes in Git.
+
+![Git edit-stage-commit workflow: git add stages selected file content; git commit records the staged snapshot in local history.](https://firstissue.dev/docs-images/git-commands/snapshot-workflow.svg)
+
+## Checking Status and Differences
+
+- git status - Shows the state of your working directory and staging area (tracked/untracked, modified files)
+- git diff - Shows unstaged changes since the last commit
+- git diff --staged - Shows changes that are staged for the next commit
+
+```bash
+# Check what files have changed
+git status
+
+# See unstaged changes
+git diff
+
+# See staged changes
+git diff --staged
+```
+
+## Staging Files
+
+- git add <file> - Stages a specific file for the next commit
+- git add . or git add -A - Stages all new and changed files
+
+```bash
+# Stage a specific file
+git add index.html
+
+# Stage all changes
+git add .
+git add -A
+```
+
+## Committing Changes
+
+- git commit -m "message" - Records the staged snapshot to the project history with a message
+- git commit --amend - Modifies the most recent commit (e.g., to change its message or add forgotten files)
+
+```bash
+# Commit with a message
+git commit -m "Add login feature"
+
+# Amend the last commit
+git commit --amend -m "Add login feature with validation"
+```
+
+## File Operations
+
+- git rm <file> - Removes a file from the working directory and stages the deletion
+- git mv <old> <new> - Moves or renames a file and stages the operation
+- git restore <file> - Discards unstaged changes in a file, restoring it to its last committed state
+
+```bash
+# Remove a file
+git rm oldfile.txt
+
+# Rename a file
+git mv oldname.txt newname.txt
+
+# Discard changes to a file
+git restore index.html
+```
+
+> [!WARNING] Be Careful with git restore
+> git restore permanently discards your unstaged changes. Make sure you really want to lose those changes before running this command!
+
+---
+
+## Git Cheat Sheet for First-Time Contributors
+
+[Read this guide](https://firstissue.dev/docs/git-commands/beginner-cheatsheet)
+
+## Overview
+
+Git helps you track changes to your code and collaborate with other developers. When contributing to an open-source project, you'll use Git to download the repository, create a branch, save your changes, and share your work through a pull request.
+
+This cheat sheet covers 10 essential Git commands for first-time contributors. Keep it handy whenever you're working on your first contribution!
+
+## Git Commands Quick Reference
+
+- `git clone` — Downloads a repository from a remote server to your computer. (`git clone https://github.com/user/project.git`)
+- `git checkout -b` — Creates a new branch and switches to it. (`git checkout -b docs/update-readme`)
+- `git status` — Shows your current branch and the files that have changed. (`git status`)
+- `git add` — Stages changes so they can be included in your next commit. (`git add README.md`)
+- `git commit -m` — Saves staged changes with a descriptive message. (`git commit -m "docs: update README"`)
+- `git push` — Uploads your local commits to a remote repository. (`git push -u origin docs/update-readme`)
+- `git pull upstream main` — Fetches and merges changes from the original repository's main branch. (`git pull upstream main`)
+- `git diff` — Shows changes that haven't been staged yet. (`git diff`)
+- `git log --oneline` — Displays the commit history in a compact format. (`git log --oneline`)
+- `git stash` — Temporarily saves uncommitted changes so you can work on something else. (`git stash`)
+
+## Step-by-Step Guide
+
+### 1. Download the repository
+
+Use `git clone` to create a local copy of the project.
+
+```bash
+git clone https://github.com/user/project.git
+```
+
+Replace the URL with the repository you want to contribute to.
+
+### 2. Create a branch
+
+Before making changes, create a separate branch for your contribution.
+
+```bash
+git checkout -b docs/update-readme
+```
+
+The `-b` flag creates the branch and switches to it. Use a descriptive branch name that explains your work.
+
+### 3. Check your changes
+
+After editing files, run:
+
+```bash
+git status
+```
+
+This shows which files are modified, staged, or untracked.
+
+To see the actual changes, use:
+
+```bash
+git diff
+```
+
+Review the output before committing.
+
+### 4. Stage and commit your work
+
+Stage the file you changed:
+
+```bash
+git add README.md
+```
+
+Then save the staged changes:
+
+```bash
+git commit -m "docs: update README"
+```
+
+A good commit message briefly describes what you changed.
+
+### 5. Push your branch
+
+Upload your branch to your remote repository:
+
+```bash
+git push -u origin docs/update-readme
+```
+
+The `-u` flag sets the upstream branch, making future pushes easier. After the first push, you can usually use `git push`.
+
+### 6. Keep your branch up to date
+
+If you have configured the original repository as a remote named `upstream`, you can bring its latest changes into your current branch:
+
+```bash
+git pull upstream main
+```
+
+This fetches and merges changes from the `main` branch of the original repository.
+
+### 7. Review your commit history
+
+To see a compact list of previous commits:
+
+```bash
+git log --oneline
+```
+
+This is useful for checking whether your commit was created successfully.
+
+## Common Pitfalls
+
+- **Making changes on the main branch:** Create a separate branch before editing files.
+- **Forgetting to stage files:** Run `git status` to check whether your changes have been staged.
+- **Committing without reviewing:** Use `git diff` before staging and committing your work.
+- **Pushing to the wrong remote:** Check your remotes with `git remote -v`. When contributing from a fork, `origin` usually points to your fork and `upstream` points to the original repository.
+- **Using `git pull upstream main` without an upstream remote:** If the remote is missing, add it with `git remote add upstream https://github.com/OWNER/REPOSITORY.git`, replacing the URL with the original repository.
+- **Losing track of stashed changes:** After running `git stash`, use `git stash list` to see saved changes and `git stash pop` to restore the most recent stash.
+
+> [!TIP] Beginner Best Practice
+> Run `git status` frequently. It helps you understand what Git is tracking and makes it easier to catch mistakes before committing or pushing your work.
+
+---
+
+## Branching & Merging
+
+[Read this guide](https://firstissue.dev/docs/git-commands/branching-merging)
+
+Branches allow you to develop features in isolation. Merging integrates changes from one branch into another.
+
+![Main and feature-login diverge after C2 and meet at merge commit M, whose parents are C3 and F2; main has advanced, so this is a non-fast-forward merge.](https://firstissue.dev/docs-images/git-commands/branching-merge.svg)
+
+## Branch Management
+
+- git branch - Lists all local branches
+- git branch <name> - Creates a new branch
+- git branch -d <branch> - Deletes a specified branch (if it has been merged)
+
+```bash
+# List all branches
+git branch
+
+# Create a new branch
+git branch feature-login
+
+# Delete a branch
+git branch -d feature-login
+```
+
+## Switching Branches
+
+- git switch <branch> or git checkout <branch> - Switches to the specified branch
+- git switch -c <branch> or git checkout -b <branch> - Creates a new branch and switches to it
+
+```bash
+# Switch to an existing branch
+git switch main
+git checkout main
+
+# Create and switch to a new branch
+git switch -c feature-dashboard
+git checkout -b feature-dashboard
+```
+
+## Merging Branches
+
+- git merge <branch> - Merges the specified branch's history into the current branch
+- git log --oneline --graph - Shows the commit history as a compact graph, useful for visualizing branches
+
+```bash
+# Merge a feature branch into main
+git switch main
+git merge feature-login
+
+# View branch history
+git log --oneline --graph
+```
+
+> [!TIP] Best Practice
+> Always create a new branch for each feature or bug fix. This keeps your main branch clean and makes it easier to manage multiple changes simultaneously.
+
+---
+
+## Signing Commits with SSH or GPG
+
+[Read this guide](https://firstissue.dev/docs/git-commands/commit-signing-gpg-ssh)
+
+## Overview
+
+Anyone can set any name and email in their Git config, so a commit that shows your name does not prove you wrote it. Signing a commit with a private key that only you hold does. GitHub checks the signature against the public key on your account and shows a Verified badge next to the commit.
+
+Most projects do not require signed commits. Some protect their branches so that only signed commits can be merged, and the contributing guide usually says so.
+
+> [!INFO] Signing Is Not the Same as Sign-Off
+> `git commit -S` (capital S) adds a cryptographic signature. `git commit -s` (lowercase s) only adds a "Signed-off-by" line of text, which projects with a DCO ask for. A project can require either one, or both.
+
+## Choose SSH or GPG
+
+You only need one of them. Both give you the same Verified badge.
+
+- Choose SSH if you are not sure. It needs no extra software, and you can reuse the key you already push with. It requires Git 2.34 or newer.
+- Choose GPG if a project asks for it, if you already have a GPG key, or if you need keys that can expire.
+
+Run all the commands below in Terminal on macOS or Linux, and in Git Bash on Windows. Start by checking your Git version and the email on your commits:
+
+```bash
+git --version
+git config --global user.email
+```
+
+That email must be a verified address on your GitHub account, or your GitHub noreply address. You can check both on GitHub under Settings -> Emails.
+
+## Option 1: Sign with an SSH Key
+
+### Find or create a key
+
+Look for an existing key first:
+
+```bash
+ls ~/.ssh/*.pub
+```
+
+If `id_ed25519.pub` is listed, skip to the next step. If not, create a key and set a passphrase when asked:
+
+```bash
+ssh-keygen -t ed25519 -C "you@example.com"
+```
+
+### Tell Git to sign with it
+
+```bash
+# Use SSH instead of the default, GPG
+git config --global gpg.format ssh
+
+# Point to your public key
+git config --global user.signingkey ~/.ssh/id_ed25519.pub
+
+# Sign every commit from now on
+git config --global commit.gpgsign true
+```
+
+The setting is called `commit.gpgsign` even when you sign with SSH.
+
+### Add the key to GitHub
+
+Print your public key and copy the whole line:
+
+```bash
+cat ~/.ssh/id_ed25519.pub
+```
+
+1. On GitHub, open Settings -> SSH and GPG keys.
+2. Click New SSH key and enter a title.
+3. Change the key type to Signing Key.
+4. Paste the key and click Add SSH key.
+
+> [!WARNING] Add the Key a Second Time
+> GitHub treats authentication and signing keys separately. If you already use this key to push, you still have to add it again with the type set to Signing Key, or your commits will show as Unverified.
+
+## Option 2: Sign with a GPG Key
+
+### Install GPG
+
+- macOS: run `brew install gnupg pinentry-mac`.
+- Linux: GPG is usually installed already. If not, install the `gnupg` package with your package manager.
+- Windows: Git for Windows includes GPG, so it already works in Git Bash.
+
+### Create a key
+
+```bash
+gpg --full-generate-key
+```
+
+Accept the default key type and size, and enter the same email address that your commits use. Then list your keys:
+
+```bash
+gpg --list-secret-keys --keyid-format=long
+```
+
+The key ID is the part after the slash on the `sec` line. In this example it is `3AA5C34371567BD2`:
+
+```text
+sec   ed25519/3AA5C34371567BD2 2026-12-20 [SC]
+```
+
+### Tell Git to sign with it
+
+Replace the example ID with your own:
+
+```bash
+# Go back to the default format, in case you set up SSH signing before
+git config --global gpg.format openpgp
+
+git config --global user.signingkey 3AA5C34371567BD2
+git config --global commit.gpgsign true
+```
+
+### Add the key to GitHub
+
+Print the public key:
+
+```bash
+gpg --armor --export 3AA5C34371567BD2
+```
+
+1. Copy everything, including the BEGIN and END lines.
+2. On GitHub, open Settings -> SSH and GPG keys.
+3. Click New GPG key and enter a title.
+4. Paste the key and click Add GPG key.
+
+> [!CRITICAL] Never Share a Private Key
+> Only upload public keys. An SSH public key is in the file ending in `.pub`. A GPG public key starts with "BEGIN PGP PUBLIC KEY BLOCK". If a private key ever leaves your computer, stop using it and create a new one.
+
+## Check That It Works
+
+Make an empty test commit in any practice repository, then print its signature status:
+
+```bash
+git commit --allow-empty -m "test: signed commit"
+git log -1 --format='%G?'
+```
+
+With GPG, `G` means the signature is good and `N` means there is no signature.
+
+With SSH, Git also needs a list of the keys you trust before it can check signatures on your computer. Until you create one, it prints `N` and an error about `gpg.ssh.allowedSignersFile`, even though the commit is signed. GitHub does not need this file. To create it:
+
+```bash
+echo "$(git config user.email) $(cat ~/.ssh/id_ed25519.pub)" >> ~/.ssh/allowed_signers
+git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
+```
+
+Finally, push a commit to your fork and open its commit list on GitHub. You should see the Verified badge next to it.
+
+## Sign Commits You Already Made
+
+Turning on signing only affects new commits. To sign the latest commit on your branch:
+
+```bash
+git commit --amend --no-edit -S
+```
+
+To sign every commit on your feature branch that is not in `main` yet:
+
+```bash
+git rebase --force-rebase -S main
+```
+
+Both commands rewrite commits. If you had already pushed the branch, update it with `git push --force-with-lease`. Only do this on your own feature branch, never on a shared one.
+
+## Troubleshooting
+
+### GitHub shows Unverified
+
+- The public key is not on your GitHub account, or an SSH key was added only as an Authentication Key.
+- The email on the commit is not a verified address on your account. Check it with `git log -1 --format='%ce'`.
+- With GPG, the email on the commit does not match the email in the key.
+
+### Error: gpg failed to sign the data
+
+On macOS and Linux, GPG often cannot ask for your passphrase because it does not know which terminal to use. Run this, then commit again:
+
+```bash
+export GPG_TTY=$(tty)
+```
+
+If that fixes it, add the line to `~/.zshrc` or `~/.bashrc` to make it permanent. On macOS you can use a passphrase window instead:
+
+```bash
+mkdir -p ~/.gnupg
+echo "pinentry-program $(which pinentry-mac)" >> ~/.gnupg/gpg-agent.conf
+gpgconf --kill gpg-agent
+```
+
+### Error: No secret key
+
+Git cannot find the key you configured. Compare the output of these two commands, and set `user.signingkey` again if the IDs differ:
+
+```bash
+git config --global user.signingkey
+gpg --list-secret-keys --keyid-format=long
+```
+
+On Windows, this also happens if you created the key with Gpg4win, because it keeps its keys separately from the GPG that comes with Git. Run `where.exe gpg` in PowerShell to find the Gpg4win copy, then point Git to it:
+
+```bash
+git config --global gpg.program "C:/path/to/gpg.exe"
+```
+
+## Turn Signing Off
+
+```bash
+# For one commit
+git commit --no-gpg-sign -m "your message"
+
+# For all future commits
+git config --global --unset commit.gpgsign
+```
+
+Commits that GitHub has already verified keep their badge, even if you later remove the key from your account.
+
+---
+
+## Remote Collaboration
+
+[Read this guide](https://firstissue.dev/docs/git-commands/remote-collaboration)
+
+These commands let you share code and synchronize work with remote repositories (e.g., on GitHub or GitLab).
+
+## Managing Remotes
+
+- git remote add origin <url> - Adds a new remote repository connection, typically named origin
+
+```bash
+# Add a remote repository
+git remote add origin https://github.com/username/repository.git
+
+# View all remotes
+git remote -v
+```
+
+## Pushing Changes
+
+- git push -u origin <branch> - Pushes a local branch to a remote repository and sets it as the upstream track
+- git push - Pushes committed changes from the current branch to its upstream remote branch
+
+```bash
+# Push and set upstream for the first time
+git push -u origin main
+
+# Push subsequent changes
+git push
+```
+
+## Fetching and Pulling Changes
+
+- git fetch - Downloads objects and refs (like new branches) from a remote but does not merge them
+- git pull - Fetches from a remote and automatically merges the changes into your current branch (git fetch + git merge)
+- git pull --rebase - Fetches and then rebases your local commits on top of the remote changes, creating a linear history
+
+```bash
+# Fetch changes without merging
+git fetch origin
+
+# Fetch and merge changes
+git pull
+
+# Fetch and rebase
+git pull --rebase
+```
+
+> [!INFO] Fetch vs Pull
+> git fetch is safer than git pull because it lets you review changes before merging them into your local branch. Use fetch when you want to see what's new without affecting your work.
+
+---
+
+## Resolving Git Merge Conflicts
+
+[Read this guide](https://firstissue.dev/docs/git-commands/resolving-conflicts)
+
+Merge conflicts occur when Git cannot automatically determine how to merge two sets of changes. This typically happens when two developers modify the same lines in the same file on different branches, or when one developer deletes a file that another developer is modifying. Resolving conflicts is a normal part of developer workflow.
+
+## Understanding Git Conflict Markers
+
+When a conflict occurs during a merge or rebase, Git suspends the process and writes conflict markers directly into the affected files. You must open these files and manually decide which changes to keep.
+
+```text
+ <<<<<<< HEAD
+This is the content on your current active branch (e.g. your feature branch).
+ =======
+This is the content on the incoming branch you are merging (e.g. main/master).
+ >>>>>>> main
+```
+
+- <<<<<<< HEAD - Marks the beginning of the conflicting changes on your current active branch (the HEAD branch).
+- ======= - The separator line dividing your local changes from the incoming changes.
+- >>>>>>> [branch-name] - Marks the end of the incoming changes, showing the name of the branch the changes came from.
+
+## Step-by-Step Resolution Process
+
+Follow this systematic workflow to resolve conflicts safely and verify that the application still works correctly.
+
+1. Identify the conflicting files: Run 'git status' to see the list of files marked as 'both modified'.
+2. Open the conflicting files in your editor: Look for the conflict markers (<<<<<<<, =======, >>>>>>>).
+3. Analyze the changes: Decide whether to keep your branch's changes, keep the incoming changes, or combine both in a new way.
+4. Remove the markers: Edit the file to delete the conflict markers (<<<<<<<, =======, >>>>>>>) and leave only the desired code.
+5. Test the codebase: Run the compiler, linters, or test suite to ensure the resolution did not introduce syntax errors or broken functionality.
+6. Stage the resolved files: Run 'git add <filename>' to mark each resolved file as staged.
+7. Complete the merge or rebase operation: Run 'git commit' (for merges) or 'git rebase --continue' (for rebases).
+
+### Resolution CLI Walkthrough
+
+```bash
+# 1. Check which files are in conflict
+git status
+
+# 2. (Manual Edit in VS Code / Editor to resolve the code and remove markers)
+
+# 3. Stage the resolved file
+git add src/components/Header.jsx
+
+# 4. Complete the merge
+git commit -m "Merge branch 'main' and resolve conflicts in Header"
+
+# Alternatively, if you were rebasing:
+# git rebase --continue
+```
+
+## Merge vs Rebase: Handling Conflicts
+
+The strategy you choose to update your branch determines how conflicts are presented and recorded in your repository history.
+
+### Merging Main into Your Feature Branch
+
+Merging is non-destructive. It preserves history by creating a new 'merge commit' that connects your branch history with the main branch. Any conflicts are resolved in a single step during this merge commit.
+
+```bash
+# Switch to your feature branch
+git checkout feature-branch
+
+# Merge main into it
+git merge main
+
+# Resolve conflicts, git add, then:
+git commit -m "Merge main into feature-branch"
+```
+
+### Rebasing Your Feature Branch on Main
+
+Rebasing rewrites history by moving your feature branch commits on top of the target branch. If there are conflicts, Git pauses at each commit that has conflicts. You must resolve conflicts commit-by-commit, which can be repetitive but results in a clean, linear commit history without merge commits.
+
+```bash
+# Switch to your feature branch
+git checkout feature-branch
+
+# Rebase on top of main
+git rebase main
+
+# For each conflict pause: resolve, stage, then:
+git rebase --continue
+
+# If it gets too messy, abort the rebase:
+git rebase --abort
+```
+
+## Using Conflict Resolution Tools
+
+Resolving conflicts manually in raw text files can be error-prone. Modern development tools simplify this process.
+
+- Visual Studio Code: Offers a built-in interactive diff editor with 'Accept Current Change', 'Accept Incoming Change', and 'Compare Changes' buttons directly above the conflict markers.
+- Git Mergetool: Launches external visual diff tools like KDiff3, Meld, or Beyond Compare. Configure Git to use a specific tool with: git config --global merge.tool meld.
+- Three-Way Merges: Visualizes the base file (the last shared commit), the local changes, and the remote changes side-by-side to understand exactly how the codebase evolved.
+
+> [!WARNING] Aborting in Case of Mistakes
+> If you feel overwhelmed or make a mistake during conflict resolution, you can safely abort the process and return to the pre-conflict state: git merge --abort or git rebase --abort.
+
+---
+
+## Revert the Commit (Undo Feature Safely)
+
+[Read this guide](https://firstissue.dev/docs/git-commands/reverting-features)
+
+This keeps Git history clean and is production-safe. When you need to undo a feature that's already been deployed, reverting is the safest approach.
+
+## Step 1: Find the commit where you added the feature
+
+```bash
+git log --oneline
+```
+
+You'll see something like:
+
+```text
+a1b2c3d Add image crop feature
+b4c5d6e Fix login bug
+c7d8e9f Update documentation
+```
+
+## Step 2: Revert that commit
+
+```bash
+git revert a1b2c3d
+```
+
+This will:
+
+- Create a new commit
+- Undo the specific code changes
+- Safe for production environments
+- Does not rewrite git history
+
+## Step 3: Push to production
+
+```bash
+git push origin main
+```
+
+> [!TIP] Production Best Practice
+> This is standard industry practice for maintaining a linear git log. It maintains a complete history of all changes and is safe for collaborative environments.
+
+## Not Recommended (destructive actions)
+
+### Reset & force push (Only for personal / not-live projects)
+
+Rewriting git history can disrupt collaborative workspaces.
+
+```bash
+git reset --hard a1b2c3d~1
+git push origin main --force
+```
+
+> [!WARNING] Use ONLY if:
+> The developer is working independently on a personal branch
+> The repository has no other active collaborators
+> You need to force-overwrite changes intentionally
+>
+> Force pushing rewrites history and can cause serious problems for team members who have already pulled the changes.
+
+## When to Use Each Approach
+
+- Use git revert - Safe for production and shared team branches
+- Use git reset --hard - Only for unpushed local experiments
+- Default to git revert to maintain complete auditability
+
+---
+
+## Setup, Configuration & Repository Creation
+
+[Read this guide](https://firstissue.dev/docs/git-commands/setup-configuration)
+
+These commands are used to set up Git, configure user information, and create or obtain a working repository.
+
+## Configuration Commands
+
+- git config --global user.name "Name" - Sets your username for all repositories on your system
+- git config --global user.email "email" - Sets your email address for all repositories
+- git config --list - Lists all your current configuration settings
+
+```bash
+# Set your identity
+git config --global user.name "John Doe"
+git config --global user.email "john@example.com"
+
+# View all configurations
+git config --list
+```
+
+## Repository Creation
+
+- git init - Initializes a new, empty Git repository in the current directory
+- git clone <url> - Creates a local copy of a remote repository
+
+```bash
+# Initialize a new repository
+git init
+
+# Clone an existing repository
+git clone https://github.com/username/repository.git
+```
+
+> [!INFO] First Time Setup
+> Always configure your username and email before making your first commit. This information is attached to every commit you make.
+
+---
+
+## Choosing the Right GSoC Organization
+
+[Read this guide](https://firstissue.dev/docs/gsoc-2027/choosing-an-organization)
+
+## Why the Choice Matters More Than Anything Else
+
+Your organization decides your mentor, your codebase, your competition and the ideas you can apply to. Picking well in December saves you from switching orgs in March with no contributions to show.
+
+The best target is an organization that:
+
+1. Is very likely to take part in GSoC 2027.
+2. Uses a language and domain you already know.
+3. Has an active, welcoming community that reviews newcomer pull requests.
+4. Mentors enough contributors that you are not competing for a single slot.
+
+## How the FirstIssue.dev Likely-Org List Works
+
+The list is built from the official GSoC archive (summerofcode.withgoogle.com) for 2022 to 2026. Every organization that took part in any of those years is ranked into a tier:
+
+- Very likely: took part in 2026 and returned three or more years in a row, or took part in four of the last five years. 135 organizations.
+- Likely: took part in 2026 and has a shorter run of years, or took part three or more times but sat out 2026 only. 47 organizations.
+- Possible: first took part in 2026, or has a short or patchy record. 51 organizations.
+- Long shot: only appeared in 2022 or 2023. 74 organizations.
+- Confirmed: on Google's official 2027 list. This tier fills in after February 18, 2027.
+
+Each org also shows its slots: how many contributors it mentored in its most recent GSoC year. More slots means more accepted proposals, though popular orgs also receive far more applications.
+
+> [!INFO] Past participation is a forecast, not a promise
+> Google approves organizations again every year. Even long-running orgs sometimes skip a year, and around 20 new orgs join each year. Focus on the Very likely tier, but always confirm on February 18.
+
+## Organizations by Tech Stack
+
+The organizations below are in the Very likely or Likely tier. The number in brackets is how many contributors each mentored in its most recent GSoC year. Use these lists as a starting point, then check each org's ideas page.
+
+### Python
+
+Apache Software Foundation (34), Machine Learning for Science, ML4SCI (30), NumFOCUS (26), OWASP Foundation (26), CERN-HSF (25), INCF (22), FOSSASIA (18), UC OSPO (15), Python Software Foundation (13), Zulip (11), Sugar Labs (10), MetaBrainz Foundation (7), OpenWISP (5), Learning Equality (3).
+
+### JavaScript, TypeScript and Web
+
+Rocket.Chat (10), Wikimedia Foundation (8), Processing Foundation (6), Jitsi (5), Drupal Association (5), Meshery (5), Joplin (5), Jenkins (5), Neutralinojs (3), Open Food Facts (3).
+
+### C and C++ (systems, compilers, media)
+
+The Linux Foundation (18), VideoLAN (15), LLVM Compiler Infrastructure (11), KDE Community (11), The FreeBSD Project (10), Blender Foundation (8), RTEMS Project (8), MariaDB (8), CGAL Project (7), BRL-CAD (7), PostgreSQL (6), GNOME Foundation (6), GNU Compiler Collection (5), CRIU (4), QEMU (4), The NetBSD Foundation (4).
+
+### Java, Kotlin, Scala and Android
+
+Apache Software Foundation (34), Scala Center (14), The Mifos Initiative (13), International Catrobat Association (12), OpenMRS (7), Eclipse Foundation (6), checkstyle (6), Jenkins (5).
+
+### Rust
+
+The Rust Foundation (13), MetaCall (6), CCExtractor Development (6), GNOME Foundation (6), dora-rs (4), Neovim (2). Many C and systems orgs, including the Linux Foundation and QEMU, now also have Rust ideas.
+
+### Go, Cloud and DevOps
+
+Kubeflow (8), CNCF (5), Meshery (5), GitLab (5), Keploy (5), Jenkins (5), The Honeynet Project (8), openSUSE Project (7).
+
+### Machine Learning and AI
+
+ML4SCI (30), CERN-HSF (25), INCF (22), OpenVINO Toolkit (17), HumanAI (13), The Julia Language (12), OpenCV (9), Kornia (2).
+
+### Mobile and Flutter
+
+AOSSIE (21), FOSSASIA (18), International Catrobat Association (12), Zulip (11), Liquid Galaxy project (10), The Palisadoes Foundation (7), Dart (5), API Dash (3).
+
+### Science, Data and Research
+
+NumFOCUS (26), R project for statistical computing (25), CERN-HSF (25), INCF (22), The Julia Language (12), National Resource for Network Biology (7), IOOS (7), OpenAstronomy (4), cBioPortal for Cancer Genomics (5).
+
+### Security
+
+OWASP Foundation (26), The Honeynet Project (8), FOSSology (7), Rizin (4), FLARE (4), The Tor Project (3), Metasploit (3).
+
+> [!TIP] Umbrella organizations
+> Some orgs are umbrellas that host many smaller projects, each with its own mentors: Apache Software Foundation, NumFOCUS, Python Software Foundation, CERN-HSF, OSGeo, UC OSPO and The Linux Foundation are examples. When you target an umbrella, you are really targeting one of its sub-projects. Read the umbrella's ideas page to find the sub-project, then join that sub-project's own community.
+
+## Signals to Check Before You Commit
+
+Open the org's repository, chat and 2026 ideas page and check each of these:
+
+1. Ideas page quality. Clear ideas with listed mentors, required skills and a difficulty level mean an organized org.
+2. Chat activity. Questions get answered within a few days, and maintainers are friendly to newcomers.
+3. Pull request review speed. Look at recently merged pull requests from new contributors. If newcomer pull requests sit unreviewed for months, you will struggle to show progress.
+4. Good first issues. The repository has open, unassigned issues labeled for beginners.
+5. Contributor guide. A CONTRIBUTING file and setup docs that actually work.
+6. GSoC-specific instructions. Many orgs require a qualification task, a specific proposal template or a pull request before you apply. Find these rules early.
+
+## Competition: Big Orgs vs. Smaller Orgs
+
+Organizations with many slots, such as Apache, ML4SCI, NumFOCUS and OWASP, accept the most contributors, but they also attract the most applicants. Smaller orgs with 3 to 6 slots often get far fewer serious applicants per slot, and mentors there have more time for newcomers.
+
+A practical strategy:
+
+- Primary target: one org where you are genuinely interested in the code and can contribute meaningfully.
+- Backup target: one smaller or less famous org in the same tech stack.
+
+Avoid choosing an org only because it is famous. A strong record in a 4-slot org beats being one of hundreds of applicants in a big one.
+
+## Picking a Project Idea
+
+- Pick ideas that match your skills, not the most impressive-sounding one.
+- Prefer medium-sized (about 175 hours) ideas for your first GSoC unless you have a lot of free time. Large projects (about 350 hours) are a full-time summer commitment.
+- Avoid ideas with no listed mentor or an unclear scope.
+- If an idea is popular and crowded, consider a related, less crowded idea in the same org, or propose your own idea after discussing it with mentors. Some orgs welcome custom ideas.
+
+## Red Flags
+
+- No activity in the repository for several months.
+- Mentors who never answer questions in public channels.
+- Ideas pages copied unchanged for several years with no progress.
+- An org that asks you to pay for anything. GSoC never charges contributors.
+
+---
+
+## GSoC FAQ and Common Mistakes
+
+[Read this guide](https://firstissue.dev/docs/gsoc-2027/faq-and-common-mistakes)
+
+## Frequently Asked Questions
+
+### Do I need to be a university student?
+
+No. You must be 18 or older and either a student or a beginner to open source. Working professionals who are new to open source can apply.
+
+### I have contributed to open source before. Can I still apply?
+
+Only if you are still a beginner. The FAQ counts you as a beginner if your experience is personal, class or bootcamp projects, projects used at a single institution, or fewer than 10 issues or pull requests to outside projects. Regular contributors to an open-source project are not eligible.
+
+### I was accepted into GSoC before. Can I apply again?
+
+Yes, if you have been accepted no more than once before.
+
+### Which organizations will take part in GSoC 2027?
+
+Google publishes the official list on February 18, 2027. Until then, the FirstIssue.dev GSoC org list ranks every organization from 2022 to 2026 by how likely it is to return. 145 of 185 orgs from 2025 came back in 2026, so the Very likely tier is a safe place to start.
+
+### Should I wait for the official list before contributing?
+
+No. Waiting until February 18 leaves only about six weeks before the March 30 deadline. Start with a Very likely org now. If it is not selected, your contributions still count for your portfolio and for the following year.
+
+### How many organizations should I target?
+
+One primary and one backup. Spreading across five orgs means you are not known in any of them.
+
+### How many proposals can I submit?
+
+GSoC limits how many proposals one contributor can submit, and the limit is shown on the GSoC site when the application window opens. Quality matters far more than count: one excellent proposal to an org that knows you beats several generic ones.
+
+### Can I propose my own idea?
+
+Often, yes. Discuss it with the org's mentors first and make sure someone is willing to mentor it. Orgs rarely accept an unannounced custom idea.
+
+### Do I need to know the whole codebase?
+
+No. You need to understand the part your project touches and show that you can learn the rest. Your technical details section should reference real files and modules.
+
+### Can I use AI tools?
+
+Check your org's AI policy. The official FAQ says AI can be a learning and contribution aid, but proposals and contributions must show your own skills, and AI-written proposals may be rejected automatically.
+
+### How much is the stipend?
+
+It depends on project size and is adjusted for cost of living in your country of residence. It is paid only after you pass evaluations.
+
+### Can I do GSoC alongside an internship or classes?
+
+Only if you can honestly commit the hours. Medium projects are about 175 hours and large projects about 350 hours. Declare other commitments in your proposal. Extended timelines of up to 22 weeks can help if agreed with your mentor before you apply.
+
+### What if I am not selected?
+
+Most applicants are not selected in their first attempt. Keep contributing to the same org. Many orgs select contributors who stayed active after a rejection, and your contribution record carries into the next year.
+
+## Common Mistakes
+
+1. Starting after February 18. Six weeks is rarely enough to become known in a community.
+2. Choosing an org only because it is famous, not because you can contribute to it.
+3. Asking to be assigned to issues without making progress on any of them.
+4. Opening many trivial pull requests (typos, formatting) to look active.
+5. Sending private messages to mentors for help that belongs in public channels.
+6. Submitting a proposal that restates the idea description without technical detail.
+7. Using AI to write the proposal or submitting code you cannot explain.
+8. Hiding exams or other commitments, then disappearing during the coding period.
+9. Submitting on the final day and finding a broken link or the wrong file.
+10. Calling yourself a "GSoC Contributor" before passing the program.
+
+## Official Sources
+
+- Program site and org lists: summerofcode.withgoogle.com
+- Timeline: developers.google.com/open-source/gsoc/timeline
+- FAQ: developers.google.com/open-source/gsoc/faq
+- Rules: summerofcode.withgoogle.com/rules
+- Contributor guide: developers.google.com/open-source/gsoc/resources/guide
+
+---
+
+## Your First Contributions to a GSoC Organization
+
+[Read this guide](https://firstissue.dev/docs/gsoc-2027/first-contributions)
+
+## The Goal of Pre-GSoC Contributions
+
+Contributions before the application window are not about collecting a high pull request count. They prove three things to a mentor:
+
+1. You can set up and work in their codebase.
+2. You communicate clearly and accept review feedback.
+3. You will keep showing up during the summer.
+
+Two or three solid pull requests in the area of your chosen idea are worth more than twenty unrelated ones.
+
+## Step 1: Join the Community the Right Way
+
+1. Find the org's official channel on its GSoC page or ideas page. It may be Zulip, Slack, Discord, Matrix, IRC, a forum or a mailing list.
+2. Read the pinned messages, the code of conduct and any GSoC-specific instructions before posting.
+3. Introduce yourself once, briefly. Example:
+
+```text
+Hi everyone! I'm Priya, a third-year CS student from Pune. I work mostly in
+Python and have used Django for two years. I'm interested in the
+"Improve search indexing" idea from last year's GSoC list and would like to
+start with a beginner issue in the search module. GitHub: github.com/priya-dev
+```
+
+> [!WARNING] Messages that hurt your chances
+> Avoid "Hi sir, I want to contribute, please guide me", "Can I be assigned to this issue?" with no plan, and private messages to mentors asking for help that belongs in the public channel. Mentors get hundreds of these each season.
+
+## Step 2: Set Up the Project Locally
+
+- Follow the contributor guide exactly and note every step that fails.
+- If the setup docs are wrong or out of date, fix them. A documentation pull request that saves the next newcomer an hour is valued.
+- Run the test suite before you change anything, so you know what "passing" looks like.
+- If you get stuck, search the chat and issue tracker first. When you ask, include the command you ran, the full error and what you already tried.
+
+## Step 3: Find the Right Issues
+
+Look for labels such as "good first issue", "beginner", "easy", "help wanted" or "gsoc". On FirstIssue.dev you can filter issues by repository and label to find these across an org's repositories.
+
+Good first issues to pick:
+
+- Bugs with clear reproduction steps.
+- Missing tests for existing behavior.
+- Small features in the module related to the idea you want.
+- Documentation gaps that you found while setting up.
+
+Before starting, check that nobody else is working on it. Leave a short comment saying you are taking it and how you plan to fix it. If the org's rules say not to ask for assignment, just open the pull request.
+
+## Step 4: Open a Pull Request Maintainers Want to Merge
+
+1. Keep it focused: one issue, one pull request.
+2. Link the issue and explain what you changed and why.
+3. Add or update tests.
+4. Make sure CI passes before asking for review.
+5. Follow the project's commit message and code style rules.
+6. Respond to review comments politely and quickly. Ask if feedback is unclear.
+
+The Contribution Guide and Pre-PR Checklist sections of these docs go through this in detail.
+
+## Step 5: Go Beyond Code
+
+Mentors notice contributors who make the community better:
+
+- Review other newcomers' pull requests (test them locally and leave useful comments).
+- Answer setup questions you have already solved yourself.
+- Triage issues: reproduce bug reports and add missing details.
+- Join community calls if the org holds them.
+
+## Using AI Tools Responsibly
+
+The official GSoC FAQ says AI can help you learn and contribute, but it should not be the sole basis of your contribution, and you must be able to show your own skills and knowledge. The FAQ also tells applicants to always check each organization's own AI policy, and some projects restrict or reject AI-generated pull requests.
+
+- Read your org's AI policy before contributing.
+- Never submit code you do not understand line by line. Mentors will ask you about it.
+- Disclose AI assistance if the org's policy asks you to.
+- Write your own messages to mentors in your own words. Plain, honest English is better than polished generic text.
+
+## How Many Contributions Are Enough
+
+There is no official number. As a rough guide from what mentors typically look for:
+
+- By February 18: at least one merged or actively reviewed pull request, and your name is recognized in chat.
+- By March 30: two to four meaningful pull requests, ideally including one related to your proposed idea.
+
+Some orgs set formal requirements, such as a qualification task or a minimum number of merged pull requests. Those rules take priority over this guide.
+
+---
+
+## GSoC 2027: What It Is, Who Can Apply, and Key Dates
+
+[Read this guide](https://firstissue.dev/docs/gsoc-2027/gsoc-2027-overview)
+
+## What Google Summer of Code Is
+
+Google Summer of Code (GSoC) is a global, fully online program in which new open-source contributors spend a summer working on a real project for an open-source organization, guided by that organization's mentors. Google pays a stipend to contributors who pass their evaluations. Nothing is done through Google directly: you pick an organization, talk to its mentors, and write a proposal for one of its project ideas.
+
+The scale is large but not unlimited. Between 2022 and 2026 GSoC accepted 168 to 198 organizations a year and roughly 900 to 1,200 contributor projects a year (1,096 projects across 183 organizations in 2026). Every one of those slots goes to someone who started preparing before the application window opened.
+
+> [!INFO] The 2027 organization list is not public yet
+> Google announces the accepted organizations for 2027 on February 18, 2027. Until then nobody can tell you exactly which orgs will take part. What you can do is look at who took part in past years: 145 of the 185 organizations from GSoC 2025 came back in 2026. The FirstIssue.dev GSoC org list ranks every past organization by how likely it is to return.
+
+## Who Can Apply
+
+According to the official GSoC FAQ and the 2027 Program Rules, you must be:
+
+- 18 years or older when you register
+- Eligible to work in the country you live in
+- A student, or a beginner to open source
+- Accepted into GSoC no more than once before
+- Not living in a U.S. embargoed country (the FAQ currently also lists Russia, Belarus and the DNR/LNR regions as ineligible)
+
+You do not need to be a university student. "Beginner" means someone with minimal open-source experience: personal or class projects, bootcamp projects, projects used only at one institution, or fewer than 10 issues or pull requests opened on outside projects. Regular contributors to an open-source project are not beginners, and the FAQ says plainly that GSoC is not for experienced open-source developers.
+
+Proposals are individual. Teams cannot apply together.
+
+## Project Sizes
+
+Every project idea is scoped to one of three sizes:
+
+- Small: about 90 hours
+- Medium: about 175 hours
+- Large: about 350 hours
+
+The standard coding period is 12 weeks. With your mentor's agreement, the end date can be extended so a project runs up to 22 weeks in total. Start dates are fixed. If you know you have exams or another commitment, discuss an extended timeline with the mentor before you apply, not after you are accepted.
+
+## Stipends
+
+Google pays stipends to contributors who pass their evaluations. The amount depends on the project size and is adjusted for cost of living in the country where you live. Payment is tied to passing evaluations, not to how many lines of code you wrote. You will need to provide proof of residency when you set up your payment account.
+
+> [!WARNING] Do not claim the title early
+> Until you pass the program, you cannot call yourself a "GSoC Contributor" or put it on your resume. If you are accepted, you can say you were accepted into GSoC with a specific organization. The FAQ compares claiming the title early to a medical student calling themselves a doctor.
+
+## The Official GSoC 2027 Timeline
+
+All times are 18:00 UTC unless noted. Source: developers.google.com/open-source/gsoc/timeline
+
+1. January 18: Organizations start applying to Google.
+2. February 2: Organization application deadline.
+3. February 18: List of accepted mentoring organizations published.
+4. February 18 to March 14: Contributors discuss application ideas with organizations.
+5. March 15: Contributor application period opens.
+6. March 30: Contributor application deadline.
+7. April 20: Organizations finish ranking proposals.
+8. April 29: Accepted contributor projects announced.
+9. April 29 to May 23: Community bonding period.
+10. May 24: Coding officially begins.
+11. July 5 to July 9: Midterm evaluations (standard 12-week projects).
+12. August 16 to August 23: Final week. Contributors submit final work and their mentor evaluation.
+13. August 23 to August 30: Mentors submit final evaluations.
+14. November 1: Final deadline for extended-timeline projects.
+
+> [!CRITICAL] The application window is only 15 days
+> Proposals are accepted from March 15 to March 30, 2027. Late proposals are not accepted for any reason. Mentors also need time to review drafts, so aim to have a draft ready by early March.
+
+## What Actually Gets You Selected
+
+The official FAQ is direct about this: prior interaction with the mentor is the most critical factor. Organizations pick contributors they already know and trust. In practice that means:
+
+1. You were active in the organization's community before the application window.
+2. You had at least one or two pull requests merged, or you did meaningful work on issues.
+3. Your proposal has detailed goals, a clear method and a realistic week-by-week timeline.
+4. Your proposal was written by you. The FAQ warns that using AI to write a proposal can lead to automatic rejection, and that "it's very obvious when you do."
+
+## Where to Go Next
+
+- GSoC 2027 Month-by-Month Preparation Roadmap: what to do each week from now until March 30.
+- Choosing the Right GSoC Organization: how to use the likely-org list to pick two or three targets.
+- Your First Contributions to a GSoC Organization: setup, finding issues, and talking to mentors.
+- Writing a Winning GSoC Proposal: structure, timeline and common mistakes.
+- GSoC FAQ and Common Mistakes: quick answers to the questions everyone asks.
+
+---
+
+## GSoC 2027 Month-by-Month Preparation Roadmap
+
+[Read this guide](https://firstissue.dev/docs/gsoc-2027/preparation-roadmap)
+
+## Why Start Now
+
+The organizations for 2027 are announced on February 18, and proposals close on March 30. That leaves six weeks between seeing the official list and the deadline. That is not enough time to learn a new codebase, get pull requests merged and earn a mentor's trust from zero. The contributors who get selected almost always started months earlier with organizations that were very likely to return.
+
+This roadmap assumes you start in mid-December 2026. If you start later, compress phases 1 and 2, but do not skip them.
+
+> [!TIP] The one rule that matters most
+> Pick an organization early and become a familiar name in its community. Mentors choose people they already know. Everything below serves that goal.
+
+## Phase 0: Fundamentals (December 2026)
+
+Goal: be able to work in any open-source repository without getting stuck on tooling.
+
+- Git: clone, branch, commit, rebase, resolve merge conflicts, and keep a fork in sync with upstream. The Git Commands and Advanced Git sections of these docs cover all of it.
+- GitHub or GitLab flow: forks, pull requests, review comments, CI checks. Some orgs (for example GitLab, KDE, GNOME and Debian) use GitLab or their own infrastructure, so know both.
+- One language well. Python, JavaScript/TypeScript, C++, C and Java cover most GSoC orgs. Depth in one beats surface knowledge of five.
+- Reading code: practice finding where a feature lives in a large repository using search, tests and git blame.
+- Build a small public project so mentors can see how you write code.
+
+Checkpoint: you can fork a repository, build it locally, run its tests and open a pull request without help.
+
+## Phase 1: Shortlist Organizations (Late December to Early January)
+
+Goal: choose two or three organizations to focus on.
+
+1. Open the FirstIssue.dev GSoC org list and filter to the "Very likely" and "Likely" tiers.
+2. Filter by the language and domain you already know.
+3. For each candidate, open its 2026 ideas page (linked on the list) and read every idea. Ideas often carry over to the next year.
+4. Check the community: is the chat active, do maintainers answer questions within a few days, are recent pull requests reviewed?
+5. Narrow to two or three organizations. One is ideal; three is the maximum you can contribute to properly.
+
+The guide "Choosing the Right GSoC Organization" explains the selection signals in detail.
+
+Checkpoint: a written shortlist with each org's repository, chat link and two or three ideas you find interesting.
+
+## Phase 2: First Contributions (January to Mid-February)
+
+Goal: land your first merged pull requests and become known in the community.
+
+- Week 1: Join the org's chat (Zulip, Slack, Discord, Matrix, IRC or a mailing list). Read the contributor guide and code of conduct. Introduce yourself in one short message: your background, what you want to work on and a link to your GitHub profile.
+- Week 1: Set up the development environment and build the project. If the setup docs are wrong, fixing them is a good first contribution.
+- Weeks 2 to 4: Pick an issue labeled "good first issue", "beginner" or "help wanted". Comment that you are working on it, then open a focused pull request.
+- Weeks 4 to 7: Move to slightly larger issues, ideally in the part of the codebase related to the idea you want. Review other people's pull requests and help newcomers in chat.
+
+> [!WARNING] Quality over quantity
+> Ten typo pull requests do not impress mentors. Two well-tested pull requests that fix real bugs do. Large numbers of low-effort pull requests during GSoC season annoy maintainers and can hurt your chances.
+
+Checkpoint: by February 18 you have at least one merged or under-review pull request and maintainers recognize your name.
+
+## Phase 3: Organizations Announced (February 18)
+
+Goal: confirm your choice and lock in a project idea.
+
+1. On February 18, check the official list at summerofcode.withgoogle.com. The FirstIssue.dev org list is then updated to mark which orgs are confirmed.
+2. If your org is on the list, open its 2027 ideas page. Pick one idea, or two at most.
+3. If your org is not on the list, move to your second choice right away. Many orgs also run their own mentorship programs or come back the following year, so your contributions are not wasted.
+
+## Phase 4: Discuss Your Idea With Mentors (February 18 to March 14)
+
+Goal: shape your proposal together with the mentor before you write it.
+
+- Post in the org's chosen channel (not in private messages unless the org asks for that) explaining your understanding of the idea and your initial approach.
+- Ask specific questions that show you read the code: "The parser in module X does Y; should the new feature extend it or replace it?"
+- Keep contributing code in the same area as your idea. A small proof-of-concept pull request is strong evidence.
+- Ask whether the mentor is willing to review a proposal draft, and when.
+
+## Phase 5: Write and Submit (March 1 to March 30)
+
+Goal: submit a strong proposal well before the deadline.
+
+- March 1 to 10: Write the first draft using your org's proposal template if it has one. The "Writing a Winning GSoC Proposal" guide covers the structure.
+- March 10 to 20: Share the draft with the mentor (once the window opens on March 15, you can also upload a draft on the GSoC site if your org asks for that). Revise based on feedback.
+- March 20 to 28: Final proofread. Check every link, the timeline and your availability section.
+- By March 28: Submit the final PDF on summerofcode.withgoogle.com. Do not wait for March 30; the deadline is 18:00 UTC and late submissions are never accepted.
+
+## Phase 6: While You Wait (March 30 to April 29)
+
+Keep contributing. Organizations rank proposals until April 20, and many mentors watch which applicants stay active after submitting. Results are announced on April 29.
+
+If you are accepted, the community bonding period (April 29 to May 23) is when you set up communication with your mentor, finalize milestones and read the code you will touch. Coding starts on May 24.
+
+## Quick Checklist
+
+- Fundamentals ready: Git, one language, local builds and tests.
+- Two or three organizations shortlisted from the Very likely and Likely tiers.
+- Joined each org's chat and introduced yourself.
+- At least one merged or reviewed pull request by February 18.
+- Idea discussed publicly with mentors before March 15.
+- Proposal draft reviewed by a mentor.
+- Final proposal submitted by March 28.
+
+---
+
+## Writing a Winning GSoC Proposal
+
+[Read this guide](https://firstissue.dev/docs/gsoc-2027/writing-the-proposal)
+
+## What a Proposal Is For
+
+A GSoC proposal is a project plan written for one mentor. It answers four questions:
+
+1. Do you understand the problem and the existing code?
+2. Is your solution technically sound?
+3. Can you finish it in the time available?
+4. Are you the right person, based on what you have already done in this community?
+
+The official FAQ lists detailed goals, a clear method and a clear timeline as what proposals need, and names prior interaction with the mentor as the most critical factor. A proposal from someone the mentor has never heard of rarely wins, however well written.
+
+> [!INFO] Use your organization's template
+> Many orgs publish their own proposal template or required sections. If yours does, follow it exactly. The structure below is a general fallback.
+
+## Recommended Structure
+
+### 1. Title and Basic Information
+
+Project title (match the idea name), your name, email, GitHub profile, chat username, time zone, university or current role, and the project size (small, medium or large).
+
+### 2. Synopsis
+
+Two or three short paragraphs: what the problem is, what you will build, and who benefits. A mentor should understand your whole project after reading this section alone.
+
+### 3. Benefits to the Community
+
+Explain who will use the result and how. Link to issues or discussions that show users asked for it.
+
+### 4. Technical Details
+
+This is the core of the proposal and should be the longest section.
+
+- Describe how the relevant part of the code works today, with references to files or modules. This proves you read it.
+- Describe your approach: architecture, data models, APIs, algorithms, libraries.
+- Include diagrams, pseudocode or small code snippets where they help.
+- Discuss alternatives you considered and why you rejected them.
+- Call out risks and open questions, and how you will handle them.
+- Explain your testing plan and what documentation you will write.
+
+### 5. Timeline
+
+Break the coding period into weeks with concrete deliverables. Use the official 2027 dates: coding starts on May 24, midterm evaluations run July 5 to 9, and the standard final week is August 16 to 23.
+
+```text
+Community bonding (Apr 29 - May 23): finalize design with mentor, set up
+  benchmarks, write a design doc for the new indexing API.
+Week 1-2 (May 24 - Jun 6): implement tokenizer refactor + unit tests.
+Week 3-4 (Jun 7 - Jun 20): incremental index builder, behind a feature flag.
+Week 5-6 (Jun 21 - Jul 4): integrate with search endpoint; benchmarks.
+Midterm (Jul 5 - Jul 9): working incremental indexing for posts.
+Week 7-8 (Jul 10 - Jul 23): extend to comments and attachments.
+Week 9-10 (Jul 24 - Aug 6): migration script, docs, edge cases.
+Week 11 (Aug 7 - Aug 15): buffer week for review feedback and bugs.
+Final week (Aug 16 - Aug 23): final report, cleanup, hand-off notes.
+```
+
+Every week should end with something a mentor can review. Include at least one buffer week.
+
+### 6. Prior Contributions
+
+List your pull requests and issues in this organization with links and one line each on what they did. This section often decides close cases.
+
+### 7. About You and Availability
+
+- Relevant experience and skills, briefly.
+- Hours per week you will work (for example, 30 hours a week for a large project).
+- Exams, travel, internships or other commitments during the coding period, with dates. Being honest here is expected; hiding it is a serious problem later.
+- Why this org and this project.
+
+### 8. Post-GSoC Plans
+
+Mentors like contributors who stay. Mention what you would like to keep working on after the summer.
+
+## Getting Feedback From Mentors
+
+1. Discuss your approach in public chat before you write the full draft.
+2. Share the draft at least 10 days before the deadline. Use a Google Doc with comment access, or the draft feature on the GSoC site once the window opens on March 15, if your org prefers it.
+3. Ask for specific feedback: "Is the scope realistic for 175 hours?" gets a better answer than "Please review my proposal."
+4. Act on the feedback and say what you changed.
+
+## Common Reasons Proposals Get Rejected
+
+- No prior contact with the org or no contributions.
+- Copying the idea description back to the mentor without adding anything.
+- A vague timeline ("Weeks 1-4: implement feature").
+- Unrealistic scope for the project size.
+- Proposal clearly written by AI. The official FAQ warns this can mean automatic rejection depending on the org.
+- Ignoring the org's template or required qualification task.
+- Submitting at the last minute with broken links or the wrong file.
+
+## Final Submission Checklist
+
+- The proposal follows the org's template and required sections.
+- The project size (small, medium or large) matches the idea.
+- The timeline uses the official 2027 dates and includes a buffer week.
+- Every link works and points to your own pull requests and issues.
+- A mentor has seen a draft.
+- Submitted on summerofcode.withgoogle.com before March 30, 2027, 18:00 UTC. Aim for March 28.
+
+---
+
+## Contributor License Agreements (CLA) & DCO
+
+[Read this guide](https://firstissue.dev/docs/licenses-and-legal/cla-and-dco)
+
+When you contribute code to an enterprise or foundation-backed open source repository, you will frequently see automated bots requesting a CLA sign-off or DCO commit verification.
+
+## 1. Developer Certificate of Origin (DCO)
+
+Created by the Linux kernel community, DCO is a lightweight legal affirmation that you wrote the code or have the legal right to submit it under the project's license.
+
+```bash
+# Sign off on your commit using the -s flag:
+git commit -s -m "feat: implement token caching"
+```
+
+This automatically appends 'Signed-off-by: Your Name <your.email@example.com>' to the bottom of the commit message.
+
+## 2. How to Fix Missing DCO on Existing Commits
+
+If a DCO bot fails your PR on GitHub, you can sign off on your branch's past commits with an interactive rebase:
+
+```bash
+# Re-sign the last 3 commits with your author sign-off:
+git rebase --signoff HEAD~3
+
+# Safely push the updated branch to your fork:
+git push --force-with-lease origin branch-name
+```
+
+---
+
+## Understanding Open Source Licenses (MIT, Apache, GPL & More)
+
+[Read this guide](https://firstissue.dev/docs/licenses-and-legal/license-types)
+
+Without an open source license, standard copyright laws apply by default — meaning you retain exclusive rights and nobody else can legally copy, distribute, or modify your code, even if it's hosted publicly on GitHub.
+
+## 1. Permissive Licenses (Build with Freedom)
+
+Permissive licenses give users maximum freedom to modify, redistribute, and even incorporate the code into closed-source commercial software:
+
+- MIT License: Short, simple, and permissive. Users can do whatever they want as long as they include the original copyright notice.
+- Apache License 2.0: Permissive like MIT, but provides an explicit grant of patent rights and protects against patent infringement lawsuits.
+- BSD 3-Clause: Similar to MIT, with a specific clause barring the use of the project author's name for marketing/endorsement without permission.
+
+## 2. Copyleft Licenses (Share and Share Alike)
+
+Copyleft licenses require that anyone distributing derivative works of your code must also release their source code under the same license:
+
+- GNU GPLv3 (General Public License): Strong copyleft. Any application that modifies or links to GPLv3 code must also be licensed under GPLv3.
+- GNU AGPLv3 (Affero GPL): Network copyleft. Closes the cloud/SaaS loophole — if modified code runs as a remote network service, the full source code must be made available to network users.
+- GNU LGPLv3 (Lesser GPL): Weak copyleft. Allows proprietary programs to link dynamically to LGPL libraries without forcing the proprietary program to be open source.
+
+---
+
+## Google Summer of Code (GSoC) Complete Roadmap
+
+[Read this guide](https://firstissue.dev/docs/open-source-programs/gsoc-guide)
+
+Google Summer of Code (GSoC) is a prestigious global online program that introduces new developers to open source software development under the direct mentorship of senior engineers.
+
+## 1. Understanding the GSoC Timeline
+
+GSoC runs annually from January through November. Understanding the key milestones is essential for proper preparation:
+
+1. January - February: Mentoring organizations apply to participate.
+2. Late February: Google announces accepted organizations and their Project Ideas Lists.
+3. March - April: Contributor proposal window opens (2-3 weeks).
+4. May: Accepted contributor projects are announced. Community Bonding period begins.
+5. June - August: Official coding period (midterm evaluation at week 6, final evaluation at week 12). Extended projects can run up to 22 weeks.
+6. September - November: Results announced, completion certificates, and final stipends disbursed.
+
+## 2. The 3-Month Preparation Strategy
+
+Don't wait until organizations are announced! More than 70% of participating organizations return each year (e.g., Apache Software Foundation, Linux Foundation, Python Software Foundation, CNCF, KDE, Mozilla).
+
+> [!INFO] Pro-Contributor Rule
+> Organizations strongly prioritize candidates who have already landed 2-4 PRs in their repositories before the proposal period closes. Early code contributions speak louder than promises.
+
+- Pick 1 or at most 2 organizations that match your tech stack (e.g. Python, Go, TypeScript, Rust, C++).
+- Join the organization's official chat channels (Slack, Discord, Zulip, Matrix, or mailing lists).
+- Introduce yourself politely: mention your background, your timezone, and link to your GitHub profile.
+- Browse open issues labeled 'good first issue' or 'help wanted' and request assignment.
+
+## 3. Structure of a Winning Proposal
+
+A successful GSoC proposal is treated like an engineering specification. Follow this proven structure:
+
+- Project Abstract: 2-3 paragraphs defining the problem, proposed solution, and tangible user impact.
+- Technical Architecture: API contracts, data models, third-party libraries, and sequence diagrams.
+- Detailed Weekly Timeline: Break down the 12 weeks into concrete deliverables with buffer weeks for unforeseen bugs.
+- Testing & Documentation Plan: Unit tests, integration tests, benchmarks, and developer guides.
+- Prior Contributions: Links to merged PRs, open issues, and code reviews in the project.
+- Availability & Commitments: Clarify your weekly working hours (e.g., 30 hrs/week) and university exams upfront.
+
+---
+
+## Hacktoberfest & Global Contribution Programs
+
+[Read this guide](https://firstissue.dev/docs/open-source-programs/hacktoberfest-guide)
+
+Beyond GSoC, the global open source ecosystem hosts several world-class contribution programs and fellowships that provide stipends, mentorship, and career acceleration.
+
+## 1. Hacktoberfest Rules & Best Practices
+
+Hacktoberfest is celebrated every October by DigitalOcean and community partners. Contributors must submit 4 accepted pull requests to participating public GitHub/GitLab repositories between October 1st and October 31st.
+
+> [!WARNING] Avoid Spam Contributions
+> PRs that only fix typos in README files, reformat spaces, or submit automated changes are marked as spam by maintainers. Two spam flags lead to permanent disqualification across Hacktoberfest.
+
+## 2. Linux Foundation Mentorship (LFX)
+
+The Linux Foundation Mentorship Program (LFX) provides 12-week paid remote internships across high-impact cloud native and systems infrastructure projects (Kubernetes, Hyperledger, GraphQL, OpenSSF, RISC-V).
+
+- Runs 3 times a year: Spring (March-May), Summer (June-August), and Fall (September-November).
+- Includes competitive location-based stipends.
+- Apply directly via the LFX Mentorship portal with your CV and statement of intent.
+
+## 3. Outreachy & MLH Fellowship
+
+Outreachy offers $7,000 USD stipends for 3-month remote internships for underrepresented groups in tech. Major League Hacking (MLH) Fellowship pairs developers with open source projects like React, Babel, and Jest with weekly stipends and 1-on-1 mentorship.
+
+---
+
+## Business Impact, Clean Room Design & Legal Boundaries
+
+[Read this guide](https://firstissue.dev/docs/reverse-engineering/corporate-impact-and-legality)
+
+Reverse engineering is not just a technical craft—it is one of the most transformative economic forces in the history of Silicon Valley and personal computing. Without reverse engineering, you would likely not be reading this website on a personal computer today.
+
+## 1. Historic Business Impacts: How RE Changed Computing Forever
+
+Here are four legendary case studies illustrating how reverse engineering broke corporate monopolies, created industries, and saved thousands of organizations:
+
+Case 1: Compaq and the Birth of the PC Clone Industry (1982). In the early 1980s, IBM completely dominated computing with the IBM PC. To maintain their monopoly, IBM kept their BIOS (Basic Input/Output System)—the foundational firmware that starts the computer and communicates with hardware—strictly proprietary. If a company copied IBM's BIOS code, IBM's army of lawyers would sue them into oblivion. A small startup named Compaq invested $1 million into a rigorous legal process called 'Clean Room Engineering'. They reverse engineered how the BIOS behaved without copying a single line of IBM code, and released the Compaq Portable. This broke IBM's grip and gave birth to the entire multi-billion dollar PC-compatible computing industry we know today.
+
+Case 2: Samba (Bridging Windows and Open Source). Microsoft developed a proprietary networking protocol called SMB (Server Message Block) so Windows computers could share files and printers. Linux servers were locked out of enterprise networks. Australian developer Andrew Tridgell used a packet sniffer to capture network packets between Windows machines, reverse engineered the protocol, and wrote Samba. Today, virtually every Linux server, macOS machine, and smart storage device in the world uses Samba to communicate seamlessly with Windows networks—free and open-source.
+
+Case 3: Wine & Valve's Proton (Gaming on Linux). Windows had a virtual monopoly on PC gaming because games were compiled against proprietary Microsoft DirectX and Win32 APIs. The Wine project spent decades reverse engineering these closed APIs and reimplementing them on Linux. Today, Valve's wildly popular Steam Deck handheld console runs on Linux and uses Proton (built directly on Wine) to run thousands of Windows-only games out of the box with zero porting needed by game studios.
+
+Case 4: Stopping the WannaCry Global Ransomware (2017). In May 2017, the WannaCry ransomware worm swept the globe, paralyzing Britain's National Health Service hospitals, railway networks, and corporations in over 150 countries. A 22-year-old security researcher named Marcus Hutchins decompiled the malware sample and noticed a strange, unregistered domain name in the code. Suspecting it might be a sandbox evasion check or killswitch, he spent $10.69 to register the domain. Instantly, the malware worldwide checked the domain, saw it was live, and deactivated itself—saving countless lives and hundreds of millions of dollars.
+
+## 2. Clean Room Design: The 'Chinese Wall' Technique
+
+How do big tech companies and open-source teams reverse engineer proprietary technology without getting sued for copyright infringement? The answer is Clean Room Design (also known as the Chinese Wall technique).
+
+1. Team A ('The Dirty Room' / Reverse Engineers): This team analyzes the proprietary binary or protocol. They decompile it, feed it inputs, and observe the outputs. Crucially, they NEVER write a single line of code for the new product! Instead, they write an exhaustive 'functional specification' document describing what the software does (e.g., 'When given request X with header Y, it returns status code 200 with JSON payload Z').
+2. The Legal Reviewers: Independent lawyers inspect the functional specification to verify that it contains only functional requirements and zero copied code, copyrighted expressions, or proprietary snippets.
+3. Team B ('The Clean Room' / Implementers): This team consists of software engineers who have NEVER seen the original proprietary code, binary, or disassembly. They read only the functional specification and write brand-new, clean code from scratch to implement those exact behaviors.
+
+:::diagram clean-room
+alt: "Clean Room Design Architectural Diagram"
+caption: "Figure 2: The Three-Zone Clean Room Design Process (Dirty Room, Ethical Wall, and Clean Room)"
+:::
+
+> [!INFO] Why Clean Room Design Holds Up in Court
+> Under copyright law (specifically 17 U.S.C. § 102(b) in the United States and similar laws globally), copyright protects the specific creative expression of code, NOT the underlying idea, mathematical function, or interface specification. Because Team B never saw the original expression, the final product is an independent creation and legally bulletproof against copyright infringement.
+
+## 3. Landmark Legal Precedents Every Engineer Should Know
+
+Courts have repeatedly defended the rights of developers to reverse engineer software for interoperability and public benefit:
+
+- Sega Enterprises Ltd. v. Accolade, Inc. (1992): Accolade reverse engineered the Genesis game console so they could make games that run on it without paying Sega's hefty licensing fees. The U.S. Ninth Circuit Court ruled that intermediate copying of object code during reverse engineering is protected as 'Fair Use' when done to discover functional requirements for interoperability.
+- Sony Computer Entertainment v. Connectix Corp. (2000): Connectix reverse engineered the Sony PlayStation BIOS to build the 'Virtual Game Station' Mac emulator. Sony sued, but the court ruled in favor of Connectix, cementing that emulators created via reverse engineering are legally protected under fair use.
+- Google LLC v. Oracle America, Inc. (2021): The U.S. Supreme Court ruled that reimplementing software interfaces (APIs) to allow programmers to bring their skills and apps to a new platform (Android) is fair use as a matter of law.
+
+## 4. The DMCA & Anti-Circumvention (Section 1201)
+
+While copyright law generally protects reverse engineering for interoperability, the U.S. Digital Millennium Copyright Act (DMCA) introduced a major hurdle: Section 1201 makes it unlawful to 'circumvent a technological measure' (like digital rights management or encryption) that controls access to copyrighted software.
+
+Thankfully, lawmakers recognized that this could stifle innovation, creating two crucial shields:
+
+- 17 U.S.C. § 1201(f) (The Interoperability Exception): Explicitly allows an engineer to circumvent an access control solely to identify and analyze elements necessary to achieve interoperability with an independently created computer program.
+- The Security Research Exemption: The U.S. Copyright Office and Librarian of Congress grant standing exemptions allowing good-faith security researchers to examine consumer software, medical devices, and voting machines to find and fix safety flaws.
+
+## 5. Ethical Rules of Engagement for Developers
+
+> [!WARNING] The Four Golden Rules of Ethical Reverse Engineering
+> 1. Respect Terms of Service & Privacy: Do not scrape or exfiltrate private personal data. 2. Practice Responsible Disclosure: If you find a security hole, report it privately to the vendor and grant them 90 days to patch before going public. 3. Never Copy-Paste Binary Code: Write fresh, independent implementations of interfaces. 4. Stay on the White Hat Side: Always direct your reverse engineering skills toward building open tools, auditing security, and protecting users.
+
+---
+
+## Introduction to Reverse Engineering: How Software Works Under the Hood
+
+[Read this guide](https://firstissue.dev/docs/reverse-engineering/intro-to-reverse-engineering)
+
+Have you ever wondered what actually happens when you click 'Run' on a program? Or how developers can figure out how an app works when they don't have access to its original source code? That is the magic of Reverse Engineering (RE).
+
+## What is Reverse Engineering in Simple Words?
+
+Think of reverse engineering like baking. Imagine someone gives you a slice of the most delicious chocolate chip cake you have ever tasted, but refuses to give you the secret recipe. What do you do? You examine it carefully: you taste the subtle hint of cinnamon, feel the melted semi-sweet chocolate chunks, notice the golden crisp edges, and observe the moisture. By testing and breaking down the cake crumb by crumb, you recreate the recipe from scratch.
+
+In the software world, Reverse Engineering is the exact same process! Instead of cake, you have a compiled program (such as an .exe file on Windows, an ELF binary on Linux, or an .apk file on an Android phone). You don't have the original human-written source code (like JavaScript, Python, C++, or Go). Reverse engineering is the art and science of deconstructing that compiled binary to understand its logic, architecture, network calls, and behavior.
+
+> [!INFO] Is Reverse Engineering Legal and Ethical?
+> Yes! Reverse engineering is a standard computer science discipline used every day by security teams, open-source contributors, and software architects. Just like a mechanical engineer takes apart an automobile engine to see how it operates, software engineers analyze binaries. What matters is your intent: doing it for security audits, interoperability, educational research, and bug fixes is widely recognized, lawful, and celebrated.
+
+## Forward Engineering vs. Reverse Engineering
+
+To understand reverse engineering, it helps to first understand standard 'forward' engineering:
+
+1. Forward Engineering (The Normal Path): You write readable code (e.g., Python, JavaScript, or C++) -> A compiler or interpreter translates your code into low-level machine instructions (0s and 1s) -> The computer CPU executes the instructions.
+2. Reverse Engineering (The Backward Path): You take the compiled machine code (the binary) -> A disassembler translates raw bytes into assembly instructions -> A decompiler reconstructs high-level C-like pseudocode -> You analyze the logic and recover the architecture.
+
+:::diagram reverse-engineering
+alt: "Software Reverse Engineering Architectural Workflow"
+caption: "Figure 1: Forward Engineering (Compilation) vs Reverse Engineering (Architecture Recovery)"
+:::
+
+## Why Reverse Engineering Matters for Modern Developers
+
+Why should a beginner or fresher learn even the basics of reverse engineering? Here are the primary pillars where RE shapes the tech industry:
+
+- 1. Interoperability & Open Source Clients: When a proprietary service doesn't have an official Linux client, an open API, or an open-source driver, reverse engineering the network protocol or file format allows the open-source community to build alternative tools (like Samba, Wine, and unofficial Spotify/Discord clients).
+- 2. Malware Analysis & Cyber Defense: When malicious software (ransomware, spyware, or worms) infects a company's systems, security analysts decompile the binary to find out what data it steals, what servers it communicates with, and how to create an antidote or killswitch.
+- 3. Bug Bounty & Security Auditing: Developers reverse engineer closed-source libraries and web endpoints to discover zero-day vulnerabilities (such as buffer overflows, authentication bypasses, and SQL injections) before attackers can exploit them.
+- 4. Rescuing Legacy Systems: Many banks, airlines, and healthcare systems run mission-critical software built 25 years ago whose original authors have retired and whose source code was lost. Engineers reverse engineer the executables to fix critical bugs and keep systems running.
+- 5. Deep Computer Science Knowledge: Nothing teaches you how operating systems, memory management, and compilers work better than peeking underneath the hood at compiled binaries.
+
+## Core Concepts Demystified
+
+Before picking up tools, let's clarify the key vocabulary terms in simple, plain language:
+
+- Machine Code: The raw sequence of hexadecimal bytes (e.g. 55 48 89 E5) that the physical silicon chip inside your computer executes directly.
+- Assembly Language: A human-readable text representation of CPU instructions. Instead of raw numbers, it uses mnemonics like MOV (move data), ADD (add numbers), PUSH/POP (modify the stack), and CALL (run a function).
+- Disassembler: Software that takes binary machine code and converts it into Assembly language instructions.
+- Decompiler: An advanced tool that takes assembly language and attempts to rebuild high-level C pseudocode with if/else statements, while loops, and variables.
+- CPU Registers: Tiny, ultra-fast memory slots built right inside the processor (such as RAX, RBX, RCX in 64-bit Intel/AMD chips) that hold immediate values during calculations.
+- Stack vs Heap: The Stack stores local variables and tracks function return addresses in a neat Last-In-First-Out pile; the Heap is a flexible pool of memory where dynamically allocated objects reside.
+
+## Static Analysis vs. Dynamic Analysis
+
+There are two fundamental ways to reverse engineer any software, and top analysts always combine both:
+
+1. Static Analysis (Reading the Code at Rest): You open the program file in an analysis tool without actually running it. You inspect embedded text strings, imported libraries, function signatures, and control flow graphs. This is completely safe even for analyzing deadly malware because the code never executes.
+
+2. Dynamic Analysis (Observing the Code in Motion): You execute the application inside a safe virtual machine (sandbox) or under a debugger (like GDB or x64dbg). You set breakpoints to pause the program mid-flight, inspect what is sitting in CPU memory, track what files it creates, and capture what network packets it broadcasts.
+
+> [!INFO] The Golden Question of Reverse Engineering
+> Whenever you feel overwhelmed looking at thousands of lines of decompiled code, always ask yourself this simple question: 'Where does user input enter this program, and what transformation does the code perform on it before making a decision?' Following user input will immediately lead you to the heart of the logic.
+
+---
+
+## Reverse Engineering Tools & Practical Beginner Workflows
+
+[Read this guide](https://firstissue.dev/docs/reverse-engineering/tools-and-practical-techniques)
+
+You don't need a supercomputer or expensive proprietary software licenses to start reverse engineering. Today, some of the most powerful analysis frameworks in the world are 100% free, open-source, and beginner-accessible.
+
+## 1. The Essential Reverse Engineering Toolbelt
+
+- Ghidra: Developed by the National Security Agency (NSA) and released as free, open-source software under the Apache 2.0 license. Ghidra includes an exceptional C decompiler, disassembler, scriptable Java/Python API, and supports virtually all processor architectures (x86, ARM, MIPS, PowerPC, RISC-V).
+- Wireshark: The undisputed world champion of network packet capture and protocol analysis. It lets you record every single byte entering or leaving your network card, inspect handshakes, and reconstruct communication sessions.
+- Browser DevTools: Built right into Google Chrome, Firefox, Safari, and Brave. Pressing F12 gives you the Network tab, JavaScript debugger, DOM inspector, and console—making it the fastest way to reverse engineer modern web apps and REST/GraphQL APIs.
+- mitmproxy: A lightweight, open-source Man-in-the-Middle HTTPS interception proxy. It allows you to intercept, modify, and replay encrypted network calls from desktop applications and mobile apps on the fly.
+- JADX: An open-source DEX-to-Java decompiler that takes compiled Android APK packages and turns them back into readable Java and Kotlin source code.
+- REA (Reverse Engineer Anything - rea.tools): A open-source tool (https://rea.tools / GitHub: morluto/rea) built specifically for AI coding agents. It connects directly with your coding assistant, giving it tools to inspect running applications, executables, and web pages, retrieve assembly, and explain or rebuild features.
+- Command-Line Swiss Army Knives: Built-in Linux/macOS utilities like 'file' (identifies binary format), 'strings' (extracts human-readable text), 'ltrace' (traces library calls), and 'strace' (traces operating system kernel calls).
+
+## 2. Practical Walkthrough: Reverse Engineering a Web API in 5 Minutes
+
+Let's start with the most practical skill for open-source contributors: discovering undocumented web APIs so you can build your own automation scripts, bots, or alternative user interfaces.
+
+1. Open your target web app in your browser (e.g. Chrome or Firefox).
+2. Press F12 or right-click anywhere and select 'Inspect' to open Developer Tools.
+3. Click on the 'Network' tab and select the 'Fetch/XHR' filter so images and CSS files are hidden.
+4. Interact with the web page: click a button, perform a search, or load the next page.
+5. Look at the requests appearing in the list. Click on any interesting endpoint and inspect the 'Headers' tab (shows the HTTP URL and Authorization tokens), the 'Payload' tab (shows the parameters sent), and the 'Preview/Response' tab (shows the JSON data returned).
+6. Right-click the request row -> Select 'Copy' -> Click 'Copy as cURL'. You can now paste this directly into your terminal or convert it into a Python script!
+
+Here is how you turn that copied browser network request into a clean, reusable Python script:
+
+```python
+# Example: Replicating an intercepted private API call in Python
+import requests
+
+url = "https://api.example.com/v1/user/contributions"
+headers = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+    "Authorization": "Bearer YOUR_INTERCEPTED_SESSION_TOKEN",
+    "Accept": "application/json"
+}
+params = {
+    "filter": "open-source",
+    "limit": 20
+}
+
+response = requests.get(url, headers=headers, params=params)
+if response.status_code == 200:
+    data = response.json()
+    print(f"Successfully fetched {len(data['items'])} items!")
+    for item in data["items"]:
+        print(f"- {item['title']} (PR #{item['pr_id']})")
+else:
+    print(f"Error {response.status_code}: {response.text}")
+```
+
+## 3. Practical Walkthrough: Peeking Inside a Compiled Binary with Ghidra
+
+When you have a compiled C or C++ binary, you cannot open it in a regular text editor like VS Code because it looks like random gibberish bytes. Here is the step-by-step beginner workflow to analyze it:
+
+Step 1: The Quick Reconnaissance with 'strings'. Before launching heavy tools, run the 'strings' command in your terminal. This prints out every human-readable string embedded inside the binary:
+
+```bash
+# Find all ASCII and UTF-8 strings in the binary:
+strings ./mystery_program | grep -E "(http|key|pass|admin|error)"
+
+# Example output:
+# Welcome to SecureApp v1.0
+# Error: Invalid license key format
+# https://auth.license-server.local/verify
+# SecretMasterKey2026!
+```
+
+Step 2: Importing into Ghidra. Open Ghidra, create a new project, drag and drop your binary into the window, and double-click to open it in CodeBrowser. When prompted 'Would you like to analyze it now?', click 'Yes' and accept the default analyzers.
+
+Step 3: Finding the Main Function. In the left sidebar under 'Symbol Tree', expand the 'Functions' folder and click on 'main'. In the center window, you will see the Assembly listing; in the right window, you will see Ghidra's decompiler output showing clean, readable C pseudocode!
+
+```c
+// Ghidra Decompiler Output (Reconstructed from raw assembly bytes)
+int main(int argc, char **argv) {
+    char userInput[64];
+    int isAuthenticated = 0;
+
+    printf("Enter the secret passcode: ");
+    fgets(userInput, 64, stdin);
+
+    // Ghidra reveals the hidden comparison!
+    if (strncmp(userInput, "SuperSecretPass2026", 19) == 0) {
+        isAuthenticated = 1;
+        printf("Access Granted! Welcome, Administrator.\n");
+    } else {
+        printf("Access Denied. Intrusion recorded.\n");
+    }
+
+    return isAuthenticated;
+}
+```
+
+> [!INFO] The Ghidra Renaming Trick
+> When decompiling, variable names often look like 'uVar1' or 'iVar2'. In Ghidra, you can right-click any variable and press 'L' (Rename) to change it to something descriptive (like 'userPassword' or 'retryCount'). As you rename variables, the decompiled code becomes as easy to read as your own code!
+
+## 4. REA (rea.tools): AI-Powered Reverse Engineering for Coding Agents
+
+One of the most exciting breakthroughs in reverse engineering today is REA (Reverse Engineer Anything), an open-source framework hosted at https://rea.tools and developed on GitHub (morluto/rea). Instead of manually deciphering thousands of lines of assembly or network packets alone, REA empowers your AI coding agent (like Claude Code, Cursor, Copilot, or Antigravity) to act as your expert reverse-engineering co-pilot.
+
+How REA Works: You provide your coding agent with an application, a compiled binary, or a website and ask a question. REA equips the agent with inspection tools to analyze the running program, extract decompiled handlers, trace instructions, decode the logic, and guide you in rebuilding the feature from scratch in clean, modern code.
+
+> [!INFO] Quick 60-Second Setup
+> To connect REA to your coding agent or terminal, simply run the setup command below in your PowerShell or terminal:
+
+```bash
+# Install REA and configure it for your coding agent:
+npx rea-agents@latest setup
+
+# Or copy this prompt directly into your AI coding assistant:
+# "Install REA and connect it to this coding agent using npx rea-agents@latest setup.
+# Show me the setup plan for approval, then verify the installation."
+```
+
+### Real-World Examples from REA Showcases
+
+- The Chrome Dinosaur Game: Why does the offline T-Rex get faster as you run? By inspecting the running code with REA, the agent reveals that speed starts at 6 and increments by 0.001 per frame while below 13, enabling developers to recreate the mini-game with custom speed sliders.
+- Windows Calculator's % Button: Why does '200 + 10%' equal 220 instead of 20? REA inspects calc.exe and its helper DLLs, decompiles the CMP EAX, 0x5c (multiplication) and 0x5b (division) branch instructions, and reveals that Calculator calculates percentages differently depending on whether the preceding operator was + or ×.
+
+For interactive showcases, documentation, and source code, visit the official site at https://rea.tools/ and the open-source repository at https://github.com/morluto/rea.
+
+## 5. Where Freshers Can Practice Safely and Legally
+
+Never reverse engineer live commercial software or bypass security controls on applications without explicit permission. Instead, hone your skills on these world-class, legal platforms designed specifically for students and beginners:
+
+- PicoCTF: Created by Carnegie Mellon University for students. Contains friendly beginner challenges in binary exploitation and reverse engineering with step-by-step hints.
+- Crackmes.one: A vibrant open-source repository where developers upload puzzle binaries (crackmes) specifically for other developers to reverse engineer and write solutions for.
+- OverTheWire (Bandit & Narnia): Gamified Linux terminal and binary reverse engineering wargames that take you from total novice to command-line wizard.
+- The Self-Compilation Lab: The best way to learn! Write a 20-line C or Go program with an if-statement, a for-loop, and a struct. Compile it with gcc or clang, open the output in Ghidra, and see how the compiler transformed your code.
+
+---
+
+## Common Beginner Issues
+
+[Read this guide](https://firstissue.dev/docs/troubleshooting/common-issues)
+
+Every new contributor faces similar challenges. Here are the most common issues and how to solve them quickly.
+
+## Git and GitHub Issues
+
+### Problem: 'Permission denied' when pushing
+
+This usually means you're trying to push to the original repository instead of your fork.
+
+```bash
+# Check your remote URLs
+git remote -v
+
+# Should show your fork, not the original repo
+# If wrong, update it:
+git remote set-url origin https://github.com/YOUR_USERNAME/project-name.git
+```
+
+### Problem: Merge conflicts
+
+When your branch conflicts with changes in the main branch:
+
+```bash
+# Update your main branch
+git checkout main
+git pull upstream main
+
+# Rebase your feature branch
+git checkout your-feature-branch
+git rebase main
+
+# Resolve conflicts in your editor, then:
+git add .
+git rebase --continue
+```
+
+## Project Setup Issues
+
+### Problem: Dependencies won't install
+
+1. Check if you have the right Node.js/Python version
+2. Clear your package manager cache
+3. Delete node_modules or virtual environment and reinstall
+4. Check the project's README for specific requirements
+
+```bash
+# For Node.js projects
+npm cache clean --force
+rm -rf node_modules
+npm install
+
+# For Python projects
+pip cache purge
+rm -rf venv
+python -m venv venv
+source venv/bin/activate # or venv\Scripts\activate on Windows
+pip install -r requirements.txt
+```
+
+## Common Local Setup Errors
+
+These are the errors that most often stop people before they write any code. Each one has a quick fix.
+
+### Problem: Wrong Node.js version
+
+You see `Unsupported engine` warnings during `npm install`, or `npm run dev` crashes with a syntax error. Check your version with `node -v`. FirstIssue.dev needs Node.js 20 or newer, so install the current LTS release with a version manager such as nvm (or nvm-windows), then reinstall:
+
+```bash
+nvm install --lts
+nvm use --lts
+rm -rf node_modules
+npm install
+```
+
+### Problem: `EACCES: permission denied` during `npm install`
+
+npm is trying to write to a folder your user does not own, usually because something was installed with `sudo` earlier. Don't fix it with `sudo npm install`. Take back ownership of npm's cache, then try again:
+
+```bash
+sudo chown -R $(whoami) ~/.npm
+npm install
+```
+
+If the error mentions a global folder such as `/usr/local/lib/node_modules`, install Node.js through nvm instead, which keeps everything inside your home folder.
+
+### Problem: Missing `.env` file
+
+The page is blank and the browser console shows `Missing Supabase environment variables`. Vite only reads variables from a `.env` file in the project root, so copy the example file and fill in your Supabase project URL and anon key:
+
+```bash
+cp .env.example .env
+```
+
+Restart `npm run dev` after editing `.env`, because Vite reads it only when it starts.
+
+### Problem: Port `5173` already in use
+
+Another dev server is still running. Vite prints `Port 5173 is in use, trying another one...` and starts on the next free port, such as `5174`, so open the address it prints. To free `5173` instead, stop the old server with `Ctrl + C` in its terminal, or find and stop the process:
+
+```bash
+# macOS / Linux
+lsof -i :5173
+kill <PID>
+
+# Windows (PowerShell)
+netstat -ano | findstr :5173
+taskkill /PID <PID> /F
+```
+
+### Problem: `git push` rejected (non-fast-forward)
+
+Git says `Updates were rejected because the remote contains work that you do not have locally`. Someone, or you on another machine, pushed to that branch first. Pull their commits on top of yours, then push again:
+
+```bash
+git pull --rebase origin <your-branch>
+git push origin <your-branch>
+```
+
+> [!WARNING] Avoid Force-Pushing Shared Branches
+> `git push --force` makes the error go away by deleting the commits on the remote. Only use it, as `git push --force-with-lease`, on your own feature branch after a rebase, never on `main`.
+
+## Communication Issues
+
+### Problem: No response from maintainers
+
+- Wait at least 3-5 days before following up
+- Check if the project is actively maintained
+- Look for alternative communication channels (Discord, Slack)
+- Consider contributing to a more active project
+
+> [!INFO] Patience is Key
+> Remember that most maintainers are volunteers with day jobs. Give them time to respond, especially on weekends and holidays.
+
+---
+
+## Getting Help
+
+[Read this guide](https://firstissue.dev/docs/troubleshooting/getting-help)
+
+Getting stuck is normal! Knowing where and how to ask for help will accelerate your learning and contribution success.
+
+## Where to Ask for Help
+
+1. Project's GitHub Discussions or Issues
+2. Project's Discord/Slack community
+3. Stack Overflow (for technical questions)
+4. Reddit communities (r/opensource, r/programming)
+5. FirstIssue.dev community Discord
+
+## How to Ask Good Questions
+
+- Be specific about what you're trying to do
+- Include error messages and relevant code
+- Mention what you've already tried
+- Provide context about your environment
+- Be polite and patient
+
+### Good Question Template
+
+```markdown
+**What I'm trying to do:**
+I'm trying to set up the development environment for [project name]
+
+**What's happening:**
+When I run `npm install`, I get this error: [paste error]
+
+**What I've tried:**
+- Cleared npm cache
+- Deleted node_modules and reinstalled
+- Checked Node.js version (v18.0.0)
+
+**My environment:**
+- OS: macOS 12.0
+- Node.js: v18.0.0
+- npm: v8.0.0
+```
+
+> [!TIP] Pro Tip
+> Before asking, search existing issues and discussions. Your question might already be answered!

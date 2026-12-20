@@ -24,14 +24,52 @@ FirstIssue.dev helps beginners, students, and developers find active, unclaimed,
 - **Live Projects Showcase & Social Links**: Developers can showcase their live shipped projects (with tech stacks, live URLs, and GitHub links) and social profiles directly on their FirstIssue.dev portfolio, unlocking Project Builder and Project Architect badges.
 - **Proof of Work & 20 contribution badges**: Cryptographically verifiable PR attestations and 20 contribution badges (First Merge, Merge Master, Centurion, Verified Contributor, Impact Maker, Project Builder, Project Architect, FirstMate Mentor, Early Adopter, etc.).
 
-## Key Documentation
+## Contribution guides
 
-- [First Steps](https://firstissue.dev/docs/getting-started/first-steps): How to sign up, connect GitHub, and find your first issue.
-- [Understanding Labels](https://firstissue.dev/docs/getting-started/understanding-labels): Guide to GitHub issue labels like "good first issue", "help wanted", and "beginner-friendly".
-- [Contribution Workflow](https://firstissue.dev/docs/contribution-guide/workflow): Fork, clone, branch, commit, push, PR — the complete workflow.
-- [Pull Request Guide](https://firstissue.dev/docs/contribution-guide/pull-requests): Writing clear PR descriptions, following contribution guidelines, and getting merged.
-- [Code Review Tips](https://firstissue.dev/docs/contribution-guide/code-review): How to respond to review feedback and iterate on your PR.
-- [Building Your Portfolio](https://firstissue.dev/docs/best-practices/building-portfolio): Leveraging merged PRs, Proof of Work, and live projects for resumes and hiring.
+- [Syncing Forks & Managing Remotes](https://firstissue.dev/docs/advanced-git-workflows/fork-syncing-upstream) — Configure upstream remotes, rebase feature branches on upstream/main, and safely push with `--force-with-lease`.
+- [Debugging with Git Bisect](https://firstissue.dev/docs/advanced-git-workflows/git-bisect-debugging) — Find the commit that introduced a bug by letting `git bisect` binary search your project history.
+- [Git Stashing & Worktrees](https://firstissue.dev/docs/advanced-git-workflows/git-stash-worktrees) — Master `git stash` with labels and use `git worktree` to work on multiple branches simultaneously without switching.
+- [Debugging GitHub Actions & CI/CD PR Checks](https://firstissue.dev/docs/advanced-git-workflows/github-actions-debugging) — Diagnose failing automated tests, linters, and build checks in your Pull Requests.
+- [Interactive Rebase & Squashing Commits](https://firstissue.dev/docs/advanced-git-workflows/interactive-rebase-squash) — Master `git rebase -i` to clean up messy commit histories before code review.
+- [Architecture Deep Dive (Scalability & Concurrency)](https://firstissue.dev/docs/architecture-guide/architecture-deep-dive) — A comprehensive guide on the FirstIssue.dev architecture, handling concurrency, scalability, and security.
+- [Website Workflow & System Architecture](https://firstissue.dev/docs/architecture-guide/system-architecture) — Deep dive into FirstIssue.dev's workflow, system architecture, database design, and backend processing.
+- [Building Your Open Source Portfolio](https://firstissue.dev/docs/best-practices/building-portfolio) — How to showcase your contributions effectively
+- [Open Source Etiquette](https://firstissue.dev/docs/best-practices/contribution-etiquette) — Unwritten rules and best practices for open source communities
+- [Conventional Commits Specification](https://firstissue.dev/docs/best-practices/conventional-commits) — A detailed guide to the Conventional Commits specification, commit message formatting, standard types, and how to write clean histories
+- [Pre-PR Self-Review Checklist](https://firstissue.dev/docs/best-practices/pre-pr-checklist) — Check your changes, tests, and pull request description before asking a maintainer for review.
+- [Semantic Versioning and Changelogs](https://firstissue.dev/docs/best-practices/semver-and-changelogs) — Understand MAJOR.MINOR.PATCH, breaking changes, prerelease versions, Conventional Commits, and readable release notes.
+- [Understanding Code Review](https://firstissue.dev/docs/contribution-guide/code-review) — What to expect during code review and how to respond to feedback
+- [Creating Great Pull Requests](https://firstissue.dev/docs/contribution-guide/pull-requests) — Learn how to write pull requests that get accepted quickly
+- [Open Source Contribution Workflow](https://firstissue.dev/docs/contribution-guide/workflow) — Master the standard workflow for contributing to open source projects
+- [Evaluating Projects](https://firstissue.dev/docs/finding-issues/project-evaluation) — How to assess if a project is right for your first contribution
+- [Using FirstIssue.dev Filters](https://firstissue.dev/docs/finding-issues/using-filters) — Master our filtering system to find the perfect issues for your skill level
+- [Your First Open Source Contribution](https://firstissue.dev/docs/getting-started/first-steps) — Learn how to find and contribute to your first open source issue using FirstIssue.dev
+- [Using FirstIssue.dev Platform](https://firstissue.dev/docs/getting-started/platform-guide) — Complete guide to navigating and using all features of FirstIssue.dev
+- [Understanding GitHub Labels](https://firstissue.dev/docs/getting-started/understanding-labels) — Learn what different GitHub labels mean and which ones are perfect for beginners
+- [Advanced & History Management](https://firstissue.dev/docs/git-commands/advanced-history) — Powerful tools for rewriting history, undoing changes, and managing work
+- [Basic Snapshotting (The Core Workflow)](https://firstissue.dev/docs/git-commands/basic-snapshotting) — Master the fundamental edit-stage-commit workflow for tracking file changes
+- [Git Cheat Sheet for First-Time Contributors](https://firstissue.dev/docs/git-commands/beginner-cheatsheet) — A beginner-friendly quick reference to the 10 Git commands you'll use when contributing to open-source projects.
+- [Branching & Merging](https://firstissue.dev/docs/git-commands/branching-merging) — Learn how to use branches to develop features in isolation and merge changes
+- [Signing Commits with SSH or GPG](https://firstissue.dev/docs/git-commands/commit-signing-gpg-ssh) — Get the Verified badge on GitHub by signing your commits with an SSH or GPG key on macOS, Linux, or Windows.
+- [Remote Collaboration](https://firstissue.dev/docs/git-commands/remote-collaboration) — Commands for sharing code and synchronizing work with remote repositories
+- [Resolving Git Merge Conflicts](https://firstissue.dev/docs/git-commands/resolving-conflicts) — A comprehensive, step-by-step guide to understanding conflict markers, choosing merge vs rebase, and using tools to resolve conflicts
+- [Revert the Commit (Undo Feature Safely)](https://firstissue.dev/docs/git-commands/reverting-features) — Learn how to safely undo features in production without breaking Git history
+- [Setup, Configuration & Repository Creation](https://firstissue.dev/docs/git-commands/setup-configuration) — Essential commands to set up Git, configure user information, and create or obtain repositories
+- [Choosing the Right GSoC Organization](https://firstissue.dev/docs/gsoc-2027/choosing-an-organization) — How to read the likely-org list, which orgs fit your tech stack, and the signals that separate a good target from a bad one.
+- [GSoC FAQ and Common Mistakes](https://firstissue.dev/docs/gsoc-2027/faq-and-common-mistakes) — Quick answers to the questions every GSoC applicant asks, and the mistakes that cost people a slot.
+- [Your First Contributions to a GSoC Organization](https://firstissue.dev/docs/gsoc-2027/first-contributions) — Joining the community, setting up the project, finding the right issues and talking to mentors without being ignored.
+- [GSoC 2027: What It Is, Who Can Apply, and Key Dates](https://firstissue.dev/docs/gsoc-2027/gsoc-2027-overview) — Eligibility, project sizes, stipends and the official Google Summer of Code 2027 timeline in one place.
+- [GSoC 2027 Month-by-Month Preparation Roadmap](https://firstissue.dev/docs/gsoc-2027/preparation-roadmap) — A week-by-week plan from December 2026 to the March 30, 2027 deadline, built around the official timeline.
+- [Writing a Winning GSoC Proposal](https://firstissue.dev/docs/gsoc-2027/writing-the-proposal) — Section-by-section proposal structure, realistic timelines, getting mentor feedback, and the mistakes that get proposals rejected.
+- [Contributor License Agreements (CLA) & DCO](https://firstissue.dev/docs/licenses-and-legal/cla-and-dco) — Learn why major projects require signed commits (`git commit -s`), EasyCLA, and DCO sign-offs.
+- [Understanding Open Source Licenses (MIT, Apache, GPL & More)](https://firstissue.dev/docs/licenses-and-legal/license-types) — Compare permissive vs copyleft software licenses and learn how to pick the right one for your project.
+- [Google Summer of Code (GSoC) Complete Roadmap](https://firstissue.dev/docs/open-source-programs/gsoc-guide) — Step-by-step roadmap to finding organizations, engaging with mentors, and drafting a winning GSoC proposal.
+- [Hacktoberfest & Global Contribution Programs](https://firstissue.dev/docs/open-source-programs/hacktoberfest-guide) — Rules, qualifying PR criteria, and exploration of LFX Mentorship, Outreachy, and MLH Fellowship.
+- [Business Impact, Clean Room Design & Legal Boundaries](https://firstissue.dev/docs/reverse-engineering/corporate-impact-and-legality) — How reverse engineering created the PC clone market, empowered open-source interoperability (Samba, Wine), and how to navigate copyright, DMCA, and ethics.
+- [Introduction to Reverse Engineering: How Software Works Under the Hood](https://firstissue.dev/docs/reverse-engineering/intro-to-reverse-engineering) — A beginner-friendly guide to reverse engineering: from machine code and decompilation to understanding how programs truly execute.
+- [Reverse Engineering Tools & Practical Beginner Workflows](https://firstissue.dev/docs/reverse-engineering/tools-and-practical-techniques) — Hands-on guide to Ghidra, Wireshark, Browser DevTools, and bytecode decompilers with real step-by-step examples.
+- [Common Beginner Issues](https://firstissue.dev/docs/troubleshooting/common-issues) — Solutions to the most frequent problems new contributors face
+- [Getting Help](https://firstissue.dev/docs/troubleshooting/getting-help) — Where and how to ask for help when you're stuck
 
 ## About
 

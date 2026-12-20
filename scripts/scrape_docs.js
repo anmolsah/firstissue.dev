@@ -1,53 +1,6 @@
-import { createClient } from '@supabase/supabase-js';
 import process from 'process';
-import fs from 'fs';
-import path from 'path';
-
-// Manual .env loader to support all Node versions without external dependencies
-function loadEnv() {
-  try {
-    const envPath = path.join(process.cwd(), '.env');
-    if (fs.existsSync(envPath)) {
-      const envContent = fs.readFileSync(envPath, 'utf-8');
-      const lines = envContent.split('\n');
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (trimmed && !trimmed.startsWith('#') && trimmed.includes('=')) {
-          const equalsIdx = trimmed.indexOf('=');
-          const key = trimmed.substring(0, equalsIdx).trim();
-          let val = trimmed.substring(equalsIdx + 1).trim();
-          if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-            val = val.substring(1, val.length - 1);
-          }
-          if (key && !process.env[key]) {
-            process.env[key] = val;
-          }
-        }
-      }
-    }
-  } catch (err) {
-    console.warn('Warning: Failed to load .env file manually:', err.message);
-  }
-}
-
-loadEnv();
-
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-// Prefer service role key for inserting to database
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || process.env.XAI_API_KEY;
-
-if (!SUPABASE_URL || !SUPABASE_KEY) {
-  console.error('Error: VITE_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (or VITE_SUPABASE_ANON_KEY) must be set.');
-  process.exit(1);
-}
-
-if (!OPENROUTER_API_KEY) {
-  console.error('Error: OPENROUTER_API_KEY must be set to generate embeddings.');
-  process.exit(1);
-}
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+import { connectIndex, readInventory, publish } from './kb/store.mjs';
+import { documentRecord, prepareDocuments, splitText } from './kb/indexing.mjs';
 
 // =============================================================================
 // TARGET LIST — All documentation URLs to scrape and index
@@ -542,37 +495,6 @@ function parseMarkdownIntoChunks(markdown, pageTitle) {
 }
 
 // =============================================================================
-// Embedding Generation (OpenRouter API)
-// =============================================================================
-async function getEmbedding(text) {
-  try {
-    const response = await fetch('https://openrouter.ai/api/v1/embeddings', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://firstissue.dev',
-        'X-Title': 'FirstIssue Doc Scraper'
-      },
-      body: JSON.stringify({
-        model: 'openai/text-embedding-3-small',
-        input: text
-      })
-    });
-
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`OpenRouter Embeddings Error: ${response.status} - ${errText}`);
-    }
-
-    const resJson = await response.json();
-    return resJson.data[0].embedding;
-  } catch (error) {
-    console.error('Failed to generate embedding for: ', text.substring(0, 40) + '...');
-    throw error;
-  }
-}
-
 function cleanMarkdownFrontmatter(markdown) {
   let cleaned = markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
   // Strip GitLab-specific inline metadata / alert markers while keeping readable content
@@ -605,6 +527,8 @@ async function scrapeAndIndex() {
   }
   console.log('');
 
+  const { client, key } = connectIndex();
+  const previous = new Map((await readInventory(client)).map(row => [row.source, row]));
   let totalSuccess = 0;
   let totalChunks = 0;
 
@@ -624,8 +548,7 @@ async function scrapeAndIndex() {
           headers: { 'User-Agent': 'FirstIssueScraper/1.0 (https://firstissue.dev; bot)' }
         });
         if (!response.ok) {
-          console.error(`  [ERROR] Failed to fetch: Status ${response.status}`);
-          continue;
+          throw new Error('Fetch status ' + response.status);
         }
         let markdown = await response.text();
         if (target.type === 'gitlab-md') {
@@ -643,8 +566,7 @@ async function scrapeAndIndex() {
         });
 
         if (!response.ok) {
-          console.error(`  [ERROR] Failed to fetch: Status ${response.status}`);
-          continue;
+          throw new Error('Fetch status ' + response.status);
         }
 
         const html = await response.text();
@@ -661,57 +583,21 @@ async function scrapeAndIndex() {
         }
       }
 
-      console.log(`  [PARSE] Split into ${chunks.length} semantic chunks.`);
-
-      if (chunks.length === 0) continue;
-
-      // Clear existing chunks for this URL (de-duplication)
-      const { error: deleteError } = await supabase
-        .from('kb_chunks')
-        .delete()
-        .eq('source', target.url);
-
-      if (deleteError) {
-        console.warn(`  [WARN] Failed to clear old chunks: ${deleteError.message}`);
+      const parts = chunks.flatMap(chunk => splitText(chunk.content).map(content => ({
+        title: chunk.title?.trim() || target.url, content,
+      })));
+      const doc = documentRecord(target.url, target.url, parts);
+      const old = previous.get(target.url);
+      if (old?.digest === doc.digest && old.chunk_count === parts.length) {
+        console.log('  Unchanged. Skipping.');
+      } else {
+        totalChunks += parts.length;
+        const [prepared] = await prepareDocuments([doc], key);
+        await publish(client, 'replace_external_kb', { p_document: prepared });
+        totalSuccess += parts.length;
       }
-
-      // Generate embeddings and insert
-      let successCount = 0;
-      for (let i = 0; i < chunks.length; i++) {
-        const chunk = chunks[i];
-        console.log(`    → Embedding [${i + 1}/${chunks.length}]: "${chunk.title.substring(0, 50)}..."`);
-
-        try {
-          const embedding = await getEmbedding(chunk.content);
-
-          const { error: insertError } = await supabase
-            .from('kb_chunks')
-            .insert({
-              source: target.url,
-              title: chunk.title,
-              path: target.url,
-              content: chunk.content,
-              embedding: embedding
-            });
-
-          if (insertError) {
-            console.error(`    [DB ERROR] ${insertError.message}`);
-          } else {
-            successCount++;
-          }
-        } catch (err) {
-          console.error(`    [API ERROR] ${err.message}`);
-        }
-
-        // Delay to prevent hitting rate limits
-        await new Promise(resolve => setTimeout(resolve, 300));
-      }
-
-      totalSuccess += successCount;
-      totalChunks += chunks.length;
-      console.log(`  [DONE] Indexed ${successCount}/${chunks.length} chunks.\n`);
-
     } catch (error) {
+      process.exitCode = 1;
       console.error(`  [FATAL] Error crawling ${target.url}:`, error.message);
     }
 
