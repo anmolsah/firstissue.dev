@@ -1,21 +1,48 @@
-import React, { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, Download, Share2, Twitter, Linkedin, Facebook, Link as LinkIcon, Check } from 'lucide-react';
 import { TwitterShareButton, LinkedinShareButton, FacebookShareButton } from 'react-share';
 import { downloadBadgePng } from '../utils/downloadBadge';
+import { ownerCredential, verificationUrl, isVerificationId } from '../services/badgeCredentials';
 import BadgeImage from './BadgeImage';
 
-const BadgeShareModal = ({ badge, onClose, username }) => {
+const BadgeShareModal = ({ badge, onClose, credential }) => {
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [readmeFormat, setReadmeFormat] = useState('markdown');
   const [downloading, setDownloading] = useState(false);
 
-  const badgeUrl = `https://firstissue.dev/badges/${badge.id}`;
+  const [error, setError] = useState('');
+  const [revoking, setRevoking] = useState(false);
+
+  useEffect(() => {
+    function escape(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    }
+    document.addEventListener('keydown', escape, true);
+    return () => document.removeEventListener('keydown', escape, true);
+  }, [onClose]);
+
+  if (!credential?.earned || credential.badge_id !== badge.id ||
+      !isVerificationId(credential.verification_id) || !credential.username) return null;
+  const { username, verification_id: id } = credential;
+  const badgeUrl = verificationUrl(id);
+  async function revoke() {
+    if (!window.confirm('Revoke this link? Existing posts and PNGs will no longer verify.')) return;
+    setRevoking(true);
+    try {
+      await ownerCredential(badge.id, 'revoke', id);
+      onClose();
+    } catch {
+      setError('Could not revoke your verification link. Try again.');
+      setRevoking(false);
+    }
+  }
   const shareUrl = `${badgeUrl}?utm_source=badge&utm_medium=social`;
   const readmeUrl = `${badgeUrl}?utm_source=badge&utm_medium=readme`;
-  const shareTitle = username
-    ? `I earned the "${badge.name}" badge on FirstIssue.dev`
-    : `${badge.name} badge on FirstIssue.dev`;
+  const shareTitle = `I earned the "${badge.name}" badge on FirstIssue.dev`;
   const shareDescription = badge.description;
   const animatedBadgeUrl = `https://firstissue.dev${badge.image}`;
 
@@ -24,17 +51,27 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
     setDownloading(true);
 
     try {
-      await downloadBadgePng(badge, username);
-    } catch (error) {
-      console.error('Error downloading badge:', error);
-      alert('Failed to download badge image. Please try again.');
+      await downloadBadgePng(badge, id);
+    } catch {
+      setError('Could not download this badge. Reopen the badge to check your access.');
     } finally {
       setDownloading(false);
     }
   };
 
-  const copyLink = () => {
-    navigator.clipboard.writeText(shareUrl);
+  async function copy(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setError('');
+      return true;
+    } catch {
+      setError('Copy failed. Select and copy the text manually.');
+      return false;
+    }
+  }
+
+  const copyLink = async () => {
+    if (!await copy(badgeUrl)) return;
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
@@ -64,8 +101,8 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
     return `[![${badge.name}](${getShieldsIOBadge()})](${readmeUrl})`;
   };
 
-  const copyReadmeSnippet = () => {
-    navigator.clipboard.writeText(getSnippetText());
+  const copyReadmeSnippet = async () => {
+    if (!await copy(getSnippetText())) return;
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
   };
@@ -81,6 +118,7 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
         <button
           type="button"
           onClick={onClose}
+          autoFocus
           aria-label="Close share dialog"
           className="absolute top-4 right-4 p-1.5 text-[#A8ADB6] hover:text-[#F4F4F0] hover:bg-[#1C1E23] rounded-[4px] transition-colors z-10"
         >
@@ -97,7 +135,7 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
                 id="share-badge-modal-title"
                 className="text-xs font-mono font-semibold text-[#F4F4F0] uppercase tracking-wider"
               >
-                Share Milestone Badge
+                Share verified badge
               </h2>
               <p className="text-xs text-[#A8ADB6] mt-0.5">
                 {badge.name}{username && ` @${username}`}
@@ -234,11 +272,14 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
             </div>
           </div>
 
+          <a className="block break-all text-xs text-[#DAFA9C] underline" href={badgeUrl}
+            target="_blank" rel="noreferrer">{badgeUrl}</a>
+          {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
               onClick={downloadBadge}
-              disabled={downloading}
+              disabled={downloading || revoking}
               className="flex items-center justify-center gap-1.5 py-2.5 bg-[#0B0C0E] hover:bg-[#1C1E23] border border-[#2B2E36] text-[#F4F4F0] rounded-[4px] text-xs font-semibold disabled:opacity-50 transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
@@ -258,11 +299,15 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
               ) : (
                 <>
                   <LinkIcon className="w-3.5 h-3.5" />
-                  Copy URL
+                  Copy link
                 </>
               )}
             </button>
           </div>
+          <button type="button" onClick={revoke} disabled={revoking || downloading}
+            className="w-full text-xs text-red-300 underline underline-offset-4">
+            {revoking ? 'Revoking…' : 'Revoke verification link'}
+          </button>
         </div>
       </div>
     </div>

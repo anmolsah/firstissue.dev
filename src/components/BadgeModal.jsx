@@ -1,11 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { X, Calendar, CheckCircle, Lock, Share2 } from 'lucide-react';
+import React, { useEffect, useCallback } from 'react';
+import { X, Calendar, CheckCircle, Lock } from 'lucide-react';
 import { getBadgeRarityInfo } from '../utils/badgeSystem';
-import BadgeShareModal from './BadgeShareModal';
+import BadgeActions from './BadgeActions';
 
-const BadgeModal = ({ badge, earned, onClose, username }) => {
-  const [showShareModal, setShowShareModal] = useState(false);
-
+const BadgeModal = ({ badge, earned, onClose }) => {
   const rarityInfo = getBadgeRarityInfo(badge.rarity);
 
   const handleClose = useCallback(() => {
@@ -14,7 +12,7 @@ const BadgeModal = ({ badge, earned, onClose, username }) => {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') handleClose();
+      if (e.key === 'Escape' && !e.defaultPrevented) handleClose();
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
@@ -28,7 +26,6 @@ const BadgeModal = ({ badge, earned, onClose, username }) => {
   if (!badge) return null;
 
   return (
-    <>
       <div
         className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
         onClick={(e) => {
@@ -112,18 +109,7 @@ const BadgeModal = ({ badge, earned, onClose, username }) => {
               </div>
             )}
 
-            {earned && (
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowShareModal(true)}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors"
-                >
-                  <Share2 className="w-3.5 h-3.5" />
-                  Share Badge
-                </button>
-              </div>
-            )}
+            {earned && <BadgeActions badge={badge} profile />}
 
             <div className="pt-3 border-t border-[#22242A] flex items-center justify-between text-xs">
               <span className="text-[#8C929C] font-mono uppercase">Issuer</span>
@@ -132,15 +118,6 @@ const BadgeModal = ({ badge, earned, onClose, username }) => {
           </div>
         </div>
       </div>
-
-      {showShareModal && (
-        <BadgeShareModal
-          badge={badge}
-          username={username}
-          onClose={() => setShowShareModal(false)}
-        />
-      )}
-    </>
   );
 };
 

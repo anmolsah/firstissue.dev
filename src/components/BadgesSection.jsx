@@ -10,7 +10,7 @@ const FILTER_TABS = [
   { key: 'locked', label: 'Locked' },
 ];
 
-const BadgesSection = ({ stats, contributions = [], attestations = [], projects = [], username }) => {
+const BadgesSection = ({ stats, contributions = [], attestations = [], projects = [] }) => {
   const [selectedBadge, setSelectedBadge] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all');
@@ -235,7 +235,6 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
         <BadgeModal
           badge={selectedBadge}
           earned={selectedBadge.earned}
-          username={username}
           onClose={() => setShowModal(false)}
         />
       )}

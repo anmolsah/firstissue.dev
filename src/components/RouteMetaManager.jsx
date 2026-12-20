@@ -140,6 +140,15 @@ function resolveMetaForPath(pathname) {
     };
   }
 
+  if (clean.startsWith("/verify/")) {
+    return {
+      title: "Badge verification | FirstIssue.dev",
+      description: "Check an individual FirstIssue.dev contribution credential.",
+      canonicalPath: clean,
+      noindex: true,
+    };
+  }
+
   // Badge showcase: /badges/:badgeId
   const badgeMatch = clean.match(/^\/badges\/([^/]+)$/);
   const badge = badgeMatch && ALL_BADGES.find((item) => item.id === badgeMatch[1]);

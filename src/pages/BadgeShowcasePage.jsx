@@ -1,32 +1,14 @@
-import { useState } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
-import { Share2, Download, ArrowLeft, Github } from "lucide-react";
+import { ArrowLeft, Github } from "lucide-react";
 import { ALL_BADGES, getBadgeRarityInfo } from "../utils/badgeSystem";
 import BadgeCard from "../components/BadgeCard";
 import BadgeImage from "../components/BadgeImage";
-import BadgeShareModal from "../components/BadgeShareModal";
+import BadgeActions from "../components/BadgeActions";
 import { BrandLogo } from "../components/BrandMark";
-import { downloadBadgePng } from '../utils/downloadBadge';
 
 const BadgeShowcasePage = () => {
   const { badgeId } = useParams();
   const badge = ALL_BADGES.find((item) => item.id === badgeId);
-  const [downloading, setDownloading] = useState(false);
-  const [showShareModal, setShowShareModal] = useState(false);
-
-  const downloadBadge = async () => {
-    if (!badge || downloading) return;
-    setDownloading(true);
-
-    try {
-      await downloadBadgePng(badge);
-    } catch (error) {
-      console.error("Error downloading badge:", error);
-      alert("Failed to download badge image. Please try again.");
-    } finally {
-      setDownloading(false);
-    }
-  };
 
   if (!badgeId) {
     return (
@@ -62,32 +44,15 @@ const BadgeShowcasePage = () => {
 
                 <div className="mt-5 pt-5 border-t border-[#22242A] w-full flex flex-col items-center gap-2 text-center">
                   <p className="text-[#8C929C] text-[11px] font-mono uppercase tracking-wider">
-                    Contribution badge
+                    Badge preview
                   </p>
                   <BrandLogo size="sm" />
                 </div>
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap justify-center gap-3 w-full max-w-sm">
-              <button
-                type="button"
-                onClick={downloadBadge}
-                disabled={downloading}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[#141518] hover:bg-[#1C1E23] border border-[#2B2E36] hover:border-[#3A3E48] rounded-[4px] transition-colors font-medium text-xs text-[#F4F4F0] disabled:opacity-50 cursor-pointer min-h-[44px]"
-              >
-                <Download className="w-4 h-4 text-[#34D399]" />
-                {downloading ? "Generating..." : "Download PNG"}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowShareModal(true)}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] transition-colors font-semibold text-xs cursor-pointer min-h-[44px]"
-              >
-                <Share2 className="w-4 h-4" />
-                Share badge
-              </button>
+            <div className="mt-6 w-full max-w-sm text-center">
+              <BadgeActions badge={badge} />
             </div>
           </div>
 
@@ -126,10 +91,6 @@ const BadgeShowcasePage = () => {
           </div>
         </div>
       </main>
-
-      {showShareModal && badge && (
-        <BadgeShareModal badge={badge} onClose={() => setShowShareModal(false)} />
-      )}
     </div>
   );
 };

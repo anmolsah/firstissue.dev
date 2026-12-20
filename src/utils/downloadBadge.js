@@ -1,6 +1,9 @@
+import { ownerCredential, verificationUrl } from '../services/badgeCredentials';
+
 // Render at a fixed size so mobile and desktop users get the same artwork.
 // Use the decoded SVG directly, without reading stylesheets or exporting page content.
-export async function renderBadgePng(badge, username) {
+export async function downloadBadgePng(badge, verificationId) {
+  const { username, verification_id } = await ownerCredential(badge.id, 'download', verificationId);
   const pin = new Image();
   pin.src = badge.image;
   await pin.decode();
@@ -26,17 +29,12 @@ export async function renderBadgePng(badge, username) {
   label(badge.rarity.toUpperCase(), 897, '600 32px monospace', '#b6bccb');
   ctx.fillStyle = '#30343e';
   ctx.fillRect(210, 952, 660, 3);
-  if (username) {
-    label(`Earned by @${username}`, 1028, '500 38px system-ui, sans-serif', '#f4f4f0');
-  }
-  label('FirstIssue.dev', username ? 1100 : 1075, '700 42px system-ui, sans-serif', '#dafa9c');
-  return card.toDataURL('image/png');
-}
-
-export async function downloadBadgePng(badge, username) {
+  label(`Earned by @${username}`, 1020, '500 38px system-ui, sans-serif', '#f4f4f0');
+  label('FirstIssue.dev', 1083, '700 40px system-ui, sans-serif', '#dafa9c');
+  label(verificationUrl(verification_id), 1135, '500 24px monospace', '#c4c9d6');
   const link = document.createElement('a');
   link.download = `firstissue-${badge.id}.png`;
-  link.href = await renderBadgePng(badge, username);
+  link.href = card.toDataURL('image/png');
   document.body.appendChild(link);
   link.click();
   link.remove();

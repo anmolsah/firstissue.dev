@@ -20,6 +20,7 @@ import DocsSectionPage from "./pages/DocsSectionPage";
 import DocsArticlePage from "./pages/DocsArticlePage";
 import TestGitHubPage from "./pages/TestGitHubPage";
 import BadgeShowcasePage from "./pages/BadgeShowcasePage";
+import BadgeVerificationPage from "./pages/BadgeVerificationPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PublicProfilePage from "./pages/PublicProfilePage";
 import Footer from "./components/Footer";
@@ -134,6 +135,7 @@ const App = () => {
                 element={<DocsArticlePage />}
               />
               <Route path="/badges/:badgeId?" element={<BadgeShowcasePage />} />
+              <Route path="/verify/:verificationId" element={<BadgeVerificationPage />} />
               <Route path="/u/:username" element={<PublicProfilePage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

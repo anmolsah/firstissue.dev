@@ -581,7 +581,6 @@ const ProfilePageNew = () => {
                   contributions={contributions}
                   attestations={attestations}
                   projects={userProjects}
-                  username={ghUsername}
                 />
               </div>
 
