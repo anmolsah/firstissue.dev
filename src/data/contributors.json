@@ -317,5 +317,16 @@
     "diff": "+21 / -35 lines",
     "joinedAt": "2026-12-18",
     "branch": "right"
+  },
+  {
+    "id": "30",
+    "name": "NAMAN VERMA",
+    "github": "NAMAN-VERMA-02",
+    "avatar": "https://github.com/NAMAN-VERMA-02.png?size=150",
+    "role": "Contributor",
+    "message": "PR #58: Add WireCheck to community projects",
+    "diff": "+2 / -1 lines",
+    "joinedAt": "2026-12-20",
+    "branch": "right"
   }
 ]
