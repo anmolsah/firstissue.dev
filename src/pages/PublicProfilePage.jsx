@@ -31,7 +31,7 @@ const PublicProfilePage = () => {
   const [activeTab, setActiveTab] = useState("proof-of-work");
 
   // Live GitHub all-time contribution totals (account creation through today).
-  // Strategy: edge function -> GraphQL (client token) -> REST events API -> graceful zeros.
+  // Strategy: edge function -> public REST events API -> graceful zeros.
   useEffect(() => {
     if (!username) return;
     let cancelled = false;
@@ -46,100 +46,6 @@ const PublicProfilePage = () => {
         if (!fnErr && res?.stats) stats = res.stats;
       } catch {
         /* edge function unavailable — fall through */
-      }
-
-      if (!stats) {
-        const clientToken = import.meta.env.VITE_GITHUB_TOKEN;
-        if (clientToken) {
-          try {
-            const headers = {
-              Authorization: `Bearer ${clientToken}`,
-              "Content-Type": "application/json",
-            };
-            const yearsQuery = `query($login:String!){
-              user(login:$login){
-                bio
-                contributionsCollection{
-                  contributionYears
-                  totalCommitContributions
-                  totalPullRequestContributions
-                  contributionCalendar{ totalContributions }
-                }
-              }
-            }`;
-            const res = await fetch("https://api.github.com/graphql", {
-              method: "POST",
-              headers,
-              body: JSON.stringify({ query: yearsQuery, variables: { login: username } }),
-            });
-            if (res.ok) {
-              const json = await res.json();
-              const ghUser = json?.data?.user;
-              const cc = ghUser?.contributionsCollection;
-              if (cc) {
-                const years = Array.isArray(cc.contributionYears)
-                  ? cc.contributionYears.filter((y) => typeof y === "number")
-                  : [];
-                let totalContributions = cc.contributionCalendar?.totalContributions || 0;
-                let totalCommits = cc.totalCommitContributions || 0;
-                let totalPRs = cc.totalPullRequestContributions || 0;
-
-                if (years.length > 0) {
-                  const now = new Date();
-                  const currentYear = now.getUTCFullYear();
-                  const nowIso = now.toISOString();
-                  const yearSelections = years.map((yr) => {
-                    const from = `${yr}-01-01T00:00:00Z`;
-                    const to = yr >= currentYear ? nowIso : `${yr}-12-31T23:59:59Z`;
-                    return `y${yr}: contributionsCollection(from:"${from}", to:"${to}"){
-                      totalCommitContributions
-                      totalPullRequestContributions
-                      contributionCalendar{ totalContributions }
-                    }`;
-                  });
-                  const allTimeQuery = `query($login:String!){
-                    user(login:$login){
-                      ${yearSelections.join("\n")}
-                    }
-                  }`;
-                  const allTimeRes = await fetch("https://api.github.com/graphql", {
-                    method: "POST",
-                    headers,
-                    body: JSON.stringify({ query: allTimeQuery, variables: { login: username } }),
-                  });
-                  if (allTimeRes.ok) {
-                    const allTimeJson = await allTimeRes.json();
-                    const userData = allTimeJson?.data?.user;
-                    if (userData) {
-                      let sumContributions = 0;
-                      let sumCommits = 0;
-                      let sumPRs = 0;
-                      for (const yr of years) {
-                        const slice = userData[`y${yr}`];
-                        if (!slice) continue;
-                        sumContributions += slice.contributionCalendar?.totalContributions || 0;
-                        sumCommits += slice.totalCommitContributions || 0;
-                        sumPRs += slice.totalPullRequestContributions || 0;
-                      }
-                      totalContributions = sumContributions;
-                      totalCommits = sumCommits;
-                      totalPRs = sumPRs;
-                    }
-                  }
-                }
-
-                stats = {
-                  totalContributions,
-                  totalCommits,
-                  totalPRs,
-                  bio: typeof ghUser?.bio === "string" ? ghUser.bio.trim() : "",
-                };
-              }
-            }
-          } catch {
-            /* GraphQL fallback failed — fall through */
-          }
-        }
       }
 
       if (!stats) {

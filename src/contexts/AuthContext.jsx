@@ -18,14 +18,11 @@ export const AuthProvider = ({ children }) => {
   // Store GitHub token in database
   const storeGitHubToken = async (userId, token, userData) => {
     try {
-      const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + 60); // GitHub tokens typically last 60 days
-
+      const { error: connectionError } = await supabase.rpc("save_my_github_token", { p_token: token });
+      if (connectionError) console.warn("GitHub connection could not be saved.");
       const { error } = await supabase.from("profiles").upsert(
         {
           id: userId,
-          github_token: token,
-          github_token_expires_at: expiresAt.toISOString(),
           github_username:
             userData.user_metadata?.user_name ||
             userData.user_metadata?.preferred_username,
@@ -37,13 +34,9 @@ export const AuthProvider = ({ children }) => {
         },
       );
 
-      if (error) {
-        console.error("Error storing GitHub token:", error);
-      } else {
-        console.log("GitHub token stored successfully");
-      }
-    } catch (error) {
-      console.error("Error in storeGitHubToken:", error);
+      if (error) console.warn("GitHub profile could not be updated.");
+    } catch {
+      console.warn("GitHub connection could not be updated.");
     }
   };
 

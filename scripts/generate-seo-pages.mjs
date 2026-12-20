@@ -24,7 +24,7 @@ const BASE = "good-first-issues";
 const SITE = "https://firstissue.dev";
 const TODAY = new Date().toISOString().slice(0, 10);
 const GITHUB_TOKEN =
-  process.env.SEO_GITHUB_TOKEN || process.env.GITHUB_TOKEN || process.env.VITE_GITHUB_TOKEN || "";
+  process.env.SEO_GITHUB_TOKEN || process.env.GITHUB_TOKEN || "";
 
 let unavailable = false;
 let retriedRateLimit = false;

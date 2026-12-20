@@ -1,3 +1,4 @@
+import { storedGitHubToken } from "../_shared/githubConnection.ts";
 // Supabase Edge Function: submit-project
 // Validates a submitted GitHub repository against live GitHub API quality checks
 // and persists it into public.community_projects.
@@ -89,12 +90,7 @@ serve(async (req: Request) => {
       "";
     if (!githubToken) {
       try {
-        const { data: prof } = await adminClient
-          .from("profiles")
-          .select("github_token")
-          .eq("id", user.id)
-          .maybeSingle();
-        if (prof?.github_token) githubToken = prof.github_token;
+        githubToken = await storedGitHubToken(adminClient, user.id);
       } catch {
         // continue cleanly
       }

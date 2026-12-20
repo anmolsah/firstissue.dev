@@ -143,13 +143,16 @@ let cachedExploreSessionState = {
   nlSummary: "",
 };
 
-const getClientGithubHeaders = () => ({
-  Accept: "application/vnd.github.v3+json",
-  "User-Agent": "OpenSourceBuddy/1.0",
-  ...(import.meta.env.VITE_GITHUB_TOKEN && {
-    Authorization: `token ${import.meta.env.VITE_GITHUB_TOKEN}`,
-  }),
-});
+// Shared GitHub credentials stay in github-data. Only the current OAuth
+// session may authenticate direct requests to GitHub during an outage.
+async function getClientGithubHeaders() {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.provider_token;
+  return {
+    Accept: "application/vnd.github+json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
 
 const enrichClientIssuesWithRepoMeta = async (rawItems, minStarsInt, trustedReposList = []) => {
   const trustedStarMap = new Map(
@@ -207,53 +210,13 @@ const enrichClientIssuesWithRepoMeta = async (rawItems, minStarsInt, trustedRepo
     uncached.push(repoName);
   }
 
-  const clientToken = import.meta.env.VITE_GITHUB_TOKEN;
-  if (uncached.length > 0 && clientToken) {
-    const chunk = uncached.slice(0, 30);
-    const fields = chunk
-      .map((fullName, idx) => {
-        const [owner, name] = fullName.split("/");
-        if (!/^[a-zA-Z0-9._-]+$/.test(owner) || !/^[a-zA-Z0-9._-]+$/.test(name)) return "";
-        return `r${idx}: repository(owner: "${owner}", name: "${name}") { stargazerCount pushedAt isArchived }`;
-      })
-      .filter(Boolean)
-      .join("\n");
-
-    if (fields) {
-      try {
-        const gqlRes = await fetch("https://api.github.com/graphql", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${clientToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ query: `query {\n${fields}\n}` }),
-        });
-        if (gqlRes.ok) {
-          const payload = await gqlRes.json();
-          const data = payload?.data || {};
-          chunk.forEach((fullName, idx) => {
-            const node = data[`r${idx}`];
-            if (!node) return;
-            const meta = {
-              stars: Number(node.stargazerCount ?? 0),
-              pushed_at: node.pushedAt ?? null,
-              archived: Boolean(node.isArchived),
-            };
-            metaMap.set(fullName, meta);
-            setCache(`repo_meta_v1_${fullName}`, meta, 6 * 60 * 60 * 1000);
-          });
-        }
-      } catch (err) {
-        console.warn("GraphQL repo metadata fallback skipped:", err);
-      }
-    }
-  } else if (uncached.length > 0 && minStarsInt > 0) {
+  if (uncached.length > 0 && minStarsInt > 0) {
+    const headers = await getClientGithubHeaders();
     await Promise.all(
       uncached.slice(0, 24).map(async (fullName) => {
         try {
           const res = await fetch(`https://api.github.com/repos/${fullName}`, {
-            headers: getClientGithubHeaders(),
+            headers,
           });
           if (!res.ok) return;
           const repo = await res.json();
@@ -305,7 +268,7 @@ const findClientReposByStars = async (language, minStarsInt) => {
     try {
       const res = await fetch(
         `https://api.github.com/search/repositories?q=${encodeURIComponent(repoQuery)}&sort=updated&order=desc&per_page=15`,
-        { headers: getClientGithubHeaders() }
+        { headers: await getClientGithubHeaders() }
       );
       if (!res.ok) continue;
       const data = await res.json();
@@ -399,7 +362,7 @@ const fetchExploreIssuesPage = async ({
       `https://api.github.com/search/issues?q=${encodeURIComponent(
         query
       )}&sort=${githubSort}&order=desc&per_page=30&page=${pageParam}`,
-      { headers: getClientGithubHeaders() }
+      { headers: await getClientGithubHeaders() }
     );
 
     if (response.ok) {
@@ -1163,7 +1126,7 @@ const ExploreResults = ({ user }) => {
 
       const res = await fetch(
         `https://api.github.com/search/issues?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=12`,
-        { headers: getClientGithubHeaders() }
+        { headers: await getClientGithubHeaders() }
       );
 
       if (res.ok) {

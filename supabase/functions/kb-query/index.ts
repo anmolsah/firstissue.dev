@@ -1,3 +1,4 @@
+import { storedGitHubToken } from "../_shared/githubConnection.ts";
 // Supabase Edge Function: kb-query (FirstMate Hybrid RAG Assistant)
 // Deploy: supabase functions deploy kb-query
 
@@ -470,12 +471,7 @@ async function resolveGitHubToken(adminClient: any, userId: string): Promise<str
   if (envToken) return envToken;
 
   try {
-    const { data } = await adminClient
-      .from("profiles")
-      .select("github_token")
-      .eq("id", userId)
-      .maybeSingle();
-    return typeof data?.github_token === "string" ? data.github_token : "";
+    return await storedGitHubToken(adminClient, userId);
   } catch {
     return "";
   }

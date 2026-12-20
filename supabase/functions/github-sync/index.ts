@@ -1,11 +1,12 @@
+import { storedGitHubToken } from "../_shared/githubConnection.ts";
 // Supabase Edge Function: GitHub Sync
 // Deploy: supabase functions deploy github-sync
 
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createAdminClient, createUserClient } from '../_shared/supabaseClient.ts';
 import {
-  extractReferencedIssueNumbers,
-  isMissingColumnError,
+  linkedIssuesByPR,
+  normalizeGitHubUrl,
   loadUserDiscoverySignals,
   resolveFirstIssueAttribution,
 } from '../_shared/attribution.ts';
@@ -94,25 +95,9 @@ serve(async (req: Request) => {
     const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
     if (userError || !user) throw new Error("Unauthorized");
 
-    // 3. Fetch github_token from profiles (using server side to prevent exposing it to client)
-    const { data: profile, error: profileError } = await supabaseClient
-      .from('profiles')
-      .select('github_token, github_token_expires_at')
-      .eq('id', user.id)
-      .single();
-
-    if (profileError || !profile?.github_token) {
-      throw new Error("GitHub account not connected or token missing.");
-    }
-
-    if (profile.github_token_expires_at) {
-      const expiresAt = new Date(profile.github_token_expires_at);
-      if (expiresAt < new Date()) {
-        throw new Error("GitHub connection expired.");
-      }
-    }
-
-    const token = profile.github_token;
+    const admin = createAdminClient();
+    const token = await storedGitHubToken(admin, user.id);
+    if (!token) throw new Error("Reconnect your GitHub account to sync contributions.");
     const github = await fetchGitHub("/user", token);
     const githubId = user.identities?.find((i) => i.provider === 'github')?.id;
     if (!githubId || String(github.id) !== githubId) {
@@ -130,16 +115,27 @@ serve(async (req: Request) => {
     const pullRequests = authored.filter((pr: any) => pr.user?.id === github.id);
     console.log(`Found ${assignedIssues.length} assigned issues and ${pullRequests.length} PRs`);
 
-    // 5. Build a lookup map of PRs by repo for fast linking (avoids N+1 findLinkedPR calls)
-    const prsByRepo = new Map<string, any[]>();
+    // One PR can close multiple issues. Attach it to at most one assignment
+    // and retain the exact discovered URL even for cross-repository fixes.
+    const links = await linkedIssuesByPR(pullRequests, token);
+    const assigned = new Set(assignedIssues.filter((issue: any) =>
+      issue.assignees?.some((account: any) => account.id === github.id)
+    ).map((issue: any) => normalizeGitHubUrl(issue.html_url)));
+    const assignedPRs = new Map<string, any>();
+    const attached = new Set<string>();
+    const attributionFor = (pr: any) => resolveFirstIssueAttribution(
+      discoverySignals, links.get(pr?.node_id) ?? [], pr?.created_at
+    );
     for (const pr of pullRequests) {
       const parsed = parseGitHubUrl(pr.html_url);
       if (!parsed) continue;
-      const repoKey = `${parsed.owner}/${parsed.repo}`;
-      if (!prsByRepo.has(repoKey)) {
-        prsByRepo.set(repoKey, []);
-      }
-      prsByRepo.get(repoKey)!.push({ ...pr, _parsed: parsed });
+      const credited = attributionFor(pr).attributed_issue_url;
+      const targets = credited ? [credited] : links.get(pr.node_id) ?? [];
+      const prefix = `https://github.com/${parsed.owner}/${parsed.repo}/issues/`.toLowerCase();
+      const target = targets.find(url => url.startsWith(prefix) && assigned.has(url) && !assignedPRs.has(url));
+      if (!target) continue;
+      assignedPRs.set(target, { ...pr, _parsed: parsed });
+      attached.add(pr.node_id);
     }
 
     // 6. Process Assigned Issues — use the PR map for linking instead of individual API calls
@@ -162,23 +158,16 @@ serve(async (req: Request) => {
         issue_title: issue.title,
         issue_state: issue.state,
         is_assigned: true,
-        assigned_at: issue.created_at,
+        // Search provides the issue creation date, not the assignment date.
+        assigned_at: null,
+        pr_url: null, pr_number: null, pr_title: null, pr_status: null,
+        pr_created_at: null, pr_closed_at: null, pr_merged_at: null,
         language: issue.repository?.language || null,
         labels: issue.labels?.map((l: any) => l.name) || [],
         last_synced_at: new Date().toISOString(),
       };
 
-      // Link PR from the local lookup map instead of making an API call
-      const repoKey = `${parsed.owner}/${parsed.repo}`;
-      const repoPRs = prsByRepo.get(repoKey) || [];
-      const linkedPR = repoPRs.find(pr => {
-        // Match PR to issue by checking if the PR title/body references the issue number
-        // or if the PR was created for this issue
-        return pr.title?.includes(`#${parsed.number}`) ||
-               pr.body?.includes(`#${parsed.number}`) ||
-               pr.body?.includes(`issues/${parsed.number}`);
-      });
-
+      const linkedPR = assignedPRs.get(normalizeGitHubUrl(issue.html_url));
       if (linkedPR) {
         const prParsed = linkedPR._parsed;
         contribution.pr_url = linkedPR.html_url;
@@ -204,16 +193,7 @@ serve(async (req: Request) => {
         }
       }
 
-      const attribution = resolveFirstIssueAttribution({
-        signals: discoverySignals,
-        repoSlug: repoKey,
-        issueUrls: [issue.html_url],
-        activityAt: linkedPR?.created_at || issue.created_at,
-      });
-      contribution.discovered_on_firstissue = attribution.discovered_on_firstissue;
-      contribution.attributed_via = attribution.attributed_via;
-      contribution.discovered_at = attribution.discovered_at;
-
+      Object.assign(contribution, attributionFor(linkedPR));
       contributions.push(contribution);
     }
 
@@ -222,13 +202,7 @@ serve(async (req: Request) => {
       const parsed = parseGitHubUrl(pr.html_url);
       if (!parsed) continue;
 
-      const exists = contributions.some(
-        c => c.github_repo_owner === parsed.owner &&
-             c.github_repo_name === parsed.repo &&
-             c.pr_number === parsed.number
-      );
-
-      if (!exists) {
+      if (!attached.has(pr.node_id)) {
         const contribution: any = {
           user_id: user.id,
           github_issue_number: pr.number,
@@ -242,6 +216,9 @@ serve(async (req: Request) => {
           pr_title: pr.title,
           pr_created_at: pr.created_at,
           pr_closed_at: pr.closed_at,
+          pr_merged_at: null,
+          is_assigned: false,
+          assigned_at: null,
           language: pr.repository?.language || null,
           labels: pr.labels?.map((l: any) => l.name) || [],
           last_synced_at: new Date().toISOString(),
@@ -263,22 +240,7 @@ serve(async (req: Request) => {
           contribution.pr_status = pr.draft ? 'draft' : pr.state;
         }
 
-        const repoKey = `${parsed.owner}/${parsed.repo}`;
-        const referencedNums = extractReferencedIssueNumbers(pr.title, pr.body);
-        const candidateIssueUrls = [
-          pr.html_url,
-          ...referencedNums.map((num) => `https://github.com/${repoKey}/issues/${num}`),
-        ];
-        const attribution = resolveFirstIssueAttribution({
-          signals: discoverySignals,
-          repoSlug: repoKey,
-          issueUrls: candidateIssueUrls,
-          activityAt: pr.created_at,
-        });
-        contribution.discovered_on_firstissue = attribution.discovered_on_firstissue;
-        contribution.attributed_via = attribution.attributed_via;
-        contribution.discovered_at = attribution.discovered_at;
-
+        Object.assign(contribution, attributionFor(pr));
         contributions.push(contribution);
       }
     }
@@ -307,27 +269,14 @@ serve(async (req: Request) => {
       }
     }
 
-    // 9. Upsert to DB (gracefully retry without attribution columns if migration hasn't run yet)
+    // Only the authenticated Edge Function can write verified activity.
     if (contributions.length > 0) {
-      let { error: upsertError } = await supabaseClient
+      const { error: upsertError } = await admin
         .from("contributions")
         .upsert(contributions, {
           onConflict: "user_id,github_repo_owner,github_repo_name,github_issue_number",
           ignoreDuplicates: false,
         });
-
-      if (upsertError && isMissingColumnError(upsertError)) {
-        const legacyRows = contributions.map(
-          ({ discovered_on_firstissue: _d, attributed_via: _v, discovered_at: _t, ...rest }) => rest
-        );
-        const retry = await supabaseClient
-          .from("contributions")
-          .upsert(legacyRows, {
-            onConflict: "user_id,github_repo_owner,github_repo_name,github_issue_number",
-            ignoreDuplicates: false,
-          });
-        upsertError = retry.error;
-      }
 
       if (upsertError) throw upsertError;
 
@@ -342,12 +291,13 @@ serve(async (req: Request) => {
         pr_status: item.pr_status ?? null,
         activity_at: item.pr_merged_at ?? item.pr_created_at ?? item.assigned_at,
       }));
-      const { error: evidenceError } = await createAdminClient().from('badge_activity')
+      const { error: evidenceError } = await admin.from('badge_activity')
         .upsert(evidence, { onConflict: 'user_id,github_id,repo,issue_number' });
       if (evidenceError) throw evidenceError;
     }
 
-    const attributedCount = contributions.filter((c) => c.discovered_on_firstissue).length;
+    const attributedCount = new Set(contributions.filter(c => c.discovered_on_firstissue)
+      .map(c => normalizeGitHubUrl(c.pr_url))).size;
 
     return new Response(JSON.stringify({ 
       success: true, 

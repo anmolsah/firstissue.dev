@@ -1,9 +1,10 @@
+import { storedGitHubToken } from "../_shared/githubConnection.ts";
 // Supabase Edge Function: GitHub Data Proxy & Cache
 // Deploy: supabase functions deploy github-data
 
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
-import { createAdminClient } from "../_shared/supabaseClient.ts";
+import { createAdminClient, createUserClient } from "../_shared/supabaseClient.ts";
 import {
   fetchRepoHealthGraphQLBatch,
   type RepoHealthRecord,
@@ -1260,6 +1261,31 @@ serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: "Missing action" }), { 
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } 
       });
+    }
+
+    if (action === "exactIssue") {
+      const { repo, number } = body;
+      if (typeof repo !== "string" || !/^[\w-]+\/[\w.-]+$/.test(repo) ||
+          /^\.{1,2}$/.test(repo.split("/")[1]) || !Number.isSafeInteger(number) || number < 1) {
+        return Response.json({ error: "Invalid issue." }, { status: 400, headers: corsHeaders });
+      }
+      const { data: { user }, error } = await createUserClient(req).auth.getUser();
+      if (error || !user) return Response.json({ error: "Sign in first." }, { status: 401, headers: corsHeaders });
+      const connection = await storedGitHubToken(createAdminClient(), user.id);
+      const headers = { ...corsHeaders, "Cache-Control": "private, no-store" };
+      if (!connection) return Response.json({ status: 401, issue: {} }, { headers });
+      const response = await fetch(`${GITHUB_API_BASE}/repos/${repo}/issues/${number}`, {
+        headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${connection}` },
+      });
+      const rateHeaders: Record<string, string> = {};
+      for (const key of ["retry-after", "x-ratelimit-remaining", "x-ratelimit-reset"]) {
+        const value = response.headers.get(key);
+        if (value) rateHeaders[key] = value;
+      }
+      // Keep GitHub status distinct from a Supabase authentication failure.
+      return Response.json({
+        status: response.status, issue: await response.json().catch(() => ({})), headers: rateHeaders,
+      }, { headers });
     }
 
     if (action === "extractProfile") {

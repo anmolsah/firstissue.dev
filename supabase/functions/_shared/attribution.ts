@@ -1,192 +1,119 @@
-// Shared attribution helper for github-sync and verify-contribution.
-// Cross-matches a user's GitHub issue/PR activity against prior clicks
-// (issue_click_events) and bookmarks made on FirstIssue.dev.
-
+// Only GitHub-confirmed closing links qualify. A mention in a PR title, a
+// repository click or another issue in the same repository is insufficient.
 export interface DiscoverySignal {
   issue_url: string;
-  repo: string;
   created_at: string;
   via: "click" | "bookmark";
   source?: string | null;
 }
 
-export interface AttributionResult {
-  discovered_on_firstissue: boolean;
-  attributed_via: string | null;
-  discovered_at: string | null;
+interface PullRequest {
+  node_id: string;
+  html_url: string;
+  created_at: string;
 }
-
-const REPO_WINDOW_MS = 60 * 24 * 60 * 60 * 1000; // 60 days
 
 export function normalizeGitHubUrl(url?: string | null): string {
-  if (!url) return "";
-  try {
-    const parsed = new URL(url.trim());
-    return `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, "").toLowerCase();
-  } catch {
-    return url.trim().split("?")[0].replace(/\/+$/, "").toLowerCase();
-  }
+  if (typeof url !== "string") return "";
+  const match = url.trim().match(/^https:\/\/github\.com\/([\w-]+)\/([\w.-]+)\/(issues|pull)\/([1-9]\d*)\/?(?:[?#].*)?$/i);
+  if (!match || /^\.{1,2}$/.test(match[2])) return "";
+  return `https://github.com/${match[1]}/${match[2]}/${match[3]}/${match[4]}`.toLowerCase();
 }
 
-export function normalizeRepoSlug(repo?: string | null): string {
-  if (!repo) return "";
-  const cleaned = repo
-    .trim()
-    .replace(/^https?:\/\/github\.com\//i, "")
-    .replace(/\.git$/i, "")
-    .replace(/^\/+|\/+$/g, "");
-  const parts = cleaned.split("/");
-  if (parts.length >= 2) {
-    return `${parts[0]}/${parts[1]}`.toLowerCase();
-  }
-  return cleaned.toLowerCase();
+function issueUrl(url?: string | null) {
+  const normalized = normalizeGitHubUrl(url);
+  return /\/issues\/\d+$/.test(normalized) ? normalized : "";
 }
 
-/**
- * Extracts referenced issue numbers from a PR title/body (e.g. "Fixes #123", "issues/456").
- */
-export function extractReferencedIssueNumbers(title?: string | null, body?: string | null): number[] {
-  const text = `${title || ""}\n${body || ""}`;
-  const found = new Set<number>();
-  const regex = /(?:#|issues\/)(\d+)/gi;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(text)) !== null) {
-    const num = parseInt(match[1], 10);
-    if (Number.isFinite(num) && num > 0) found.add(num);
-  }
-  return Array.from(found);
-}
-
-/**
- * Loads a user's FirstIssue.dev discovery signals (issue_click_events + bookmarks).
- * Tolerates missing tables/columns gracefully.
- */
-export async function loadUserDiscoverySignals(
-  supabaseClient: any,
-  userId: string
-): Promise<DiscoverySignal[]> {
-  const [clicksRes, bookmarksRes] = await Promise.allSettled([
-    supabaseClient
-      .from("issue_click_events")
-      .select("issue_url, repo, source, created_at")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: true })
-      .limit(1000),
-    supabaseClient
-      .from("bookmarks")
-      .select("issue_url, repo_name, created_at")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: true })
-      .limit(1000),
-  ]);
-
-  const signals: DiscoverySignal[] = [];
-
-  if (clicksRes.status === "fulfilled" && !clicksRes.value.error) {
-    for (const row of clicksRes.value.data || []) {
-      if (!row?.created_at) continue;
-      signals.push({
-        issue_url: normalizeGitHubUrl(row.issue_url),
-        repo: normalizeRepoSlug(row.repo || row.issue_url),
-        created_at: row.created_at,
-        via: "click",
-        source: row.source || null,
+// REST search results include the GraphQL node ID. Batch the lookups and
+// verify both the node and canonical PR URL before accepting the linked issues.
+export async function linkedIssuesByPR(prs: PullRequest[], token?: string) {
+  const links = new Map<string, string[]>();
+  if (!token) return links;
+  const expected = new Map(prs.filter(pr => pr.node_id)
+    .map(pr => [pr.node_id, normalizeGitHubUrl(pr.html_url)]));
+  const ids = [...expected.keys()];
+  const query = `query ClosingIssues($ids: [ID!]!) {
+    nodes(ids: $ids) {
+      ... on PullRequest { id url closingIssuesReferences(first: 100) { nodes { url } } }
+    }
+  }`;
+  for (let start = 0; start < ids.length; start += 25) {
+    const batch = ids.slice(start, start + 25);
+    try {
+      const response = await fetch("https://api.github.com/graphql", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ query, variables: { ids: batch } }),
       });
-    }
-  }
-
-  if (bookmarksRes.status === "fulfilled" && !bookmarksRes.value.error) {
-    for (const row of bookmarksRes.value.data || []) {
-      if (!row?.created_at) continue;
-      signals.push({
-        issue_url: normalizeGitHubUrl(row.issue_url),
-        repo: normalizeRepoSlug(row.repo_name || row.issue_url),
-        created_at: row.created_at,
-        via: "bookmark",
-      });
-    }
-  }
-
-  // Earliest signal first so attribution records the original discovery timestamp
-  signals.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-  return signals;
-}
-
-/**
- * Determines whether an issue or PR was discovered on FirstIssue.dev prior to
- * the GitHub activity timestamp.
- */
-export function resolveFirstIssueAttribution({
-  signals,
-  repoSlug,
-  issueUrls = [],
-  activityAt,
-}: {
-  signals: DiscoverySignal[];
-  repoSlug: string;
-  issueUrls?: string[];
-  activityAt?: string | null;
-}): AttributionResult {
-  if (!signals.length) {
-    return { discovered_on_firstissue: false, attributed_via: null, discovered_at: null };
-  }
-
-  const targetRepo = normalizeRepoSlug(repoSlug);
-  const targetUrls = new Set(issueUrls.map(normalizeGitHubUrl).filter(Boolean));
-  const activityMs = activityAt ? new Date(activityAt).getTime() : null;
-
-  // 1. Exact issue URL match (any prior click or bookmark before the PR/assignment)
-  if (targetUrls.size > 0) {
-    for (const sig of signals) {
-      if (!sig.issue_url || !targetUrls.has(sig.issue_url)) continue;
-      const sigMs = new Date(sig.created_at).getTime();
-      if (activityMs !== null && Number.isFinite(activityMs) && sigMs > activityMs) continue;
-      const attributedVia =
-        sig.via === "click" && sig.source === "smart_match"
-          ? "smart_match_click"
-          : sig.via;
-      return {
-        discovered_on_firstissue: true,
-        attributed_via: attributedVia,
-        discovered_at: sig.created_at,
-      };
-    }
-  }
-
-  // 2. Same-repo fallback within 60 days prior to the PR/assignment
-  if (targetRepo) {
-    for (const sig of signals) {
-      if (sig.repo !== targetRepo) continue;
-      const sigMs = new Date(sig.created_at).getTime();
-      if (activityMs !== null && Number.isFinite(activityMs)) {
-        const diff = activityMs - sigMs;
-        if (diff < 0 || diff > REPO_WINDOW_MS) continue;
+      if (!response.ok) throw new Error("GitHub lookup unavailable");
+      const payload = await response.json();
+      if (!Array.isArray(payload.data?.nodes)) throw new Error("Missing PR nodes");
+      for (const node of payload.data.nodes) {
+        const url = normalizeGitHubUrl(node?.url);
+        if (!node || !batch.includes(node.id) || !/\/pull\/\d+$/.test(url) ||
+            expected.get(node.id) !== url || !Array.isArray(node.closingIssuesReferences?.nodes)) continue;
+        const targets = new Set<string>();
+        for (const issue of node.closingIssuesReferences.nodes) {
+          const target = issueUrl(issue?.url);
+          if (target) targets.add(target);
+        }
+        links.set(node.id, [...targets]);
       }
-      const attributedVia =
-        sig.via === "bookmark"
-          ? "repo_bookmark"
-          : sig.source === "smart_match"
-            ? "smart_match_repo_click"
-            : "repo_click";
-      return {
-        discovered_on_firstissue: true,
-        attributed_via: attributedVia,
-        discovered_at: sig.created_at,
-      };
+    } catch {
+      // Do not substitute keyword guesses on API failures.
+      console.warn("Could not confirm linked issues for a batch of pull requests.");
     }
   }
-
-  return { discovered_on_firstissue: false, attributed_via: null, discovered_at: null };
+  return links;
 }
 
-export function isMissingColumnError(err: any): boolean {
-  const code = String(err?.code || "");
-  const msg = String(err?.message || "").toLowerCase();
-  return (
-    code === "42703" ||
-    code === "PGRST204" ||
-    msg.includes("discovered_on_firstissue") ||
-    msg.includes("attributed_via") ||
-    msg.includes("discovered_at")
-  );
+export async function loadUserDiscoverySignals(client: any, userId: string): Promise<DiscoverySignal[]> {
+  async function read(via: DiscoverySignal["via"]) {
+    const clicks = via === "click";
+    const signals: DiscoverySignal[] = [];
+    const size = 500;
+    for (let offset = 0; ; offset += size) {
+      const { data, error } = await client.from(clicks ? "issue_click_events" : "bookmarks")
+        .select(clicks ? "issue_url, source, action, created_at" : "issue_url, created_at")
+        .eq("user_id", userId)
+        .order("created_at").order(clicks ? "id" : "issue_url").range(offset, offset + size - 1);
+      if (error) throw error;
+      for (const row of data || []) {
+        if (clicks && !["title_click", "title_link", "view_issue", "external_link", "similar_issue_click"].includes(row.action)) continue;
+        const url = issueUrl(row.issue_url);
+        if (url && row.created_at) signals.push({
+          issue_url: url, created_at: row.created_at, via, source: row.source,
+        });
+      }
+      if (!data || data.length < size) return signals;
+    }
+  }
+  const results = await Promise.allSettled([read("click"), read("bookmark")]);
+  return results.flatMap(result => {
+    if (result.status === "fulfilled") return result.value;
+    console.warn("Discovery history temporarily unavailable.");
+    return [];
+  });
+}
+
+export function resolveFirstIssueAttribution(signals: DiscoverySignal[], links: string[], createdAt?: string) {
+  const opened = Date.parse(createdAt || "");
+  const targets = new Set(links.map(issueUrl).filter(Boolean));
+  let first: DiscoverySignal | undefined;
+  let earliest = opened;
+  for (const signal of signals) {
+    const at = Date.parse(signal.created_at);
+    if (at < earliest && targets.has(issueUrl(signal.issue_url))) {
+      earliest = at;
+      first = signal;
+    }
+  }
+  return {
+    discovered_on_firstissue: Boolean(first),
+    attributed_issue_url: first ? issueUrl(first.issue_url) : null,
+    attributed_via: first?.via === "click" && first.source === "smart_match"
+      ? "smart_match_click" : first?.via ?? null,
+    discovered_at: first?.created_at ?? null,
+  };
 }

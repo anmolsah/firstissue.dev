@@ -5,12 +5,27 @@ import { ArrowLeft, ExternalLink, Wrench } from "lucide-react";
 import AppSidebar from "../components/AppSidebar";
 import MobileBottomNav from "../components/MobileBottomNav";
 import ContributionKitModal from "../components/ContributionKitModal";
-import { fetchExactIssue } from "../utils/issueDeepLink";
+import { fetchExactIssue, readExactIssue } from "../utils/issueDeepLink";
 import { useAuth } from "../contexts/AuthContext";
-import { getGitHubTokenForUser } from "../utils/githubTokenManager";
+import { supabase } from "../lib/supabase";
 import { savePostLoginRedirect } from "../utils/postLoginRedirect";
 import { trackIssueClick } from "../utils/analytics";
 import { withUTM } from "../utils/utm";
+
+async function loadIssue(target, userId, signal) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session || session.user.id !== userId) throw new Error("Please sign in again.");
+  // Fresh OAuth can arrive before the connection has been saved.
+  if (session.provider_token) return fetchExactIssue(target, signal, session.provider_token);
+  const { data, error } = await supabase.functions.invoke("github-data", {
+    body: { action: "exactIssue", repo: target.repo, number: target.number },
+    signal,
+  });
+  if (error) throw new Error("Could not check your GitHub connection. Please try again.");
+  return readExactIssue(target, new Response(JSON.stringify(data.issue), {
+    status: data.status, headers: data.headers,
+  }));
+}
 
 export default function IssueDetailPage({ target, userId }) {
   const { repo, number, url } = target;
@@ -21,7 +36,7 @@ export default function IssueDetailPage({ target, userId }) {
   const tracked = useRef(null);
   const { data: issue, error, isPending, refetch, isFetching } = useQuery({
     queryKey: ["issue", userId, repo, number],
-    queryFn: async ({ signal }) => fetchExactIssue(target, signal, await getGitHubTokenForUser(userId)),
+    queryFn: ({ signal }) => loadIssue(target, userId, signal),
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -54,9 +69,9 @@ export default function IssueDetailPage({ target, userId }) {
   // Only verified issue views count as discovery. Refetches and StrictMode
   // effect replays must not generate another event for the same visit.
   useEffect(() => {
-    if (!issue || !userId || tracked.current === userId) return;
-    tracked.current = userId;
-    trackIssueClick({ issueUrl: url, source: "seo", repo, action: "view_issue", userId });
+    if (!issue || !userId || tracked.current === userId + url) return;
+    tracked.current = userId + url;
+    trackIssueClick({ issueUrl: url, source: "seo", repo, action: "view_issue" });
   }, [issue, userId, url, repo]);
 
   return (
@@ -97,7 +112,7 @@ export default function IssueDetailPage({ target, userId }) {
                 </button>
                 <a href={withUTM(url, { medium: "seo", content: "issue_detail" })}
                   target="_blank" rel="noopener noreferrer"
-                  onClick={() => trackIssueClick({ issueUrl: url, source: "seo", repo, action: "external_link", userId })}
+                  onClick={() => trackIssueClick({ issueUrl: url, source: "seo", repo, action: "external_link" })}
                   className="inline-flex gap-2 items-center px-4 py-2 rounded border border-[#2B2E36] hover:border-[#DAFA9C]">
                   Continue on GitHub <ExternalLink size={15} aria-hidden />
                 </a>

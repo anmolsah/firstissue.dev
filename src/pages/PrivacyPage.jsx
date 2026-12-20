@@ -472,6 +472,14 @@ const PrivacyPage = () => {
                     <li className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-[#DAFA9C] shrink-0 mt-1" />
                       <span>
+                        <strong className="text-[#F4F4F0]">Contribution tracking.</strong> We record the issue URL, repository, action, page source, time and signed-in account.
+                        We match earlier issue visits and bookmarks to issues GitHub links to your pull requests.
+                        We store the GitHub connection separately from your public profile for authenticated requests and sync.
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <CheckCircle2 className="w-4 h-4 text-[#DAFA9C] shrink-0 mt-1" />
+                      <span>
                         <strong className="text-[#F4F4F0]">Badge verification.</strong> We use your linked GitHub identity and saved activity to check milestones.
                         When you create a verification link, anyone with the link can see your GitHub handle, badge and credential issue date.
                         Revoke the link from the badge to end verification. Copies of images and posts may remain elsewhere.

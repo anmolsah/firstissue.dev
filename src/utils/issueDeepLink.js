@@ -26,6 +26,10 @@ export async function fetchExactIssue({ repo, number, url }, signal, githubToken
       Authorization: `Bearer ${githubToken}`,
     },
   });
+  return readExactIssue({ number, url }, response);
+}
+
+export async function readExactIssue({ number, url }, response) {
   if (!response.ok) {
     if (response.status === 401) throw reconnectError();
     if (response.status === 404 || response.status === 410) {

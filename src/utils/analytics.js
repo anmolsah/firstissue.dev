@@ -26,9 +26,8 @@ import { supabase } from '../lib/supabase';
  * @param {string} data.source  - Feature surface: 'seo' | 'explore' | 'smart_match' | 'bookmarks' | 'status'
  * @param {string} data.repo    - Repository name (e.g. 'facebook/react')
  * @param {string} data.action  - Click action: 'title_click' | 'view_issue' | 'external_link' | 'repo_link'
- * @param {string} [data.userId] - Optional authenticated user ID (auto-resolved from session if omitted)
  */
-export function trackIssueClick({ issueUrl, source, repo, action, userId }) {
+export function trackIssueClick({ issueUrl, source, repo, action }) {
   const eventData = {
     url: issueUrl,
     source,
@@ -48,18 +47,12 @@ export function trackIssueClick({ issueUrl, source, repo, action, userId }) {
   // ── Supabase event log (fire-and-forget) ──
   (async () => {
     try {
-      let resolvedUserId = userId || null;
-      if (!resolvedUserId) {
-        const { data: sessionData } = await supabase.auth.getSession();
-        resolvedUserId = sessionData?.session?.user?.id || null;
-      }
-
+      // The database binds the current account and timestamp at insertion.
       const payload = {
         issue_url: issueUrl,
         source,
         repo: repo || 'unknown',
         action: action || 'click',
-        ...(resolvedUserId ? { user_id: resolvedUserId } : {}),
       };
 
       const { error } = await supabase.from('issue_click_events').insert(payload);

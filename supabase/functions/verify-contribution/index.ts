@@ -1,10 +1,10 @@
+import { storedGitHubToken } from "../_shared/githubConnection.ts";
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createAdminClient, createUserClient } from "../_shared/supabaseClient.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { isActiveSupporter, FREE_ATTESTATION_LIMIT } from "../_shared/supporter.ts";
 import {
-  extractReferencedIssueNumbers,
-  isMissingColumnError,
+  linkedIssuesByPR,
   loadUserDiscoverySignals,
   resolveFirstIssueAttribution,
 } from "../_shared/attribution.ts";
@@ -105,7 +105,7 @@ serve(async (req: Request) => {
     // Service-role client for entitlement checks and the privileged insert.
     const supabaseAdmin = createAdminClient();
 
-    const ghToken = Deno.env.get("GITHUB_API_TOKEN");
+    const ghToken = Deno.env.get("GITHUB_API_TOKEN") || await storedGitHubToken(supabaseAdmin, userId);
     const ghHeaders = {
       "Accept": "application/vnd.github.v3+json",
       ...(ghToken ? { "Authorization": `Bearer ${ghToken}` } : {})
@@ -272,28 +272,22 @@ serve(async (req: Request) => {
     const attestationIdStr = 'att_' + txHash.substring(2, 18);
 
     // AI Generation + FirstIssue.dev discovery attribution in parallel
-    const [aiImpact, discoverySignals] = await Promise.all([
+    const [links, aiImpact, discoverySignals] = await Promise.all([
+      linkedIssuesByPR([prData], ghToken),
       generateQuantifiedImpact(prData, repoData),
       loadUserDiscoverySignals(supabaseAdmin, userId),
     ]);
 
-    const referencedNums = extractReferencedIssueNumbers(prData.title, prData.body);
-    const candidateIssueUrls = [
-      prUrl,
-      ...referencedNums.map((num) => `https://github.com/${repoName}/issues/${num}`),
-    ];
-    const attribution = resolveFirstIssueAttribution({
-      signals: discoverySignals,
-      repoSlug: repoName,
-      issueUrls: candidateIssueUrls,
-      activityAt: prData.created_at || prData.merged_at,
-    });
+    const attribution = resolveFirstIssueAttribution(
+      discoverySignals, links.get(prData.node_id) ?? [], prData.created_at
+    );
 
     const attestationData = {
       user_id: userId,
       verified_github_id: githubId,
       repo_name: repoName,
       pr_number: parseInt(pullNumber, 10),
+      pr_created_at: prData.created_at,
       pr_title: prData.title,
       impact_score: totalImpactScore,
       primary_language: primaryLanguage,
@@ -304,9 +298,7 @@ serve(async (req: Request) => {
       additions: additions,
       deletions: deletions,
       changed_files: changed_files,
-      discovered_on_firstissue: attribution.discovered_on_firstissue,
-      attributed_via: attribution.attributed_via,
-      discovered_at: attribution.discovered_at,
+      ...attribution,
       ...(aiImpact ? {
         headline: aiImpact.headline,
         impact_summary: aiImpact.impact_summary,
@@ -316,22 +308,9 @@ serve(async (req: Request) => {
       } : {})
     };
 
-    let { error: insertError } = await supabaseAdmin
+    const { error: insertError } = await supabaseAdmin
       .from('user_attestations')
       .insert(attestationData);
-
-    if (insertError && isMissingColumnError(insertError)) {
-      const {
-        discovered_on_firstissue: _d,
-        attributed_via: _v,
-        discovered_at: _t,
-        ...legacyAttestationData
-      } = attestationData;
-      const retry = await supabaseAdmin
-        .from('user_attestations')
-        .insert(legacyAttestationData);
-      insertError = retry.error;
-    }
 
     if (insertError) {
       if (insertError.code === '23505') {
