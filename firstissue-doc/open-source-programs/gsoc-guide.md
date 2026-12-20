@@ -19,6 +19,10 @@ GSoC runs annually from January through November. Understanding the key mileston
 5. June - August: Official coding period (midterm evaluation at week 6, final evaluation at week 12). Extended projects can run up to 22 weeks.
 6. September - November: Results announced, completion certificates, and final stipends disbursed.
 
+![GSoC preparation and project timeline, from exploring organizations to project completion](/docs-images/open-source-programs/gsoc-timeline.svg)
+
+*The month ranges are illustrative; use the official GSoC calendar for the current year's deadlines.*
+
 ## 2. The 3-Month Preparation Strategy
 
 Don't wait until organizations are announced! More than 70% of participating organizations return each year (e.g., Apache Software Foundation, Linux Foundation, Python Software Foundation, CNCF, KDE, Mozilla).
