@@ -58,6 +58,11 @@ function IssueList({ lang, issues, date }) {
         )}
       </div>
       {issues.length > 0 && (
+        <p className="mb-4 text-sm text-[#A8ADB6]">
+          Browse freely. Sign in to open an issue in FirstIssue.dev and track your pull request.
+        </p>
+      )}
+      {issues.length > 0 && (
         <div className="divide-y divide-[#2B2E36] border border-[#2B2E36] rounded-[4px] bg-[#141518]">
           {issues.map(issue => (
             <article key={issue.id} id={`issue-${issue.id}`} className="scroll-mt-20 flex gap-3 p-4 sm:p-5 hover:bg-[#1C1E23] transition-colors">

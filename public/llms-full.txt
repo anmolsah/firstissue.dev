@@ -9,7 +9,7 @@
 FirstIssue.dev is an open-source developer platform built to help beginners, students, and practicing engineers ship their first (and next) merged open-source pull requests. Instead of dumping raw, stale GitHub search results, FirstIssue.dev vets repositories for maintainer responsiveness (Repo Health), pairs issues with AI-generated Contribution Kits, indexes community-submitted projects, and turns merged PRs and shipped projects into a verifiable public developer portfolio.
 
 ### Pricing Model
-- **Core ($0 / free forever)**: Full access to Explore (curated issues, startup orgs, trusted repos, and community projects), real-time GitHub contribution tracking, activity heatmap, 21 Open Badges, public developer profile (`/u/<username>`), live Projects showcase, Proof of Work verification, free preview of AI Smart Match (top 2 matches), and free daily quota for Contribution Kits and FirstMate AI Copilot.
+- **Core ($0 / free forever)**: Full access to Explore (curated issues, startup orgs, trusted repos, and community projects), real-time GitHub contribution tracking, activity heatmap, 20 contribution badges, public developer profile (`/u/<username>`), live Projects showcase, Proof of Work verification, free preview of AI Smart Match (top 2 matches), and free daily quota for Contribution Kits and FirstMate AI Copilot.
 - **Supporter ($9/mo)**: Full AI Smart Match ranked queue (up to 20 matches with instant re-scans), unlimited Contribution Kits, Pre-Submit `git diff` review, and higher/unlimited FirstMate AI Copilot usage.
 
 ---
@@ -48,9 +48,9 @@ FirstIssue.dev is an open-source developer platform built to help beginners, stu
    - **Projects Section**: Developers can add and showcase their own shipped projects with descriptions, tech stacks, live demo URLs, and GitHub repo links on their public portfolio.
    - **Social Links & College/Bio**: Customizable profile with GitHub, LinkedIn, X/Twitter, personal website, and college info.
 
-7. **Proof of Work & 21 Open Badges**:
+7. **Proof of Work & 20 contribution badges**:
    - **Proof of Work**: Verify merged Pull Requests as permanent, shareable credentials with quantified impact metrics.
-   - **21 Mozilla Open Badges 2.0**: Dynamically computed from Supabase records (never lost on cache clear), including First Contribution, First Merge, Active/Dedicated/Prolific/Elite Contributor, Merge Master/Champion/Legend, Centurion, Week Warrior, Month Master, Perfect Score, Early Adopter, Verified Contributor, Impact Maker, Proof of Work Legend, Project Builder, Project Architect, Curator, and FirstMate Mentor.
+   - **20 contribution badges**: Includes First Contribution, First Merge, Active/Dedicated/Prolific/Elite Contributor, Merge Master/Champion/Legend, Centurion, Week Warrior, Month Master, Perfect Score, Early Adopter, Verified Contributor, Impact Maker, Proof of Work Legend, Project Builder, Project Architect, and FirstMate Mentor.
 
 8. **FirstMate AI Copilot (`/firstmate`)**:
    - RAG-powered AI assistant with open-source documentation knowledge and community-learned solutions (`ai_learned_solutions`) that helps developers navigate unfamiliar repos, resolve Git issues, and prepare PRs.
@@ -79,10 +79,10 @@ Smart Match uses a "Detect -> Confirm -> Match" flow. It analyzes your public Gi
 A Contribution Kit is an AI-generated onboarding brief for a specific GitHub issue. It includes a plain-English summary, local setup and test commands, likely files to inspect, a step-by-step checklist, and a Pre-Submit Diff Review tool to check your `git diff` before opening a PR.
 
 ### Is FirstIssue.dev free?
-Yes — the Core platform is $0 forever (Explore, Community Projects, GitHub contribution tracking, 21 Open Badges, Proof of Work, Live Projects portfolio, public profile, and free previews/quotas for Smart Match, Contribution Kits, and FirstMate). An optional $9/mo Supporter plan unlocks the full 20-issue Smart Match queue, unlimited Contribution Kits, Pre-Submit Diff Review, and unlimited FirstMate AI.
+Yes — the Core platform is $0 forever (Explore, Community Projects, GitHub contribution tracking, 20 contribution badges, Proof of Work, Live Projects portfolio, public profile, and free previews/quotas for Smart Match, Contribution Kits, and FirstMate). An optional $9/mo Supporter plan unlocks the full 20-issue Smart Match queue, unlimited Contribution Kits, Pre-Submit Diff Review, and unlimited FirstMate AI.
 
 ### Are badges and contribution stats saved to my account or only locally?
-All contribution stats, Proof of Work credentials, live projects, and all 21 Open Badges are backed by Supabase and synced from GitHub. Clearing browser cache or switching devices will never erase your stats or badges.
+Your profile calculates badges from your activity. Sign in to review milestones and download personalized artwork.
 
 ---
 

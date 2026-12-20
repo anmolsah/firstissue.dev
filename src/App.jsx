@@ -133,7 +133,7 @@ const App = () => {
                 path="/docs/:section/:article"
                 element={<DocsArticlePage />}
               />
-              <Route path="/badges/:badgeId" element={<BadgeShowcasePage />} />
+              <Route path="/badges/:badgeId?" element={<BadgeShowcasePage />} />
               <Route path="/u/:username" element={<PublicProfilePage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

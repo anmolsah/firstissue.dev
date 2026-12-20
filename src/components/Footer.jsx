@@ -22,6 +22,9 @@ const Footer = () => {
               <a href="/good-first-issues" className="hover:text-[#F4F4F0] transition-colors">
                 Good First Issues
               </a>
+              <Link to="/badges" className="hover:text-[#F4F4F0] transition-colors">
+                Badges
+              </Link>
               <Link to="/contribution-book" className="hover:text-[#F4F4F0] transition-colors">
                 Contribution Book
               </Link>

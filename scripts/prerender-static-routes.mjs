@@ -189,7 +189,7 @@ ${sections
   <li><a href="/docs/getting-started/first-steps" style="color:#DAFA9C">Your First Open Source Contribution</a></li>
   <li><a href="/docs/getting-started/understanding-labels" style="color:#DAFA9C">Understanding GitHub Issue Labels</a></li>
   <li><a href="/docs/contribution-guide/workflow" style="color:#DAFA9C">Complete Fork &amp; Pull Request Workflow</a></li>
-  <li><a href="/explore" style="color:#DAFA9C">Browse 1,420+ Ready Issues</a></li>
+  <li><a href="/good-first-issues" style="color:#DAFA9C">Browse issues by language</a></li>
 </ul>`,
     },
     {
@@ -224,7 +224,7 @@ ${sections
       changefreq: "monthly",
       priority: "0.8",
       bodyHtml: `<h1>FirstIssue.dev Pricing — $0 Core &amp; $9/mo Supporter</h1>
-<p>Core discovery, Community Projects, GitHub contribution tracking, 21 Mozilla Open Badges, Proof of Work (up to 10 PRs), 2 full AI Smart Matches, 5 Contribution Kits/month, and 10 FirstMate messages/day are free forever.</p>
+<p>Core discovery, Community Projects, GitHub contribution tracking, 20 contribution badges, Proof of Work (up to 10 PRs), 2 full AI Smart Matches, 5 Contribution Kits/month, and 10 FirstMate messages/day are free forever.</p>
 <p>Upgrade to Supporter ($9/mo) for unlimited AI Smart Match, unlimited Contribution Kits, Pre-Submit git diff review, unlimited FirstMate AI Copilot, and unlimited Proof of Work credentials.</p>`,
     },
     {
