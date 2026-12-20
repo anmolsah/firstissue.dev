@@ -67,7 +67,7 @@ test("every markdown article in firstissue-doc/ parses cleanly with frontmatter 
     }
   }
 
-  assert.equal(totalArticles, 43);
+  assert.equal(totalArticles, 44);
 });
 
 test("standalone images render as accessible image blocks between paragraphs and round-trip", () => {
