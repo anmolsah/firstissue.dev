@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, Download, Share2, Twitter, Linkedin, Facebook, Link as LinkIcon, Check } from 'lucide-react';
 import { TwitterShareButton, LinkedinShareButton, FacebookShareButton } from 'react-share';
-import { toPng } from 'html-to-image';
+import { downloadBadgePng } from '../utils/downloadBadge';
 import BadgeImage from './BadgeImage';
 
 const BadgeShareModal = ({ badge, onClose, username }) => {
@@ -9,45 +9,27 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
   const [copiedCode, setCopiedCode] = useState(false);
   const [readmeFormat, setReadmeFormat] = useState('markdown');
   const [downloading, setDownloading] = useState(false);
-  const [isCapturing, setIsCapturing] = useState(false);
 
-  const shareUrl = `https://firstissue.dev/badges/${badge.id}`;
-  const shareTitle = `Earned the "${badge.name}" badge on FirstIssue.dev`;
-  const shareDescription = `${badge.description} - Verified open-source milestone on FirstIssue.dev.`;
-
-  const animatedBadgeUrl = `https://firstissue.dev/badges/${badge.id}.svg`;
-  const previewBadgeUrl = `/badges/${badge.id}.svg`;
+  const badgeUrl = `https://firstissue.dev/badges/${badge.id}`;
+  const shareUrl = `${badgeUrl}?utm_source=badge&utm_medium=social`;
+  const readmeUrl = `${badgeUrl}?utm_source=badge&utm_medium=readme`;
+  const shareTitle = username
+    ? `I earned the "${badge.name}" badge on FirstIssue.dev`
+    : `${badge.name} badge on FirstIssue.dev`;
+  const shareDescription = badge.description;
+  const animatedBadgeUrl = `https://firstissue.dev${badge.image}`;
 
   const downloadBadge = async () => {
     if (downloading) return;
     setDownloading(true);
-    setIsCapturing(true);
 
     try {
-      const element = document.getElementById(`badge-share-${badge.id}`);
-      if (!element) {
-        throw new Error('Badge element not found');
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 150));
-
-      const dataUrl = await toPng(element, {
-        backgroundColor: '#0F0F0F',
-        pixelRatio: 3,
-      });
-
-      const link = document.createElement('a');
-      link.download = `firstissue-${badge.id}.png`;
-      link.href = dataUrl;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      await downloadBadgePng(badge, username);
     } catch (error) {
       console.error('Error downloading badge:', error);
       alert('Failed to download badge image. Please try again.');
     } finally {
       setDownloading(false);
-      setIsCapturing(false);
     }
   };
 
@@ -74,12 +56,12 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
 
   const getSnippetText = () => {
     if (readmeFormat === 'markdown') {
-      return `[![${badge.name}](${animatedBadgeUrl})](${shareUrl})`;
+      return `[![${badge.name}](${animatedBadgeUrl})](${readmeUrl})`;
     }
     if (readmeFormat === 'html') {
-      return `<a href="${shareUrl}"><img src="${animatedBadgeUrl}" alt="${badge.name}" width="150" /></a>`;
+      return `<a href="${readmeUrl.replaceAll('&', '&amp;')}"><img src="${animatedBadgeUrl}" alt="${badge.name}" width="150" /></a>`;
     }
-    return `[![${badge.name}](${getShieldsIOBadge()})](${shareUrl})`;
+    return `[![${badge.name}](${getShieldsIOBadge()})](${readmeUrl})`;
   };
 
   const copyReadmeSnippet = () => {
@@ -118,7 +100,7 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
                 Share Milestone Badge
               </h2>
               <p className="text-xs text-[#A8ADB6] mt-0.5">
-                {badge.name} — @{username}
+                {badge.name}{username && ` @${username}`}
               </p>
             </div>
           </div>
@@ -127,21 +109,13 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
         <div className="p-5 space-y-5">
           <div
             className="bg-[#0F0F0F] rounded-[4px] border border-[#22242A] p-6 flex justify-center"
-            id={`badge-share-${badge.id}`}
           >
-            <div className="text-center">
-              <BadgeImage
-                badge={badge}
-                size="large"
-                showDetails={true}
-                disableBlur={isCapturing}
-                showEarned={false}
-              />
-              <div className="mt-12 pt-3 border-t border-[#22242A]">
-                <p className="text-[#8C929C] text-[11px] font-mono uppercase tracking-wider mb-0.5">
-                  Earned by
-                </p>
-                <p className="text-sm font-semibold text-[#F4F4F0]">@{username}</p>
+            <div className="text-center min-w-0">
+              <BadgeImage badge={badge} />
+              <div className="mt-5 pt-3 border-t border-[#22242A]">
+                {username && (
+                  <p className="text-sm font-semibold text-[#F4F4F0]">Earned by @{username}</p>
+                )}
                 <p className="text-[#DAFA9C] text-[11px] font-mono uppercase tracking-wider mt-1">
                   FirstIssue.dev
                 </p>
@@ -227,7 +201,7 @@ const BadgeShareModal = ({ badge, onClose, username }) => {
                   <img src={getShieldsIOBadge()} alt={badge.name} className="h-6 my-1" />
                 ) : (
                   <img
-                    src={previewBadgeUrl}
+                    src={badge.image}
                     alt={badge.name}
                     className="w-24 h-24 sm:w-28 sm:h-28"
                   />

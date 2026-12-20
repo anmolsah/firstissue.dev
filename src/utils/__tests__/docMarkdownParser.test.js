@@ -60,18 +60,18 @@ test("every markdown article in firstissue-doc/ parses cleanly with frontmatter 
 
     for (const file of mdFiles) {
       const raw = fs.readFileSync(path.join(secDir, file), "utf-8");
-      const parsed = parseDocMarkdown(raw, file.replace(/\.md$/, ""));
+      const parsed = parseDocMarkdown(raw, file.replace(/\\.md$/, ""));
       assert.ok(parsed.title && parsed.title.length > 0, `${sec}/${file} missing title`);
       assert.ok(parsed.content.length > 0, `${sec}/${file} has empty content`);
       totalArticles++;
     }
   }
 
-  assert.ok(totalArticles >= 43, `Expected at least 43 articles, found ${totalArticles}`);
+  assert.ok(totalArticles >= 45, `Expected at least 45 articles, found ${totalArticles}`);
 });
 
 test("standalone images render as accessible image blocks between paragraphs and round-trip", () => {
-  const raw = "Before the image.\n![Edit, stage and commit](/docs-images/git-commands/snapshot-workflow.svg)\nAfter the image.";
+  const raw = "Before the image.\\n![Edit, stage and commit](/docs-images/git-commands/snapshot-workflow.svg)\\nAfter the image.";
   const article = parseDocMarkdown(raw, "image-guide");
   assert.deepEqual(article.content, [
     { type: "paragraph", text: "Before the image." },
@@ -82,7 +82,7 @@ test("standalone images render as accessible image blocks between paragraphs and
 });
 
 test("image syntax inside a code fence remains example code", () => {
-  const article = parseDocMarkdown("```markdown\n![Example](/image.svg)\n```", "example");
+  const article = parseDocMarkdown("```markdown\\n![Example](/image.svg)\\n```", "example");
   assert.equal(article.content.length, 1);
   assert.equal(article.content[0].type, "code");
   assert.equal(article.content[0].code, "![Example](/image.svg)");

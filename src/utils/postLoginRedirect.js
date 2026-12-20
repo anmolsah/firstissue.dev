@@ -60,6 +60,21 @@ export function consumePostLoginRedirect() {
   return target;
 }
 
+// The auth client reads the callback before the route guard runs. Never copy
+// a one-time PKCE code into the login URL or persist it as an Explore filter.
+export function resolveExploreReturn(search) {
+  const params = new URLSearchParams(search);
+  const callback = params.has("code");
+  if (callback) {
+    params.delete("code");
+    params.delete("state");
+  }
+  const cleanSearch = callback ? (params.size ? "?" + params : "") : search;
+  const saved = !cleanSearch || callback ? peekPostLoginRedirect() : null;
+  const destination = saved?.startsWith("/explore?") ? saved : null;
+  return { cleanSearch, destination };
+}
+
 export function clearPostLoginRedirect() {
   try {
     localStorage.removeItem(STORAGE_KEY);

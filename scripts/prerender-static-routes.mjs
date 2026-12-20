@@ -1,3 +1,4 @@
+import { buildPageHtml } from "./seo/page-shell.mjs";
 /**
  * Static HTML Pre-Renderer for Public SPA Routes
  *
@@ -35,10 +36,6 @@ function esc(str = "") {
     .replace(/'/g, "&#39;");
 }
 
-function replaceMetaTag(html, regex, replacement) {
-  return regex.test(html) ? html.replace(regex, replacement) : html;
-}
-
 function renderBlocksToHtml(blocks = []) {
   return blocks
     .map((block) => {
@@ -67,70 +64,6 @@ function renderBlocksToHtml(blocks = []) {
     })
     .filter(Boolean)
     .join("\n");
-}
-
-function buildPageHtml(templateHtml, { routePath, title, description, bodyHtml, jsonLd = null }) {
-  const cleanPath = routePath === "/" ? "/" : `/${routePath.replace(/^\/+|\/+$/g, "")}`;
-  const canonicalUrl = `${SITE_URL}${cleanPath}`;
-
-  let html = templateHtml;
-
-  html = replaceMetaTag(html, /<title>[\s\S]*?<\/title>/i, `<title>${esc(title)}</title>`);
-  html = replaceMetaTag(
-    html,
-    /<meta\s+name="title"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="title" content="${esc(title)}" />`
-  );
-  html = replaceMetaTag(
-    html,
-    /<meta\s+name="description"\s+content="[\s\S]*?"\s*\/?>/i,
-    `<meta name="description" content="${esc(description)}" />`
-  );
-  html = replaceMetaTag(
-    html,
-    /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
-    `<link rel="canonical" href="${esc(canonicalUrl)}" />`
-  );
-  html = replaceMetaTag(
-    html,
-    /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:url" content="${esc(canonicalUrl)}" />`
-  );
-  html = replaceMetaTag(
-    html,
-    /<meta\s+property="og:title"\s+content="[\s\S]*?"\s*\/?>/i,
-    `<meta property="og:title" content="${esc(title)}" />`
-  );
-  html = replaceMetaTag(
-    html,
-    /<meta\s+property="og:description"\s+content="[\s\S]*?"\s*\/?>/i,
-    `<meta property="og:description" content="${esc(description)}" />`
-  );
-  html = replaceMetaTag(
-    html,
-    /<meta\s+name="twitter:url"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="twitter:url" content="${esc(canonicalUrl)}" />`
-  );
-  html = replaceMetaTag(
-    html,
-    /<meta\s+name="twitter:title"\s+content="[\s\S]*?"\s*\/?>/i,
-    `<meta name="twitter:title" content="${esc(title)}" />`
-  );
-  html = replaceMetaTag(
-    html,
-    /<meta\s+name="twitter:description"\s+content="[\s\S]*?"\s*\/?>/i,
-    `<meta name="twitter:description" content="${esc(description)}" />`
-  );
-
-  if (jsonLd) {
-    const ldTag = `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>\n  </head>`;
-    html = html.replace("</head>", ldTag);
-  }
-
-  const wrappedBody = `<div id="root"><main style="font-family:system-ui,-apple-system,sans-serif;max-width:860px;margin:0 auto;padding:48px 20px;color:#F4F4F0;background:#0F0F0F;line-height:1.65"><nav aria-label="Breadcrumb" style="margin-bottom:20px;font-size:13px"><a href="/" style="color:#DAFA9C">FirstIssue.dev</a> · <a href="/explore" style="color:#A8ADB6">Explore</a> · <a href="/good-first-issues" style="color:#A8ADB6">Good First Issues</a> · <a href="/docs" style="color:#A8ADB6">Docs</a> · <a href="/support" style="color:#A8ADB6">Pricing</a></nav>${bodyHtml}</main></div>`;
-
-  html = html.replace('<div id="root"></div>', wrappedBody);
-  return html;
 }
 
 async function writeRoute(templateHtml, routeConfig) {
@@ -256,7 +189,7 @@ ${sections
   <li><a href="/docs/getting-started/first-steps" style="color:#DAFA9C">Your First Open Source Contribution</a></li>
   <li><a href="/docs/getting-started/understanding-labels" style="color:#DAFA9C">Understanding GitHub Issue Labels</a></li>
   <li><a href="/docs/contribution-guide/workflow" style="color:#DAFA9C">Complete Fork &amp; Pull Request Workflow</a></li>
-  <li><a href="/explore" style="color:#DAFA9C">Browse 1,420+ Ready Issues</a></li>
+  <li><a href="/good-first-issues" style="color:#DAFA9C">Browse issues by language</a></li>
 </ul>`,
     },
     {
@@ -291,7 +224,7 @@ ${sections
       changefreq: "monthly",
       priority: "0.8",
       bodyHtml: `<h1>FirstIssue.dev Pricing — $0 Core &amp; $9/mo Supporter</h1>
-<p>Core discovery, Community Projects, GitHub contribution tracking, 21 Mozilla Open Badges, Proof of Work (up to 10 PRs), 2 full AI Smart Matches, 5 Contribution Kits/month, and 10 FirstMate messages/day are free forever.</p>
+<p>Core discovery, Community Projects, GitHub contribution tracking, 20 contribution badges, Proof of Work (up to 10 PRs), 2 full AI Smart Matches, 5 Contribution Kits/month, and 10 FirstMate messages/day are free forever.</p>
 <p>Upgrade to Supporter ($9/mo) for unlimited AI Smart Match, unlimited Contribution Kits, Pre-Submit git diff review, unlimited FirstMate AI Copilot, and unlimited Proof of Work credentials.</p>`,
     },
     {

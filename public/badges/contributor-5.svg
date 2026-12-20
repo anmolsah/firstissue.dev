@@ -1,148 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
-  <defs>
-    <linearGradient id="purpleGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#C084FC" />
-      <stop offset="50%" stop-color="#A855F7" />
-      <stop offset="100%" stop-color="#7E22CE" />
-    </linearGradient>
-    <linearGradient id="neonPurpleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#E9D5FF" />
-      <stop offset="100%" stop-color="#A855F7" />
-    </linearGradient>
-    <radialGradient id="purpleGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.3" />
-      <stop offset="100%" stop-color="#12131C" stop-opacity="0" />
-    </radialGradient>
-    <filter id="purpleBlur">
-      <feGaussianBlur stdDeviation="3" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-    <style>
-    @keyframes spin-cw {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    @keyframes spin-ccw {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(-360deg); }
-    }
-    @keyframes pulse-glow {
-      0%, 100% { opacity: 0.35; transform: scale(0.97); }
-      50% { opacity: 0.85; transform: scale(1.03); }
-    }
-    @keyframes pulse-node {
-      0%, 100% { transform: scale(1); opacity: 0.85; }
-      50% { transform: scale(1.2); opacity: 1; }
-    }
-    @keyframes sparkle-pulse {
-      0%, 100% { opacity: 0.25; transform: scale(0.85); }
-      50% { opacity: 1; transform: scale(1.3); }
-    }
-    @keyframes flame-flicker {
-      0%, 100% { transform: scale(1) translateY(0); }
-      50% { transform: scale(1.04, 0.96) translateY(-2.5px); }
-    }
-    @keyframes rocket-float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-4px); }
-    }
-    @keyframes rocket-fire {
-      0%, 100% { transform: scaleY(1); opacity: 0.8; }
-      50% { transform: scaleY(1.35) scaleX(0.9); opacity: 1; }
-    }
-    @keyframes brain-pulse {
-      0%, 100% { transform: scale(1); opacity: 0.85; }
-      50% { transform: scale(1.15); opacity: 1; }
-    }
-    .orbit-outer {
-      transform-origin: 100px 100px;
-      animation: spin-cw 25s linear infinite;
-    }
-    .orbit-outer-fast {
-      transform-origin: 100px 100px;
-      animation: spin-cw 20s linear infinite;
-    }
-    .orbit-outer-slow {
-      transform-origin: 100px 100px;
-      animation: spin-cw 28s linear infinite;
-    }
-    .orbit-inner {
-      transform-origin: 100px 100px;
-      animation: spin-ccw 15s linear infinite;
-    }
-    .orbit-inner-fast {
-      transform-origin: 100px 100px;
-      animation: spin-ccw 12s linear infinite;
-    }
-    .orbit-inner-slow {
-      transform-origin: 100px 100px;
-      animation: spin-ccw 18s linear infinite;
-    }
-    .glow-core {
-      transform-origin: 100px 100px;
-      animation: pulse-glow 3s ease-in-out infinite;
-    }
-    .sparkle-a {
-      transform-origin: 65px 45px;
-      animation: sparkle-pulse 1.8s ease-in-out infinite;
-    }
-    .sparkle-b {
-      transform-origin: 135px 95px;
-      animation: sparkle-pulse 2.2s ease-in-out infinite 0.7s;
-    }
-    .sparkle-c {
-      transform-origin: 100px 60px;
-      animation: sparkle-pulse 2s ease-in-out infinite 0.3s;
-    }
-    .node-pulse-anim {
-      transform-origin: 85px 110px;
-      animation: pulse-node 2s ease-in-out infinite;
-    }
-    .flame-anim {
-      transform-origin: 100px 135px;
-      animation: flame-flicker 0.85s ease-in-out infinite;
-    }
-    .rocket-anim {
-      transform-origin: 100px 90px;
-      animation: rocket-float 2.5s ease-in-out infinite;
-    }
-    .rocket-flame-anim {
-      transform-origin: 100px 125px;
-      animation: rocket-fire 0.4s ease-in-out infinite;
-    }
-    .brain-anim {
-      transform-origin: 100px 98px;
-      animation: brain-pulse 2s ease-in-out infinite;
-    }
-</style>
-  </defs>
-
-  <circle cx="100" cy="100" r="82" fill="url(#purpleGlow)" class="glow-core" />
-
-  <g class="orbit-outer-slow">
-    <polygon points="100,10 178,55 178,145 100,190 22,145 22,55" fill="none" stroke="url(#purpleGradient)" stroke-width="1.5" stroke-dasharray="10 12" stroke-opacity="0.55" />
-    <circle cx="100" cy="10" r="3" fill="#C084FC" />
-    <circle cx="178" cy="55" r="3" fill="#C084FC" />
-    <circle cx="178" cy="145" r="3" fill="#C084FC" />
-    <circle cx="100" cy="190" r="3" fill="#C084FC" />
-    <circle cx="22" cy="145" r="3" fill="#C084FC" />
-    <circle cx="22" cy="55" r="3" fill="#C084FC" />
-  </g>
-
-  <g class="orbit-inner-slow">
-    <circle cx="100" cy="100" r="72" fill="none" stroke="url(#neonPurpleGrad)" stroke-width="2" stroke-dasharray="40 30" stroke-opacity="0.6" />
-  </g>
-
-  <polygon points="100,35 155,65 155,135 100,165 45,135 45,65" fill="#14111E" stroke="#1E293B" stroke-width="3" />
-  <polygon points="100,42 148,68 148,132 100,158 52,132 52,68" fill="none" stroke="url(#purpleGradient)" stroke-width="1.5" stroke-opacity="0.8" />
-
-  <circle class="sparkle-a" cx="70" cy="65" r="2.5" fill="#E9D5FF" opacity="0.6" />
-  <circle class="sparkle-b" cx="130" cy="65" r="2" fill="#E9D5FF" opacity="0.4" />
-  <circle class="sparkle-c" cx="75" cy="140" r="2" fill="#E9D5FF" opacity="0.5" />
-
-  <path d="M 78 82 L 64 100 L 78 118" fill="none" stroke="url(#neonPurpleGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M 122 82 L 136 100 L 122 118" fill="none" stroke="url(#neonPurpleGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-
-  <text x="100" y="114" font-family="system-ui, -apple-system, sans-serif" font-size="48" font-weight="900" fill="url(#purpleGradient)" text-anchor="middle" filter="url(#purpleBlur)">5</text>
-  <text x="100" y="114" font-family="system-ui, -apple-system, sans-serif" font-size="48" font-weight="900" fill="url(#neonPurpleGrad)" text-anchor="middle">5</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-labelledby="name" stroke-linejoin="round" stroke-linecap="round">
+<title id="name">Active Contributor · FirstIssue.dev</title>
+<defs>
+<linearGradient id="gold" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#fffada"/><stop offset="0.25" stop-color="#ffd56a"/><stop offset="0.5" stop-color="#ee8b26"/><stop offset="0.75" stop-color="#fff2a2"/><stop offset="1" stop-color="#ffc048"/></linearGradient>
+<linearGradient id="ice" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#e0f1ff"/><stop offset="0.5" stop-color="#92a8d9"/><stop offset="0.75" stop-color="#fcffff"/><stop offset="1" stop-color="#a1bde2"/></linearGradient>
+<linearGradient id="enamel" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#eaffaa"/><stop offset="0.3333333333333333" stop-color="#53efac"/><stop offset="0.6666666666666666" stop-color="#08a699"/><stop offset="1" stop-color="#064f62"/></linearGradient>
+<linearGradient id="sky" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#122344"/><stop offset="0.5" stop-color="#064f62"/><stop offset="1" stop-color="#08a699"/></linearGradient>
+<linearGradient id="glass" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#181239"/><stop offset="0.3333333333333333" stop-color="#26308b"/><stop offset="0.6666666666666666" stop-color="#277fea"/><stop offset="1" stop-color="#76ffff"/></linearGradient>
+<linearGradient id="fire" x1="0.25" y1="0" x2="0.65" y2="1"><stop offset="0" stop-color="#fffa93"/><stop offset="0.3333333333333333" stop-color="#ffb32d"/><stop offset="0.6666666666666666" stop-color="#ff5f35"/><stop offset="1" stop-color="#ce224d"/></linearGradient>
+<clipPath id="field"><circle cx="100" cy="97" r="74"/></clipPath>
+<style>@media (prefers-reduced-motion:no-preference){.spark{animation:glimmer 4.8s ease-in-out infinite}@keyframes glimmer{0%,38%,62%,100%{opacity:1}50%{opacity:.25}}}</style>
+</defs>
+<ellipse cx="100" cy="102" rx="87" ry="87" fill="#122344" stroke="#11152d" stroke-width="4"/>
+<ellipse cx="100" cy="97" rx="87" ry="87" fill="url(#ice)" stroke="#11152d" stroke-width="4"/>
+<ellipse cx="100" cy="97" rx="79" ry="79" fill="#08a699" stroke="#11152d" stroke-width="3"/>
+<ellipse cx="100" cy="97" rx="74" ry="74" fill="url(#sky)" stroke="#11152d" stroke-width="3"/>
+<g clip-path="url(#field)">
+<g opacity=".08"><g transform="rotate(0 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(22.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(45 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(67.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(90 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(112.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(135 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(157.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(180 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(202.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(225 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(247.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(270 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(292.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(315 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="rotate(337.5 100 94)"><path d="M100 94 L85 0 H102 Z" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g></g>
+<path d="M21 134 Q100 85 179 134 V175 H21 Z" fill="#064f62" stroke="#11152d" stroke-width="0"/>
+<path d="M10 157 Q100 103 190 157 V178 H10 Z" fill="#122344" stroke="#11152d" stroke-width="0"/>
+<g transform="translate(49 67) scale(0.5)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#eaffaa" stroke="#11152d" stroke-width="0"/></g><ellipse cx="73" cy="40" rx="2" ry="2" fill="#53efac" stroke="#11152d" stroke-width="0"/><ellipse cx="42" cy="119" rx="2.2" ry="2.2" fill="#fffcec" stroke="#11152d" stroke-width="0"/><ellipse cx="60" cy="136" rx="2" ry="2" fill="#53efac" stroke="#11152d" stroke-width="0"/><g transform="translate(200 0) scale(-1 1)"><g transform="translate(49 67) scale(0.5)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#eaffaa" stroke="#11152d" stroke-width="0"/></g><ellipse cx="73" cy="40" rx="2" ry="2" fill="#53efac" stroke="#11152d" stroke-width="0"/><ellipse cx="42" cy="119" rx="2.2" ry="2.2" fill="#fffcec" stroke="#11152d" stroke-width="0"/><ellipse cx="60" cy="136" rx="2" ry="2" fill="#53efac" stroke="#11152d" stroke-width="0"/></g>
+</g>
+<path d="M27 61 A82 82 0 0 1 70 21" fill="none" stroke="#fffcec" stroke-width="2.8"/>
+<path d="M123 176 A82 82 0 0 0 175 130" fill="none" stroke="#fffcec" stroke-width="2.5"/>
+<path d="M48 87 Q38 26 48 30 Q73 40 90 67 Z" fill="url(#fire)" stroke="#11152d" stroke-width="5"/><path d="M54 73 L51 45 L73 66 Z" fill="#ff989b" stroke="#11152d" stroke-width="2.7"/><g transform="translate(200 0) scale(-1 1)"><path d="M48 87 Q38 26 48 30 Q73 40 90 67 Z" fill="url(#fire)" stroke="#11152d" stroke-width="5"/><path d="M54 73 L51 45 L73 66 Z" fill="#ff989b" stroke="#11152d" stroke-width="2.7"/></g><path d="M100 56 Q144 56 151 91 L162 104 L151 107 L158 118 Q137 145 100 150 Q63 145 42 118 L49 107 L38 104 L49 91 Q56 56 100 56 Z" fill="url(#fire)" stroke="#11152d" stroke-width="4.8"/><path d="M45 116 Q66 98 100 114 Q134 98 155 116 Q138 143 100 147 Q63 143 45 116" fill="#fffcec" stroke="#11152d" stroke-width="0"/><path d="M55 55 L48 34 L68 47 Z" fill="#11152d" stroke="#11152d" stroke-width="0"/><g transform="translate(200 0) scale(-1 1)"><path d="M55 55 L48 34 L68 47 Z" fill="#11152d" stroke="#11152d" stroke-width="0"/></g><ellipse cx="77" cy="100" rx="6.5" ry="9" fill="#11152d" stroke="#11152d" stroke-width="0"/><ellipse cx="75.3" cy="96.3" rx="2.5" ry="2.5" fill="#fffcec" stroke="#11152d" stroke-width="0"/><g transform="translate(200 0) scale(-1 1)"><ellipse cx="77" cy="100" rx="6.5" ry="9" fill="#11152d" stroke="#11152d" stroke-width="0"/><ellipse cx="75.3" cy="96.3" rx="2.5" ry="2.5" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><ellipse cx="67" cy="116" rx="7" ry="3.7" fill="#ff8f87" stroke="#11152d" stroke-width="0"/><g transform="translate(200 0) scale(-1 1)"><ellipse cx="67" cy="116" rx="7" ry="3.7" fill="#ff8f87" stroke="#11152d" stroke-width="0"/></g><path d="M92 113 Q100 110 108 113 Q107 119 100 121 Q93 119 92 113" fill="#11152d" stroke="#11152d" stroke-width="0"/><path d="M100 121 Q94 132 86 125" fill="none" stroke="#11152d" stroke-width="3"/><g transform="translate(200 0) scale(-1 1)"><path d="M100 121 Q94 132 86 125" fill="none" stroke="#11152d" stroke-width="3"/></g><path d="M56 116 l-22 -3 M57 124 l-18 6" fill="none" stroke="#11152d" stroke-width="3"/><g transform="translate(200 0) scale(-1 1)"><path d="M56 116 l-22 -3 M57 124 l-18 6" fill="none" stroke="#11152d" stroke-width="3"/></g>
+<g transform="translate(0 3)"><path d="M74 157 L80 150 H120 L126 157 V176 L118 185 H82 L74 176 Z" fill="#11152d" stroke="#11152d" stroke-width="5"/></g><path d="M74 157 L80 150 H120 L126 157 V176 L118 185 H82 L74 176 Z" fill="url(#ice)" stroke="#11152d" stroke-width="4"/><g transform="translate(95 167)"><path d="M10 -10 H1 L0 0 Q10 -4 10 4 V5 Q10 12 0 9" fill="none" stroke="#11152d" stroke-width="4.5"/></g>
+<g class="spark"><g transform="translate(34 45) scale(1)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="translate(166 140) scale(0.8)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g><g transform="translate(154 32) scale(0.4)"><path d="M0 -12 Q1 -2 10 0 Q1 2 0 12 Q-1 2 -10 0 Q-1 -2 0 -12" fill="#fffcec" stroke="#11152d" stroke-width="0"/></g></g>
 </svg>
