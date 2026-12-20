@@ -23,6 +23,8 @@ git remote -v
 
 ## 2. The Golden Rebase Routine
 
+![Fork sync cycle: git fetch upstream brings new commits to your computer, git rebase upstream/main replays your branch on top, git push --force-with-lease updates your fork (origin), and a pull request proposes the branch to upstream.](/docs-images/advanced-git-workflows/fork-sync-flow.svg)
+
 ```bash
 # 1. Fetch latest changes from the parent project:
 git fetch upstream
