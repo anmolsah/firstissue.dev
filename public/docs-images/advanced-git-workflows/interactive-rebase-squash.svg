@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="500" viewBox="0 0 1120 500" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+<title id="title">Commit history before and after an interactive rebase</title><desc id="desc">Before the rebase, commits A, B and C sit on top of the base commit. A is marked pick, B is marked squash and C is marked fixup. After the rebase, one new commit, A prime, sits on the same base and contains the changes from all three. It has a new hash.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#334155"/></marker></defs>
+<rect width="1120" height="500" rx="16" fill="#f8fafc"/>
+<text x="40" y="52" font-size="28" font-weight="700" fill="#0f172a">Three commits become one</text>
+<text x="40" y="84" font-size="16" fill="#475569">squash and fixup fold a commit into the one before it.</text>
+<g id="row-labels" font-size="18" font-weight="700" fill="#0f172a"><text x="40" y="206">Before</text><text x="40" y="376">After</text></g>
+<g id="history-paths" fill="none" stroke-width="4"><path d="M170 200H380" stroke="#0369a1"/><path d="M380 200H900" stroke="#7c3aed"/><path d="M170 370H640" stroke="#047857"/></g>
+<g id="fold-arrows" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="6 5"><path d="M398 226L612 350" marker-end="url(#arrow)"/><path d="M640 230V338" marker-end="url(#arrow)"/><path d="M882 226L668 350" marker-end="url(#arrow)"/></g>
+<g id="base-commits" fill="#e0f2fe" stroke="#0369a1" stroke-width="3"><circle cx="170" cy="200" r="24"/><circle cx="170" cy="370" r="24"/></g>
+<g id="old-commits" fill="#ede9fe" stroke="#7c3aed" stroke-width="3"><circle cx="380" cy="200" r="24"/><circle cx="640" cy="200" r="24"/><circle cx="900" cy="200" r="24"/></g>
+<circle id="new-commit" cx="640" cy="370" r="24" fill="#d1fae5" stroke="#047857" stroke-width="3"/>
+<g id="commit-labels" text-anchor="middle" fill="#0f172a" font-size="17" font-weight="700"><text x="170" y="206" font-size="14">base</text><text x="170" y="376" font-size="14">base</text><text x="380" y="206">A</text><text x="640" y="206">B</text><text x="900" y="206">C</text><text x="640" y="376">A′</text></g>
+<g id="actions" text-anchor="middle" font-size="18" font-weight="700" fill="#6d28d9"><text x="380" y="132">pick</text><text x="640" y="132">squash</text><text x="900" y="132">fixup</text></g>
+<g id="messages" text-anchor="middle" font-size="14" fill="#334155"><text x="380" y="158">feat(auth): add google oauth provider</text><text x="640" y="158">fix typo in auth config</text><text x="900" y="158">remove debug logs</text></g>
+<g id="result" font-size="15" fill="#334155"><text x="690" y="366" font-weight="700" fill="#064e3b">One new commit with a new hash</text><text x="690" y="390">Contains the changes from A, B and C.</text></g>
+<g id="notes" font-size="14" fill="#475569"><text x="40" y="446">Git offers the messages from A and B for you to edit. The message from C is discarded.</text><text x="40" y="472">Already pushed the branch? Its history has changed, so update it with git push --force-with-lease.</text></g>
+</svg>
