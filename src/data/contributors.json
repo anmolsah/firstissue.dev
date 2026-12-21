@@ -339,5 +339,16 @@
     "diff": "+804 / -108 lines",
     "joinedAt": "2026-12-20",
     "branch": "right"
+  },
+  {
+    "id": "32",
+    "name": "Sophonie Sapeya Kanedja",
+    "github": "sapeyasapeya-create",
+    "avatar": "https://github.com/sapeyasapeya-create.png?size=150",
+    "role": "Contributor",
+    "message": "PR #104: fix(a11y): name bookmark and dismiss buttons for their issue",
+    "diff": "+2 / -2 lines",
+    "joinedAt": "2026-12-21",
+    "branch": "left"
   }
 ]
