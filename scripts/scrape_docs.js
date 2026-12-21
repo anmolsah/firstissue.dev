@@ -1,11 +1,13 @@
+import { appendFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { fetchSource, MissingDocument, summarizeRun } from './kb/source-fetch.mjs';
 import process from 'process';
-import { connectIndex, readInventory, publish } from './kb/store.mjs';
 import { documentRecord, prepareDocuments, splitText } from './kb/indexing.mjs';
 
 // =============================================================================
 // TARGET LIST — All documentation URLs to scrape and index
 // =============================================================================
-const TARGETS = [
+export const TARGETS = [
   // ─── Git Command Manuals (git-scm.com/docs) ──────────────────────────────
   { url: 'https://git-scm.com/docs/git-commit',      type: 'git-scm', category: 'Git Commands' },
   { url: 'https://git-scm.com/docs/git-push',        type: 'git-scm', category: 'Git Commands' },
@@ -68,7 +70,7 @@ const TARGETS = [
     type: 'github-docs', category: 'GitHub Docs' },
   { url: 'https://docs.github.com/en/issues/tracking-your-work-with-issues/creating-an-issue',
     type: 'github-docs', category: 'GitHub Docs' },
-  { url: 'https://docs.github.com/en/get-started/getting-started-with-git/setting-up-git',
+  { url: 'https://docs.github.com/en/get-started/git-basics/set-up-git',
     type: 'github-docs', category: 'GitHub Docs' },
   { url: 'https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files',
     type: 'github-docs', category: 'GitHub Docs' },
@@ -133,7 +135,7 @@ const TARGETS = [
   { url: 'https://opensource.guide/metrics/',                   type: 'opensource-guide', category: 'Open Source Guides' },
   { url: 'https://opensource.guide/legal/',                     type: 'opensource-guide', category: 'Open Source Guides' },
   { url: 'https://opensource.guide/building-community/',        type: 'opensource-guide', category: 'Open Source Guides' },
-  { url: 'https://opensource.guide/maintaining-balance/',       type: 'opensource-guide', category: 'Open Source Guides' },
+  { url: 'https://opensource.guide/maintaining-balance-for-open-source-maintainers/',       type: 'opensource-guide', category: 'Open Source Guides' },
 
   // ─── Raw Markdown specs & guides (clean .md, no HTML parsing) ──────────────
   { url: 'https://raw.githubusercontent.com/semver/semver/master/semver.md',
@@ -148,25 +150,25 @@ const TARGETS = [
   // ─── GitLab Official Docs (raw Markdown from gitlab-org/gitlab) ──────────
   { url: 'https://gitlab.com/gitlab-org/gitlab/-/raw/master/doc/user/project/repository/forking_workflow.md',
     type: 'gitlab-md', category: 'GitLab Docs', title: 'GitLab — Project Forking Workflow' },
-  { url: 'https://gitlab.com/gitlab-org/gitlab/-/raw/master/doc/user/project/merge_requests/index.md',
+  { url: 'https://gitlab.com/gitlab-org/gitlab/-/raw/master/doc/user/project/merge_requests/_index.md',
     type: 'gitlab-md', category: 'GitLab Docs', title: 'GitLab — Merge Requests Overview' },
   { url: 'https://gitlab.com/gitlab-org/gitlab/-/raw/master/doc/user/project/merge_requests/creating_merge_requests.md',
     type: 'gitlab-md', category: 'GitLab Docs', title: 'GitLab — Creating Merge Requests' },
-  { url: 'https://gitlab.com/gitlab-org/gitlab/-/raw/master/doc/user/project/merge_requests/reviews/index.md',
+  { url: 'https://gitlab.com/gitlab-org/gitlab/-/raw/master/doc/user/project/merge_requests/reviews/_index.md',
     type: 'gitlab-md', category: 'GitLab Docs', title: 'GitLab — Reviewing Merge Requests' },
   { url: 'https://gitlab.com/gitlab-org/gitlab/-/raw/master/doc/user/project/merge_requests/conflicts.md',
     type: 'gitlab-md', category: 'GitLab Docs', title: 'GitLab — Resolving Merge Conflicts' },
   { url: 'https://gitlab.com/gitlab-org/gitlab/-/raw/master/doc/topics/git/git_rebase.md',
     type: 'gitlab-md', category: 'GitLab Docs', title: 'GitLab — Git Rebase & Force Push' },
-  { url: 'https://gitlab.com/gitlab-org/gitlab/-/raw/master/doc/ci/quick_start/index.md',
+  { url: 'https://gitlab.com/gitlab-org/gitlab/-/raw/master/doc/ci/quick_start/_index.md',
     type: 'gitlab-md', category: 'GitLab Docs', title: 'GitLab CI/CD — Quick Start (.gitlab-ci.yml)' },
-  { url: 'https://gitlab.com/gitlab-org/gitlab/-/raw/master/doc/user/project/protected_branches.md',
+  { url: 'https://gitlab.com/gitlab-org/gitlab/-/raw/master/doc/user/project/repository/branches/protected.md',
     type: 'gitlab-md', category: 'GitLab Docs', title: 'GitLab — Protected Branches' },
   { url: 'https://gitlab.com/gitlab-org/gitlab/-/raw/master/doc/development/contributing/merge_request_workflow.md',
     type: 'gitlab-md', category: 'GitLab Docs', title: 'GitLab — Contributor Merge Request Workflow' },
 
   // ─── Additional GitHub Docs (Actions, PR checkout, Releases, Supply Chain) ─
-  { url: 'https://docs.github.com/en/actions/monitoring-and-troubleshooting-workflows/troubleshooting-workflows/using-workflow-run-logs',
+  { url: 'https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs',
     type: 'github-docs', category: 'GitHub Docs' },
   { url: 'https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/checking-out-pull-requests-locally',
     type: 'github-docs', category: 'GitHub Docs' },
@@ -174,7 +176,7 @@ const TARGETS = [
     type: 'github-docs', category: 'GitHub Docs' },
 
   // ─── Forgejo / Codeberg Docs ──────────────────────────────────────────────
-  { url: 'https://codeberg.org/forgejo/docs/raw/branch/main/content/user/pull-requests.md',
+  { url: 'https://codeberg.org/forgejo/docs/raw/branch/next/docs/user/collaboration/pull-requests-and-git-flow.md',
     type: 'gitlab-md', category: 'Codeberg & Forgejo', title: 'Forgejo / Codeberg — Pull Requests & Forks' },
 
   // ─── Google Engineering Practices & Ecosystem Contributor Guides ───────────
@@ -186,17 +188,17 @@ const TARGETS = [
     type: 'raw-md', category: 'Code Review & PR Craft', title: 'Google Eng Practices — Keeping PRs Small & Focused' },
   { url: 'https://raw.githubusercontent.com/nodejs/node/main/doc/contributing/pull-requests.md',
     type: 'raw-md', category: 'Code Review & PR Craft', title: 'Node.js Contributing — Pull Request Lifecycle' },
-  { url: 'https://raw.githubusercontent.com/python/devguide/main/getting-started/pull-request-lifecycle.md',
-    type: 'raw-md', category: 'Code Review & PR Craft', title: 'Python Devguide — Pull Request Lifecycle' },
+  { url: 'https://raw.githubusercontent.com/python/devguide/main/getting-started/pull-request-lifecycle.rst',
+    type: 'rst', category: 'Code Review & PR Craft', title: 'Python Devguide — Pull Request Lifecycle' },
   { url: 'https://raw.githubusercontent.com/cncf/contribute/main/README.md',
     type: 'raw-md', category: 'Code Review & PR Craft', title: 'CNCF — Contributing to Cloud Native Projects' },
 
   // ─── Open Source Programs (Google Summer of Code Guides) ───────────────────
-  { url: 'https://raw.githubusercontent.com/google/gsocguides/master/student/what-is-gsoc.md',
+  { url: 'https://raw.githubusercontent.com/google/gsocguides/master/pages/student/00-what_is_google_summer_of_code.md',
     type: 'raw-md', category: 'OSS Programs (GSoC)', title: 'GSoC Guide — What is Google Summer of Code?' },
-  { url: 'https://raw.githubusercontent.com/google/gsocguides/master/student/finding-the-right-project.md',
+  { url: 'https://raw.githubusercontent.com/google/gsocguides/master/pages/student/05-finding_the_right_project.md',
     type: 'raw-md', category: 'OSS Programs (GSoC)', title: 'GSoC Guide — Finding the Right Organization & Project' },
-  { url: 'https://raw.githubusercontent.com/google/gsocguides/master/student/writing-a-proposal.md',
+  { url: 'https://raw.githubusercontent.com/google/gsocguides/master/pages/student/06-writing_a_proposal.md',
     type: 'raw-md', category: 'OSS Programs (GSoC)', title: 'GSoC Guide — Writing a Strong Proposal' },
 
   // ─── Open Source Licenses, Governance & Tooling ───────────────────────────
@@ -326,37 +328,6 @@ function parseGithubCliHtml(html) {
   }
 
   return chunks;
-}
-
-// GitHub Docs Parser — fetches clean Markdown via their official API
-// instead of parsing complex Next.js HTML
-async function fetchGithubDocsMarkdown(url) {
-  // Extract the pathname from the full URL
-  // e.g. https://docs.github.com/en/get-started/using-github/github-flow
-  //   → /en/get-started/using-github/github-flow
-  const urlObj = new URL(url);
-  const pathname = urlObj.pathname;
-
-  const apiUrl = `https://docs.github.com/api/article/body?pathname=${pathname}`;
-
-  const response = await fetch(apiUrl, {
-    headers: {
-      'User-Agent': 'FirstIssueScraper/1.0 (https://firstissue.dev; bot)',
-      'Accept': 'text/markdown, text/plain, */*'
-    }
-  });
-
-  if (!response.ok) {
-    throw new Error(`GitHub Docs API error: ${response.status}`);
-  }
-
-  const markdown = await response.text();
-
-  // Extract the title from the first # heading
-  const titleMatch = markdown.match(/^#\s+(.+)$/m);
-  const pageTitle = titleMatch ? titleMatch[1].trim() : pathname.split('/').pop().replace(/-/g, ' ');
-
-  return parseMarkdownIntoChunks(markdown, pageTitle, url);
 }
 
 // Open Source Guide Parser (opensource.guide) — HTML with <article> wrapper
@@ -509,7 +480,36 @@ function cleanMarkdownFrontmatter(markdown) {
 // =============================================================================
 // Main Scrape & Index Pipeline
 // =============================================================================
+export function parseSource(target, body) {
+  switch (target.type) {
+    case 'git-scm': return parseGitScmHtml(body);
+    case 'gh-cli': return parseGithubCliHtml(body);
+    case 'opensource-guide': return parseOpenSourceGuideHtml(body);
+    case 'git-book': return parseGitBookHtml(body);
+    case 'rst':
+      // Python's developer guide uses underlined reStructuredText headings.
+      body = body.replace(/\r\n/g, '\n')
+        .replace(/^\.{2} _[^:\n]+:\s*$/gm, '')
+        .replace(/^={3,}\n(?=[^\n]+\n={3,}$)/gm, '')
+        .replace(/^([^\s\n][^\n]*)\n(?:={3,}|-{3,}|\x7e{3,})\s*$/gm, '## $1\n');
+      break;
+    case 'gitlab-md':
+      body = cleanMarkdownFrontmatter(body);
+      break;
+    case 'raw-md':
+      if (target.url.includes('/google/gsocguides/')) body = cleanMarkdownFrontmatter(body);
+      break;
+    case 'github-docs': break;
+    default: throw new Error('Unsupported documentation format');
+  }
+  const title = target.title || body.match(/^#\s+(.+)$/m)?.[1].trim()
+    || new URL(target.url).pathname.split('/').pop().replace(/-/g, ' ') || 'Documentation';
+  return parseMarkdownIntoChunks(body, title);
+}
+
 async function scrapeAndIndex() {
+  // Offline parser tests run before Supabase dependencies are installed.
+  const { connectIndex, readInventory, publish } = await import('./kb/store.mjs');
   const categoryArg = process.argv.find((a) => a.startsWith('--category='));
   const categoryFilter = categoryArg ? categoryArg.split('=')[1].trim().toLowerCase() : '';
   const activeTargets = categoryFilter
@@ -529,87 +529,51 @@ async function scrapeAndIndex() {
 
   const { client, key } = connectIndex();
   const previous = new Map((await readInventory(client)).map(row => [row.source, row]));
-  let totalSuccess = 0;
-  let totalChunks = 0;
+  const counts = { updated: 0, unchanged: 0, missing: 0, failed: 0, chunks: 0 };
 
   for (let idx = 0; idx < activeTargets.length; idx++) {
     const target = activeTargets[idx];
     console.log(`[${idx + 1}/${activeTargets.length}] [${target.category}] Fetching: ${target.url}...`);
 
     try {
-      let chunks = [];
-
-      // ── GitHub Docs: Use their Markdown API (no HTML parsing needed) ──
-      if (target.type === 'github-docs') {
-        chunks = await fetchGithubDocsMarkdown(target.url);
-      } else if (target.type === 'raw-md' || target.type === 'gitlab-md') {
-        // ── Raw Markdown files (GitHub raw, GitLab raw, Forgejo raw, ChooseALicense) ──
-        const response = await fetch(target.url, {
-          headers: { 'User-Agent': 'FirstIssueScraper/1.0 (https://firstissue.dev; bot)' }
-        });
-        if (!response.ok) {
-          throw new Error('Fetch status ' + response.status);
-        }
-        let markdown = await response.text();
-        if (target.type === 'gitlab-md') {
-          markdown = cleanMarkdownFrontmatter(markdown);
-        }
-        const titleMatch = markdown.match(/^#\s+(.+)$/m);
-        const pageTitle = target.title || (titleMatch ? titleMatch[1].trim() : 'Documentation');
-        chunks = parseMarkdownIntoChunks(markdown, pageTitle, target.url);
-      } else {
-        // ── All other types: Fetch HTML and parse ──
-        const response = await fetch(target.url, {
-          headers: {
-            'User-Agent': 'FirstIssueScraper/1.0 (https://firstissue.dev; bot)'
-          }
-        });
-
-        if (!response.ok) {
-          throw new Error('Fetch status ' + response.status);
-        }
-
-        const html = await response.text();
-
-        // Route to the right parser
-        if (target.type === 'git-scm') {
-          chunks = parseGitScmHtml(html);
-        } else if (target.type === 'gh-cli') {
-          chunks = parseGithubCliHtml(html);
-        } else if (target.type === 'opensource-guide') {
-          chunks = parseOpenSourceGuideHtml(html);
-        } else if (target.type === 'git-book') {
-          chunks = parseGitBookHtml(html);
-        }
-      }
-
+      const chunks = parseSource(target, await fetchSource(target));
       const parts = chunks.flatMap(chunk => splitText(chunk.content).map(content => ({
         title: chunk.title?.trim() || target.url, content,
       })));
       const doc = documentRecord(target.url, target.url, parts);
       const old = previous.get(target.url);
       if (old?.digest === doc.digest && old.chunk_count === parts.length) {
+        counts.unchanged++;
         console.log('  Unchanged. Skipping.');
       } else {
-        totalChunks += parts.length;
         const [prepared] = await prepareDocuments([doc], key);
         await publish(client, 'replace_external_kb', { p_document: prepared });
-        totalSuccess += parts.length;
+        counts.updated++;
+        counts.chunks += parts.length;
       }
     } catch (error) {
-      process.exitCode = 1;
-      console.error(`  [FATAL] Error crawling ${target.url}:`, error.message);
+      if (error instanceof MissingDocument) {
+        counts.missing++;
+        console.warn('::warning::Missing documentation (' + error.message + '), previous index preserved for ' + target.url);
+      } else {
+        counts.failed++;
+        console.error('Failed to index ' + target.url + ':', error.message);
+      }
     }
 
     // 1.5 seconds delay between sites to respect rate limits
     await new Promise(resolve => setTimeout(resolve, 1500));
   }
 
-  console.log('=== Web Documentation Scraper completed ===');
-  console.log(`Total: ${totalSuccess}/${totalChunks} chunks indexed across ${activeTargets.length} pages.`);
+  const { fatal, summary } = summarizeRun(counts);
+  console.log(summary);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
+  if (fatal) process.exitCode = 1;
 }
 
-scrapeAndIndex().catch(err => {
-  console.error('Fatal execution error:', err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  scrapeAndIndex().catch(err => {
+    console.error('Fatal execution error:', err.message);
+    process.exitCode = 1;
+  });
+}
