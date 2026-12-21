@@ -10,6 +10,8 @@ Need to switch branches to review a PR or fix an urgent bug without committing y
 
 ## 1. Labeled Stashing
 
+![Git stash flow: git stash push -u moves modified and untracked files into stash@{0}, leaving a clean working directory so you can switch branches; git stash pop restores the files and removes the entry.](/docs-images/advanced-git-workflows/git-stash-flow.svg)
+
 ```bash
 # Save untracked and modified files with a clear label:
 git stash push -u -m "wip: stripe checkout modal"
