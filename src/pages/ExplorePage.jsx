@@ -2278,7 +2278,7 @@ const IssueCard = ({ issue, activeLanguage, isBookmarked, onToggleBookmark, onDi
           <span className="text-xs text-[#8C929C] font-mono tabular-nums">{timeAgo}</span>
           <button
             type="button"
-            aria-label="Not for me"
+            aria-label={`Not for me: ${repoName} #${issue.number}`}
             title="Hide issue & tune recommendations"
             onClick={(e) => {
               e.preventDefault();
@@ -2290,7 +2290,7 @@ const IssueCard = ({ issue, activeLanguage, isBookmarked, onToggleBookmark, onDi
           </button>
           <button
             type="button"
-            aria-label={isBookmarked ? "Remove bookmark" : "Bookmark issue"}
+            aria-label={isBookmarked ? `Remove bookmark for ${repoName} #${issue.number}` : `Bookmark ${repoName} #${issue.number}`}
             onClick={(e) => {
               e.preventDefault();
               onToggleBookmark();
