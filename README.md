@@ -32,44 +32,9 @@ Want to work on this site? Pick an open issue below, check the comments for some
 | [Beginner friendly](https://github.com/anmolsah/firstissue.dev/issues?q=is%3Aissue+is%3Aopen+label%3A%22beginner+friendly%22) | You're comfortable making and testing a focused change. |
 | [Help wanted](https://github.com/anmolsah/firstissue.dev/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) | You can help with a more involved change or edge case. |
 
-Prefer writing? [Improve a contribution guide](firstissue-doc/README.md) or share a setup tip you wish you'd known. For code changes, follow the [contributing guide](docs/CONTRIBUTING.md), keep your PR focused on one issue, and include test notes or screenshots.
+**[Run FirstIssue.dev locally](docs/LOCAL_SETUP.md)** · [Contributing guide](docs/CONTRIBUTING.md) · [Improve a contribution guide](firstissue-doc/README.md)
 
-## Run locally
-
-Use Git, Node.js 24, npm and a Supabase project for development. Fork this repository, then replace `YOUR_USERNAME` with your GitHub username.
-
-```sh
-git clone https://github.com/YOUR_USERNAME/firstissue.dev.git
-cd firstissue.dev
-npm ci
-cp .env.example .env
-```
-
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env` using your development project. Follow the [self-hosting guide](docs/SELF_HOSTING.md) for database setup and GitHub OAuth. Keep service-role keys and private tokens out of browser configuration.
-
-```sh
-npm run dev
-```
-
-Run the checks relevant to your change before submitting a PR.
-
-```sh
-node --test scripts/seo/issueDeepLink.test.mjs scripts/badges.test.mjs
-npm run build:app
-```
-
-## How it works
-
-The frontend uses React, Vite, Tailwind CSS and TanStack Query. Supabase provides GitHub sign-in, PostgreSQL storage and Edge Functions.
-
-| Area | Source and documentation |
-| --- | --- |
-| Issue discovery | [Issue quality filters](src/utils/issueQualityFilter.js) · [Repository health](src/utils/repoHealth.js) |
-| Contribution tracking | [GitHub sync](supabase/functions/github-sync/index.ts) · [Issue-to-PR attribution](docs/github-attribution.md) |
-| FirstMate | [Guide indexing](docs/firstmate-kb-sync.md) · [Knowledge retrieval](supabase/functions/kb-query/index.ts) |
-| Badges | [Credential verification](docs/badge-credentials.md) · [Badge rules](src/utils/badgeSystem.js) |
-
-See the [architecture guide](docs/ARCHITECTURE.md) for the broader data flow and the [student guide](docs/STUDENT_GUIDE.md) for a walkthrough of your first contribution.
+Keep your PR focused on one issue and include test notes or screenshots.
 
 ## Roadmap and support
 
