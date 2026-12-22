@@ -254,33 +254,33 @@ const ProofOfWorkTab = () => {
 
       {/* Distribution Surface */}
       {ghUsername && (
-        <div className="bg-surface border border-hairline rounded-[10px] p-6">
+        <div className="bg-surface border border-line rounded-2xl p-4 sm:p-6 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-            <h3 className="text-base font-semibold text-ink">
+            <h3 className="text-xl font-bold text-ink">
               Distribute Credentials
             </h3>
             <button
               type="button"
               onClick={handleDownloadResume}
               disabled={isPdfLoading}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-well hover:bg-wash text-ink border border-line rounded-[10px] transition-colors text-xs font-semibold disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-action hover:bg-action-hover text-on-action rounded-xl transition-colors text-sm font-semibold disabled:opacity-50"
             >
               {isPdfLoading ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Download className="w-3.5 h-3.5 text-action" />
+                <Download className="size-4" />
               )}
               Export Resume (PDF)
             </button>
           </div>
 
-          <div className="flex justify-center p-5 bg-well rounded-[10px] border border-hairline mb-4">
+          <div className="flex justify-center sm:p-6 sm:bg-tint sm:rounded-xl sm:border sm:border-line mb-4">
             {badgeUrl && (
               <img
                 src={badgeUrl}
                 alt="Your Proof of Work README SVG badge"
                 height="140"
-                className="max-w-full"
+                className="credential-preview w-full max-w-[480px] h-auto rounded-2xl"
               />
             )}
           </div>
@@ -290,8 +290,8 @@ const ProofOfWorkTab = () => {
               <ShieldCheck className="w-3.5 h-3.5" /> Live SVG — refreshes whenever you verify a new merged PR.
             </p>
           ) : (
-            <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between p-3.5 bg-well border border-warning/30 rounded-[10px]">
-              <p className="text-xs text-subtle">
+            <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between p-3.5 bg-warning/5 border border-warning/30 rounded-xl">
+              <p className="text-sm text-subtle leading-relaxed">
                 Badge is currently a <strong className="text-ink">static snapshot</strong>. Supporter tier keeps the SVG automatically synced.
               </p>
               <Link
@@ -307,17 +307,17 @@ const ProofOfWorkTab = () => {
             <button
               type="button"
               onClick={() => copyText(badgeMarkdown, 'Markdown')}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 bg-well hover:bg-wash text-ink border border-line rounded-[10px] transition-colors text-xs font-medium"
+              className="flex items-center justify-center gap-2 px-4 py-3 bg-surface hover:bg-wash text-ink border border-edge rounded-xl transition-colors text-sm font-semibold"
             >
-              <Copy className="w-3.5 h-3.5 text-muted" />
+              <Copy className="size-4 text-action" />
               Copy README Markdown
             </button>
             <button
               type="button"
               onClick={() => copyText(badgeHtml, 'HTML embed')}
-              className="flex items-center justify-center gap-2 px-4 py-2.5 bg-well hover:bg-wash text-ink border border-line rounded-[10px] transition-colors text-xs font-medium"
+              className="flex items-center justify-center gap-2 px-4 py-3 bg-surface hover:bg-wash text-ink border border-edge rounded-xl transition-colors text-sm font-semibold"
             >
-              <Code2 className="w-3.5 h-3.5 text-muted" />
+              <Code2 className="size-4 text-action" />
               Copy HTML Embed
             </button>
           </div>
@@ -341,7 +341,7 @@ const ProofOfWorkTab = () => {
                 onClick={handleToggleOpenToWork}
                 disabled={updateOpenToWork.isPending}
                 className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
-                  openToWork ? 'bg-positive' : 'bg-line'
+                    openToWork ? 'bg-positive' : 'bg-muted'
                 }`}
               >
                 <span
@@ -471,7 +471,7 @@ const ProofOfWorkTab = () => {
         </div>
 
         {isFetching ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))] gap-5">
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
@@ -480,7 +480,7 @@ const ProofOfWorkTab = () => {
             ))}
           </div>
         ) : attestations?.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))] gap-5">
             {attestations.map((attestation, index) => (
               <Motion.div
                 key={attestation.id}
