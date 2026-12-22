@@ -104,13 +104,17 @@ async function main() {
   });
   try {
     const { render } = await server.ssrLoadModule("/scripts/seo/render.jsx");
+    const featured = [];
     for (const lang of [null, ...LANGUAGES]) {
       const routePath = "/" + BASE + (lang ? "/" + lang.slug : "");
       const snapshot = {};
       if (lang) {
         try {
           const issues = await fetchIssuesForLanguage(lang);
-          if (issues.length) Object.assign(snapshot, { slug: lang.slug, date: TODAY, issues });
+          if (issues.length) {
+            Object.assign(snapshot, { slug: lang.slug, date: TODAY, issues });
+            featured.push({ slug: lang.slug, issues: issues.slice(0, 6) });
+          }
         } catch (error) {
           console.warn("[seo]", lang.slug, error.message, "Using Explore links.");
           if (error.name === "TimeoutError" || error.cause?.code) unavailable = true;
@@ -127,6 +131,8 @@ async function main() {
         `<script type="application/json" id="issue-snapshot">${payload}</script></body>`));
       console.log("[seo]", routePath, snapshot.issues?.length ?? "");
     }
+    // The home page reuses the public results. No additional GitHub requests.
+    await writeFile(path.join(OUT_DIR, "featured-issues.json"), JSON.stringify({ date: TODAY, featured }));
     await writeFile(path.join(OUT_DIR, "sitemap-good-first-issues.xml"), renderSitemap(LANGUAGES));
   } finally {
     await server.close();

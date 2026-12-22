@@ -83,13 +83,13 @@ const TechStackInput = ({
       {label && (
         <label
           htmlFor={id}
-          className="block text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+          className="block text-xs font-semibold text-subtle uppercase tracking-wider mb-1.5"
         >
           {label}
         </label>
       )}
       {helperText && (
-        <p className="text-xs text-[#8C929C] mb-2">{helperText}</p>
+        <p className="text-xs text-muted mb-2">{helperText}</p>
       )}
 
       {value.length > 0 && (
@@ -97,14 +97,14 @@ const TechStackInput = ({
           {value.map((tag) => (
             <span
               key={tag}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#17181B] text-[#F4F4F0] border border-[#2B2E36] rounded-[4px] text-xs font-mono"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-tint text-ink border border-line rounded-[10px] text-xs font-mono"
             >
               {tag}
               <button
                 type="button"
                 onClick={() => removeTag(tag)}
                 aria-label={`Remove ${tag}`}
-                className="p-0.5 hover:bg-[#1C1E23] rounded-[4px] transition-colors text-[#8C929C] hover:text-[#F4F4F0] cursor-pointer"
+                className="p-0.5 hover:bg-wash rounded-[10px] transition-colors text-muted hover:text-ink cursor-pointer"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -126,13 +126,13 @@ const TechStackInput = ({
           onFocus={() => setShowSuggestions(true)}
           onKeyDown={handleKeyDown}
           placeholder={value.length === 0 ? placeholder : "Add technology (press Enter)..."}
-          className="w-full px-3 py-2 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors text-xs"
+          className="w-full px-3 py-2 bg-well border border-line rounded-[10px] text-ink placeholder-muted focus:outline-none focus:border-action transition-colors text-xs"
         />
         {inputValue.trim() && (
           <button
             type="button"
             onClick={() => addTag(inputValue.replace(/,/g, "").trim())}
-            className="px-3 py-2 bg-[#17181B] hover:bg-[#1C1E23] border border-[#2B2E36] text-[#DAFA9C] rounded-[4px] text-xs font-mono font-semibold shrink-0 transition-colors cursor-pointer"
+            className="px-3 py-2 bg-tint hover:bg-wash border border-line text-action rounded-[10px] text-xs font-mono font-semibold shrink-0 transition-colors cursor-pointer"
           >
             + Add
           </button>
@@ -140,15 +140,15 @@ const TechStackInput = ({
       </div>
 
       {showSuggestions && inputValue && filteredSuggestions.length > 0 && (
-        <div className="absolute z-50 w-full mt-1 bg-[#17181B] border border-[#2B2E36] rounded-[4px] shadow-xl overflow-hidden max-h-48 overflow-y-auto">
+        <div className="absolute z-50 w-full mt-1 bg-tint border border-line rounded-[10px] shadow-xl overflow-hidden max-h-48 overflow-y-auto">
           {filteredSuggestions.map((suggestion) => (
             <button
               key={suggestion}
               type="button"
               onClick={() => addTag(suggestion)}
-              className="w-full flex items-center gap-2 px-3 py-2 text-xs text-[#A8ADB6] hover:bg-[#1C1E23] hover:text-[#F4F4F0] transition-colors text-left cursor-pointer"
+              className="w-full flex items-center gap-2 px-3 py-2 text-xs text-subtle hover:bg-wash hover:text-ink transition-colors text-left cursor-pointer"
             >
-              <Plus className="w-3 h-3 text-[#DAFA9C] shrink-0" />
+              <Plus className="w-3 h-3 text-action shrink-0" />
               {suggestion}
             </button>
           ))}
@@ -157,14 +157,14 @@ const TechStackInput = ({
 
       {showQuickAdd && value.length === 0 && !inputValue && (
         <div className="mt-2.5">
-          <p className="text-xs text-[#8C929C] mb-1.5 font-mono">Quick add:</p>
+          <p className="text-xs text-muted mb-1.5 font-mono">Quick add:</p>
           <div className="flex flex-wrap gap-1.5">
             {["React", "TypeScript", "Node.js", "Python", "Next.js", "Tailwind CSS"].map((tech) => (
               <button
                 key={tech}
                 type="button"
                 onClick={() => addTag(tech)}
-                className="px-2.5 py-1 text-xs bg-[#141518] border border-[#2B2E36] text-[#A8ADB6] hover:bg-[#1C1E23] hover:text-[#F4F4F0] rounded-[4px] transition-colors cursor-pointer"
+                className="px-2.5 py-1 text-xs bg-surface border border-line text-subtle hover:bg-wash hover:text-ink rounded-[10px] transition-colors cursor-pointer"
               >
                 + {tech}
               </button>

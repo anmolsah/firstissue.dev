@@ -1,3 +1,4 @@
+import { Companion } from "../components/Valley";
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
@@ -61,9 +62,9 @@ const CodeBlock = ({ language, code }) => {
   };
 
   return (
-    <div className="my-3 font-mono text-xs bg-[#0B0C0E] text-[#F4F4F0] rounded-[4px] border border-[#2B2E36] overflow-hidden">
-      <div className="flex justify-between items-center bg-[#141518] px-3 py-1.5 border-b border-[#22242A]">
-        <span className="text-[11px] text-[#8C929C] font-semibold uppercase tracking-wider">
+    <div className="my-3 font-mono text-xs bg-well text-ink rounded-[10px] border border-line overflow-hidden">
+      <div className="flex justify-between items-center bg-surface px-3 py-1.5 border-b border-hairline">
+        <span className="text-[11px] text-muted font-semibold uppercase tracking-wider">
           {language || "code"}
         </span>
         <button
@@ -71,7 +72,7 @@ const CodeBlock = ({ language, code }) => {
           onClick={handleCopy}
           aria-label={`Copy ${language || "code"} snippet`}
           className={`flex items-center gap-1 text-[11px] transition-colors cursor-pointer ${
-            copied ? "text-[#34D399]" : "text-[#A8ADB6] hover:text-[#F4F4F0]"
+            copied ? "text-positive" : "text-subtle hover:text-ink"
           }`}
         >
           {copied ? (
@@ -101,7 +102,7 @@ const parseInlineElements = (text) => {
   let elements = parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
-        <strong key={`bold-${i}`} className="font-bold text-[#F4F4F0]">
+        <strong key={`bold-${i}`} className="font-bold text-ink">
           {part.slice(2, -2)}
         </strong>
       );
@@ -123,7 +124,7 @@ const parseInlineElements = (text) => {
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#DAFA9C] hover:text-[#C7F275] underline underline-offset-2 decoration-[#DAFA9C]/40 hover:decoration-[#DAFA9C] transition-colors"
+              className="text-action hover:text-action-hover underline underline-offset-2 decoration-action/40 hover:decoration-action transition-colors"
             >
               {linkText}
             </a>
@@ -142,7 +143,7 @@ const parseInlineElements = (text) => {
         return (
           <code
             key={`code-${j}`}
-            className="px-1.5 py-0.5 bg-[#0B0C0E] font-mono text-[11px] text-[#DAFA9C] rounded-[4px] border border-[#2B2E36]"
+            className="px-1.5 py-0.5 bg-well font-mono text-[11px] text-action rounded-[10px] border border-line"
           >
             {sub.slice(1, -1)}
           </code>
@@ -185,7 +186,7 @@ const renderMarkdown = (text) => {
             return (
               <h4
                 key={lineIndex}
-                className="text-[11px] font-bold text-[#A8ADB6] mt-4 mb-1 uppercase tracking-wider font-mono"
+                className="text-[11px] font-bold text-subtle mt-4 mb-1 uppercase tracking-wider font-mono"
               >
                 {content.slice(4)}
               </h4>
@@ -195,7 +196,7 @@ const renderMarkdown = (text) => {
             return (
               <h3
                 key={lineIndex}
-                className="text-xs font-bold text-[#F4F4F0] mt-4 mb-2 uppercase tracking-wide"
+                className="text-xs font-bold text-ink mt-4 mb-2 uppercase tracking-wide"
               >
                 {content.slice(3)}
               </h3>
@@ -206,7 +207,7 @@ const renderMarkdown = (text) => {
             return (
               <ul
                 key={lineIndex}
-                className="list-disc pl-5 text-[#F4F4F0]/90 text-xs my-1 space-y-1"
+                className="list-disc pl-5 text-ink/90 text-xs my-1 space-y-1"
               >
                 <li>{parseInlineElements(content.slice(2))}</li>
               </ul>
@@ -218,7 +219,7 @@ const renderMarkdown = (text) => {
             return (
               <ol
                 key={lineIndex}
-                className="list-decimal pl-5 text-[#F4F4F0]/90 text-xs my-1 space-y-1"
+                className="list-decimal pl-5 text-ink/90 text-xs my-1 space-y-1"
                 start={match[1]}
               >
                 <li>{parseInlineElements(match[2])}</li>
@@ -230,7 +231,7 @@ const renderMarkdown = (text) => {
             return (
               <blockquote
                 key={lineIndex}
-                className="border border-[#2B2E36] bg-[#0B0C0E] px-3 py-2 my-2 text-xs text-[#A8ADB6] rounded-[4px]"
+                className="border border-line bg-well px-3 py-2 my-2 text-xs text-subtle rounded-[10px]"
               >
                 {parseInlineElements(content.slice(2))}
               </blockquote>
@@ -242,7 +243,7 @@ const renderMarkdown = (text) => {
           }
 
           return (
-            <p key={lineIndex} className="text-xs text-[#F4F4F0]/90 leading-relaxed">
+            <p key={lineIndex} className="text-xs text-ink/90 leading-relaxed">
               {parseInlineElements(content)}
             </p>
           );
@@ -767,29 +768,29 @@ const AIPage = () => {
 
   if (authLoading || !user) {
     return (
-      <div className="flex bg-[#0F0F0F] min-h-screen items-center justify-center text-[#F4F4F0]">
+      <div className="flex bg-paper min-h-screen items-center justify-center text-ink">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-7 h-7 text-[#DAFA9C] animate-spin" />
-          <p className="text-xs font-mono text-[#A8ADB6]">Loading FirstMate...</p>
+          <Loader2 className="w-7 h-7 text-action animate-spin" />
+          <p className="text-xs font-mono text-subtle">Loading FirstMate...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex bg-[#0F0F0F] min-h-screen text-[#F4F4F0] font-sans">
+    <div className="flex bg-paper min-h-screen text-ink font-sans">
       {/* Sidebar Navigation */}
       <AppSidebar>
         {chatHistory.length > 0 && (
           <div className="mt-2 mb-4">
-            <h3 className="text-[11px] font-mono font-bold text-[#8C929C] uppercase tracking-wider mb-2 px-1">
+            <h3 className="text-[11px] font-mono font-bold text-muted uppercase tracking-wider mb-2 px-1">
               Recent Chats
             </h3>
             <div className="space-y-1 max-h-[35vh] overflow-y-auto pr-1">
               {chatHistory.map((chat) => (
                 <div key={chat.id} className="relative group flex items-center">
                   {renamingChatId === chat.id ? (
-                    <div className="flex items-center w-full px-2 py-1.5 bg-[#141518] rounded-[4px] border border-[#DAFA9C] mx-1">
+                    <div className="flex items-center w-full px-2 py-1.5 bg-surface rounded-[10px] border border-action mx-1">
                       <input
                         type="text"
                         aria-label="Rename conversation title"
@@ -799,14 +800,14 @@ const AIPage = () => {
                           if (e.key === "Enter") handleRenameSubmit(chat.id, e);
                           if (e.key === "Escape") setRenamingChatId(null);
                         }}
-                        className="flex-1 bg-transparent text-xs text-[#F4F4F0] focus:outline-none min-w-0"
+                        className="flex-1 bg-transparent text-xs text-ink focus:outline-none min-w-0"
                         autoFocus
                       />
                       <button
                         type="button"
                         aria-label="Save chat title"
                         onClick={(e) => handleRenameSubmit(chat.id, e)}
-                        className="ml-1 text-[#34D399] hover:text-[#DAFA9C] p-1 cursor-pointer"
+                        className="ml-1 text-positive hover:text-action p-1 cursor-pointer"
                       >
                         <Check className="w-3.5 h-3.5" />
                       </button>
@@ -816,20 +817,20 @@ const AIPage = () => {
                       <button
                         type="button"
                         onClick={() => loadChat(chat.id)}
-                        className={`w-full text-left px-2.5 py-1.5 text-xs rounded-[4px] border truncate transition-colors pr-14 cursor-pointer ${
+                        className={`w-full text-left px-2.5 py-1.5 text-xs rounded-[10px] border truncate transition-colors pr-14 cursor-pointer ${
                           currentChatId === chat.id
-                            ? "bg-[#17181B] text-[#F4F4F0] border-[#2B2E36] font-medium"
-                            : "text-[#A8ADB6] border-transparent hover:bg-[#141518] hover:text-[#F4F4F0]"
+                            ? "bg-tint text-ink border-line font-medium"
+                            : "text-subtle border-transparent hover:bg-surface hover:text-ink"
                         }`}
                       >
                         {chat.title || "New Chat"}
                       </button>
-                      <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity bg-[#141518] border border-[#2B2E36] px-0.5 rounded-[4px]">
+                      <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity bg-surface border border-line px-0.5 rounded-[10px]">
                         <button
                           type="button"
                           aria-label={`Rename chat ${chat.title || "New Chat"}`}
                           onClick={(e) => handleRenameStart(chat.id, chat.title, e)}
-                          className="p-1 text-[#8C929C] hover:text-[#F4F4F0] transition-colors rounded-[4px] cursor-pointer"
+                          className="p-1 text-muted hover:text-ink transition-colors rounded-[10px] cursor-pointer"
                           title="Rename Chat"
                         >
                           <Pencil className="w-3 h-3" />
@@ -838,7 +839,7 @@ const AIPage = () => {
                           type="button"
                           aria-label={`Delete chat ${chat.title || "New Chat"}`}
                           onClick={(e) => handleDeleteChat(chat.id, e)}
-                          className="p-1 text-[#8C929C] hover:text-[#F87171] transition-colors rounded-[4px] cursor-pointer"
+                          className="p-1 text-muted hover:text-danger transition-colors rounded-[10px] cursor-pointer"
                           title="Delete Chat"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -854,9 +855,9 @@ const AIPage = () => {
       </AppSidebar>
 
       {/* Main Container */}
-      <main className="flex-1 flex flex-col min-h-screen bg-[#0F0F0F] relative pb-20 lg:pb-0">
+      <main className="flex-1 flex flex-col min-h-screen bg-paper relative pb-20 lg:pb-0">
         {/* Sticky Header */}
-        <header className="h-14 sm:h-16 border-b border-[#22242A] bg-[#0F0F0F]/95 backdrop-blur-sm sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6">
+        <header className="h-14 sm:h-16 border-b border-hairline bg-paper/95 backdrop-blur-sm sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <Link
               to="/"
@@ -865,12 +866,12 @@ const AIPage = () => {
             >
               <BrandMark size="sm" />
             </Link>
-            <span className="text-base sm:text-lg font-bold text-[#F4F4F0] tracking-tight">
+            <span className="text-base sm:text-lg font-bold text-ink tracking-tight">
               FirstMate AI
             </span>
-            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] border border-[#2B2E36] bg-[#141518]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" aria-hidden="true" />
-              <span className="text-[11px] text-[#A8ADB6] font-mono uppercase tracking-wider font-semibold">
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-[10px] border border-line bg-surface">
+              <span className="w-1.5 h-1.5 rounded-full bg-positive" aria-hidden="true" />
+              <span className="text-[11px] text-subtle font-mono uppercase tracking-wider font-semibold">
                 Online
               </span>
             </div>
@@ -879,10 +880,10 @@ const AIPage = () => {
               <Link
                 to="/support"
                 title="Supporters get unlimited FirstMate messages"
-                className={`hidden sm:flex items-center gap-1 px-2 py-0.5 rounded-[4px] border transition-colors tabular-nums ${
+                className={`hidden sm:flex items-center gap-1 px-2 py-0.5 rounded-[10px] border transition-colors tabular-nums ${
                   outOfMessages
-                    ? "border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B] hover:border-[#F59E0B]/60"
-                    : "border-[#2B2E36] bg-[#141518] text-[#A8ADB6] hover:border-[#3A3E48] hover:text-[#F4F4F0]"
+                    ? "border-warning/40 bg-warning/10 text-warning hover:border-warning/60"
+                    : "border-line bg-surface text-subtle hover:border-edge hover:text-ink"
                 }`}
               >
                 <span className="text-[11px] font-mono uppercase tracking-wider font-semibold">
@@ -896,19 +897,19 @@ const AIPage = () => {
             type="button"
             onClick={handleNewChat}
             disabled={isLoading || messages.length <= 1}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#141518] border border-[#2B2E36] text-[#F4F4F0] hover:border-[#3A3E48] hover:bg-[#17181B] transition-colors rounded-[4px] text-xs font-semibold disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-line text-ink hover:border-edge hover:bg-tint transition-colors rounded-[10px] text-xs font-semibold disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 text-[#DAFA9C]" />
+            <Plus className="w-3.5 h-3.5 text-action" />
             <span>New Chat</span>
           </button>
         </header>
 
         {/* Active Issue / PR Context Banner */}
         {activeIssueContext && (
-          <div className="border-b border-[#22242A] bg-[#141518] px-4 sm:px-6 py-2.5">
+          <div className="border-b border-hairline bg-surface px-4 sm:px-6 py-2.5">
             <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="p-1.5 rounded-[4px] bg-[#0B0C0E] border border-[#DAFA9C]/40 text-[#DAFA9C] shrink-0">
+                <div className="p-1.5 rounded-[10px] bg-well border border-action/40 text-action shrink-0">
                   {activeIssueContext.prUrl || activeIssueContext.source === "status" ? (
                     <GitPullRequest className="w-3.5 h-3.5" />
                   ) : (
@@ -917,28 +918,28 @@ const AIPage = () => {
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[11px] font-mono font-semibold text-[#DAFA9C] truncate">
+                    <span className="text-[11px] font-mono font-semibold text-action truncate">
                       {activeIssueContext.repo || "Active Issue"}
                       {activeIssueContext.issueNumber ? ` #${activeIssueContext.issueNumber}` : ""}
                     </span>
                     {activeIssueContext.language && (
-                      <span className="px-1.5 py-0.5 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] text-[10px] font-mono text-[#A8ADB6]">
+                      <span className="px-1.5 py-0.5 rounded-[10px] bg-well border border-line text-[10px] font-mono text-subtle">
                         {activeIssueContext.language}
                       </span>
                     )}
                     {activeIssueContext.prStatus && (
-                      <span className="px-1.5 py-0.5 rounded-[4px] bg-[#34D399]/10 border border-[#34D399]/30 text-[10px] font-mono uppercase text-[#34D399]">
+                      <span className="px-1.5 py-0.5 rounded-[10px] bg-positive/10 border border-positive/30 text-[10px] font-mono uppercase text-positive">
                         {activeIssueContext.prStatus.replace("_", " ")}
                       </span>
                     )}
                     {(activeIssueContext.setupSteps?.length > 0 || activeIssueContext.filesToTouch?.length > 0) && (
-                      <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] text-[10px] font-mono text-[#8C929C]">
+                      <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded-[10px] bg-well border border-hairline text-[10px] font-mono text-muted">
                         Kit context attached
                       </span>
                     )}
                   </div>
                   {activeIssueContext.issueTitle && (
-                    <p className="text-xs text-[#F4F4F0] truncate mt-0.5">
+                    <p className="text-xs text-ink truncate mt-0.5">
                       {activeIssueContext.issueTitle}
                     </p>
                   )}
@@ -953,7 +954,7 @@ const AIPage = () => {
                     rel="noopener noreferrer"
                     title="Open on GitHub"
                     aria-label="Open attached issue or PR on GitHub"
-                    className="p-1.5 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] text-[#A8ADB6] hover:text-[#DAFA9C] hover:border-[#3A3E48] transition-colors"
+                    className="p-1.5 rounded-[10px] bg-well border border-line text-subtle hover:text-action hover:border-edge transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
@@ -963,7 +964,7 @@ const AIPage = () => {
                   onClick={handleClearIssueContext}
                   title="Detach issue context"
                   aria-label="Detach issue context"
-                  className="p-1.5 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] text-[#8C929C] hover:text-[#F4F4F0] hover:border-[#3A3E48] transition-colors cursor-pointer"
+                  className="p-1.5 rounded-[10px] bg-well border border-line text-muted hover:text-ink hover:border-edge transition-colors cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -978,20 +979,18 @@ const AIPage = () => {
             {/* Empty Chat Welcome State */}
             {messages.length === 1 && !isLoading && (
               <div className="py-6 sm:py-8 text-center space-y-5 flex flex-col items-center justify-center">
-                <div className="w-14 h-14 rounded-[4px] bg-[#141518] border border-[#2B2E36] flex items-center justify-center">
-                  <BrandMark size={32} />
-                </div>
+                  <Companion />
 
                 <div className="space-y-1.5">
-                  <h1 className="text-xl sm:text-2xl font-bold text-[#F4F4F0] tracking-tight">
+                    <h1 className="text-3xl sm:text-4xl font-bold text-ink">
                     {activeIssueContext?.repo
                       ? `Need a hand with ${activeIssueContext.repo}?`
-                      : "How can I help you ship today?"}
+                        : "Hi, I’m FirstMate."}
                   </h1>
-                  <p className="text-xs text-[#A8ADB6] max-w-md mx-auto leading-relaxed">
+                    <p className="text-base text-subtle max-w-md mx-auto leading-relaxed">
                     {activeIssueContext?.repo
                       ? "FirstMate has your issue details loaded. Ask about local setup, Git conflicts, test runs, or PR conventions."
-                      : "Ask about git branch workflows, rebase conflicts, repository setup, CI failures, or licensing conventions."}
+                        : "What would you like to work on today?"}
                   </p>
                 </div>
 
@@ -1006,24 +1005,24 @@ const AIPage = () => {
                         key={idx}
                         type="button"
                         onClick={() => handleSuggestionClick(sugText)}
-                        className={`text-left p-4 rounded-[4px] border transition-colors flex flex-col justify-between group cursor-pointer ${
+                        className={`text-left p-4 rounded-[10px] border transition-colors flex flex-col justify-between group cursor-pointer ${
                           isFeatured
-                            ? "bg-[#141518] border-[#DAFA9C]/40 hover:border-[#DAFA9C] hover:bg-[#17181B]"
-                            : "bg-[#141518] border-[#2B2E36] hover:border-[#DAFA9C]/60 hover:bg-[#17181B]"
+                            ? "bg-surface border-action/40 hover:border-action hover:bg-tint"
+                            : "bg-surface border-line hover:border-action/60 hover:bg-tint"
                         }`}
                       >
                         <div className="space-y-2 mb-3">
                           {badge && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#DAFA9C]/10 border border-[#DAFA9C]/30 text-[10px] font-mono uppercase tracking-wider text-[#DAFA9C] font-semibold">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[10px] bg-action/10 border border-action/30 text-[10px] font-mono uppercase tracking-wider text-action font-semibold">
                               <Rocket className="w-3 h-3" />
                               <span>{badge}</span>
                             </span>
                           )}
-                          <span className="font-medium text-xs text-[#F4F4F0] leading-relaxed block">
+                          <span className="font-medium text-xs text-ink leading-relaxed block">
                             {sugText}
                           </span>
                         </div>
-                        <span className="text-[11px] text-[#8C929C] group-hover:text-[#DAFA9C] flex items-center gap-1 transition-colors font-semibold font-mono">
+                        <span className="text-[11px] text-muted group-hover:text-action flex items-center gap-1 transition-colors font-semibold font-mono">
                           <span>
                             {typeof sug === "object" && sug.cta
                               ? sug.cta
@@ -1048,16 +1047,16 @@ const AIPage = () => {
                   key={idx}
                   className={`flex items-start gap-3.5 p-4 transition-colors ${
                     isAssistant
-                      ? "bg-[#141518] border border-[#2B2E36] rounded-[4px]"
-                      : "bg-[#0B0C0E] border border-[#22242A] rounded-[4px]"
+                      ? "bg-surface border border-line rounded-[10px]"
+                      : "bg-well border border-hairline rounded-[10px]"
                   }`}
                 >
                   {/* Avatar Icon */}
                   <div
-                    className={`p-1.5 rounded-[4px] border shrink-0 ${
+                    className={`p-1.5 rounded-[10px] border shrink-0 ${
                       isAssistant
-                        ? "bg-[#0B0C0E] text-[#DAFA9C] border-[#2B2E36]"
-                        : "bg-[#17181B] text-[#F4F4F0] border-[#2B2E36]"
+                        ? "bg-well text-action border-line"
+                        : "bg-tint text-ink border-line"
                     }`}
                   >
                     {isAssistant ? <Bot className="w-4 h-4" /> : <User className="w-4 h-4" />}
@@ -1066,19 +1065,19 @@ const AIPage = () => {
                   {/* Message Column */}
                   <div className="flex-1 space-y-2 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold font-mono uppercase tracking-wider text-[#8C929C]">
+                      <span className="text-[11px] font-bold font-mono uppercase tracking-wider text-muted">
                         {isAssistant ? "FirstMate" : "You"}
                       </span>
                     </div>
 
-                    <div className="text-xs text-[#F4F4F0] leading-relaxed break-words">
+                    <div className="text-xs text-ink leading-relaxed break-words">
                       {isAssistant ? renderMarkdown(msg.content) : msg.content}
                     </div>
 
                     {/* Quick-Pick Tech Stack Chips when FirstMate asks for stack */}
                     {isAssistant && msg.needsTechStack && idx === messages.length - 1 && !isLoading && (
-                      <div className="pt-2.5 border-t border-[#22242A] space-y-2">
-                        <span className="text-[11px] text-[#8C929C] font-mono uppercase tracking-wider font-semibold block">
+                      <div className="pt-2.5 border-t border-hairline space-y-2">
+                        <span className="text-[11px] text-muted font-mono uppercase tracking-wider font-semibold block">
                           Pick your stack or area:
                         </span>
                         <div className="flex flex-wrap gap-1.5">
@@ -1097,7 +1096,7 @@ const AIPage = () => {
                               type="button"
                               disabled={isLoading || outOfMessages}
                               onClick={() => handleSuggestionClick(chip.prompt)}
-                              className="px-2.5 py-1 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] hover:border-[#DAFA9C] text-[11px] font-mono text-[#F4F4F0] hover:text-[#DAFA9C] transition-colors cursor-pointer disabled:opacity-40"
+                              className="px-2.5 py-1 rounded-[10px] bg-well border border-line hover:border-action text-[11px] font-mono text-ink hover:text-action transition-colors cursor-pointer disabled:opacity-40"
                             >
                               {chip.label}
                             </button>
@@ -1108,15 +1107,15 @@ const AIPage = () => {
 
                     {/* Matched Open-Source Issues Cards */}
                     {isAssistant && Array.isArray(msg.matchedIssues) && msg.matchedIssues.length > 0 && (
-                      <div className="pt-3 border-t border-[#22242A] space-y-2.5">
+                      <div className="pt-3 border-t border-hairline space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] text-[#DAFA9C] font-bold uppercase tracking-wider font-mono inline-flex items-center gap-1.5">
+                          <span className="text-[11px] text-action font-bold uppercase tracking-wider font-mono inline-flex items-center gap-1.5">
                             <Compass className="w-3.5 h-3.5" />
                             <span>Matched Open Issues ({msg.matchedIssues.length})</span>
                           </span>
                           <Link
                             to="/explore"
-                            className="text-[11px] font-mono text-[#8C929C] hover:text-[#DAFA9C] transition-colors inline-flex items-center gap-1"
+                            className="text-[11px] font-mono text-muted hover:text-action transition-colors inline-flex items-center gap-1"
                           >
                             <span>Browse all in Explore</span>
                             <ChevronRight className="w-3 h-3" />
@@ -1128,27 +1127,27 @@ const AIPage = () => {
                             const sourceMeta = {
                               community: {
                                 label: "Community",
-                                cls: "bg-[#DAFA9C]/10 border-[#DAFA9C]/35 text-[#DAFA9C]",
+                                cls: "bg-action/10 border-action/35 text-action",
                               },
                               startup: {
                                 label: "Startup Org",
-                                cls: "bg-[#38BDF8]/10 border-[#38BDF8]/35 text-[#38BDF8]",
+                                cls: "bg-info/10 border-info/35 text-info",
                               },
                               trusted: {
                                 label: "Trusted Repo",
-                                cls: "bg-[#34D399]/10 border-[#34D399]/35 text-[#34D399]",
+                                cls: "bg-positive/10 border-positive/35 text-positive",
                               },
                               trending: {
                                 label: "Trending",
-                                cls: "bg-[#F59E0B]/10 border-[#F59E0B]/35 text-[#F59E0B]",
+                                cls: "bg-warning/10 border-warning/35 text-warning",
                               },
                               github: {
                                 label: "Open Source",
-                                cls: "bg-[#141518] border-[#2B2E36] text-[#A8ADB6]",
+                                cls: "bg-surface border-line text-subtle",
                               },
                             }[issue.source_type] || {
                               label: "Open Source",
-                              cls: "bg-[#141518] border-[#2B2E36] text-[#A8ADB6]",
+                              cls: "bg-surface border-line text-subtle",
                             };
 
                             const exploreHref = `/explore?repo=${encodeURIComponent(issue.repo_full_name)}${
@@ -1158,22 +1157,22 @@ const AIPage = () => {
                             return (
                               <div
                                 key={issue.id || issue.issue_url}
-                                className="p-3 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] hover:border-[#DAFA9C]/50 transition-colors space-y-2"
+                                className="p-3 rounded-[10px] bg-well border border-line hover:border-action/50 transition-colors space-y-2"
                               >
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="min-w-0 space-y-1">
-                                    <div className="flex items-center gap-1.5 flex-wrap text-[10px] font-mono text-[#8C929C]">
+                                    <div className="flex items-center gap-1.5 flex-wrap text-[10px] font-mono text-muted">
                                       <span
-                                        className={`px-1.5 py-0.5 rounded-[4px] border uppercase tracking-wider font-semibold ${sourceMeta.cls}`}
+                                        className={`px-1.5 py-0.5 rounded-[10px] border uppercase tracking-wider font-semibold ${sourceMeta.cls}`}
                                       >
                                         {sourceMeta.label}
                                       </span>
-                                      <span className="text-[#A8ADB6] font-semibold truncate">
+                                      <span className="text-subtle font-semibold truncate">
                                         {issue.repo_full_name}
                                         {issue.issue_number ? ` #${issue.issue_number}` : ""}
                                       </span>
                                       {issue.language && (
-                                        <span className="px-1.5 py-0.5 rounded-[4px] bg-[#141518] border border-[#22242A] text-[#A8ADB6]">
+                                        <span className="px-1.5 py-0.5 rounded-[10px] bg-surface border border-hairline text-subtle">
                                           {issue.language}
                                         </span>
                                       )}
@@ -1182,7 +1181,7 @@ const AIPage = () => {
                                       href={issue.issue_url}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-xs font-semibold text-[#F4F4F0] hover:text-[#DAFA9C] transition-colors leading-snug block"
+                                      className="text-xs font-semibold text-ink hover:text-action transition-colors leading-snug block"
                                     >
                                       {issue.title}
                                     </a>
@@ -1194,7 +1193,7 @@ const AIPage = () => {
                                     {issue.labels.slice(0, 4).map((lbl) => (
                                       <span
                                         key={lbl}
-                                        className="px-1.5 py-0.5 rounded-[4px] bg-[#141518] border border-[#22242A] text-[10px] font-mono text-[#A8ADB6]"
+                                        className="px-1.5 py-0.5 rounded-[10px] bg-surface border border-hairline text-[10px] font-mono text-subtle"
                                       >
                                         {lbl}
                                       </span>
@@ -1202,11 +1201,11 @@ const AIPage = () => {
                                   </div>
                                 )}
 
-                                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#22242A] text-[10px] font-mono text-[#8C929C]">
+                                <div className="flex items-center justify-between gap-2 pt-2 border-t border-hairline text-[10px] font-mono text-muted">
                                   <div className="flex items-center gap-3 tabular-nums">
                                     {issue.repo_stars > 0 && (
-                                      <span className="inline-flex items-center gap-1 text-[#A8ADB6]">
-                                        <Star className="w-3 h-3 text-[#DAFA9C]" />
+                                      <span className="inline-flex items-center gap-1 text-subtle">
+                                        <Star className="w-3 h-3 text-action" />
                                         {issue.repo_stars >= 1000
                                           ? `${(issue.repo_stars / 1000).toFixed(1)}k`
                                           : issue.repo_stars.toLocaleString()}
@@ -1214,7 +1213,7 @@ const AIPage = () => {
                                     )}
                                     <span
                                       className={`inline-flex items-center gap-1 ${
-                                        issue.comments_count === 0 ? "text-[#34D399]" : "text-[#A8ADB6]"
+                                        issue.comments_count === 0 ? "text-positive" : "text-subtle"
                                       }`}
                                     >
                                       <MessageSquare className="w-3 h-3" />
@@ -1243,13 +1242,13 @@ const AIPage = () => {
                                           );
                                         }
                                       }}
-                                      className="text-[#A8ADB6] hover:text-[#F4F4F0] transition-colors cursor-pointer"
+                                      className="text-subtle hover:text-ink transition-colors cursor-pointer"
                                     >
                                       Work on this
                                     </button>
                                     <Link
                                       to={exploreHref}
-                                      className="text-[#A8ADB6] hover:text-[#DAFA9C] transition-colors"
+                                      className="text-subtle hover:text-action transition-colors"
                                     >
                                       Explore
                                     </Link>
@@ -1257,7 +1256,7 @@ const AIPage = () => {
                                       href={issue.issue_url}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-[#DAFA9C] hover:underline font-semibold"
+                                      className="inline-flex items-center gap-1 text-action hover:underline font-semibold"
                                     >
                                       <span>GitHub</span>
                                       <ExternalLink className="w-2.5 h-2.5" />
@@ -1273,15 +1272,15 @@ const AIPage = () => {
 
                     {/* Matched Startup Orgs Cards */}
                     {isAssistant && Array.isArray(msg.startupOrgs) && msg.startupOrgs.length > 0 && (
-                      <div className="pt-3 border-t border-[#22242A] space-y-2.5">
+                      <div className="pt-3 border-t border-hairline space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] text-[#DAFA9C] font-bold uppercase tracking-wider font-mono inline-flex items-center gap-1.5">
+                          <span className="text-[11px] text-action font-bold uppercase tracking-wider font-mono inline-flex items-center gap-1.5">
                             <Rocket className="w-3.5 h-3.5" />
                             <span>Matched Startup Orgs ({msg.startupOrgs.length})</span>
                           </span>
                           <Link
                             to="/explore"
-                            className="text-[11px] font-mono text-[#8C929C] hover:text-[#DAFA9C] transition-colors inline-flex items-center gap-1"
+                            className="text-[11px] font-mono text-muted hover:text-action transition-colors inline-flex items-center gap-1"
                           >
                             <span>Browse all in Explore</span>
                             <ChevronRight className="w-3 h-3" />
@@ -1292,14 +1291,14 @@ const AIPage = () => {
                           {msg.startupOrgs.map((org) => (
                             <div
                               key={org.id || org.github_name}
-                              className="p-3 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] hover:border-[#DAFA9C]/50 transition-colors flex flex-col justify-between gap-2"
+                              className="p-3 rounded-[10px] bg-well border border-line hover:border-action/50 transition-colors flex flex-col justify-between gap-2"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-center gap-2 min-w-0">
                                   <img
                                     src={`https://github.com/${org.github_name}.png?size=40`}
                                     alt={org.display_name || org.github_name}
-                                    className="w-7 h-7 rounded-[4px] border border-[#22242A] bg-[#141518] object-cover shrink-0"
+                                    className="w-7 h-7 rounded-[10px] border border-hairline bg-surface object-cover shrink-0"
                                     onError={(e) => {
                                       e.currentTarget.style.display = "none";
                                     }}
@@ -1309,31 +1308,31 @@ const AIPage = () => {
                                       href={org.github_url || `https://github.com/${org.github_name}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-xs font-semibold text-[#F4F4F0] hover:text-[#DAFA9C] transition-colors truncate block"
+                                      className="text-xs font-semibold text-ink hover:text-action transition-colors truncate block"
                                     >
                                       {org.display_name || org.github_name}
                                     </a>
-                                    <span className="text-[10px] font-mono text-[#8C929C] truncate block">
+                                    <span className="text-[10px] font-mono text-muted truncate block">
                                       @{org.github_name}
                                     </span>
                                   </div>
                                 </div>
                                 {org.category && (
-                                  <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[4px] bg-[#141518] border border-[#2B2E36] text-[#DAFA9C] shrink-0">
+                                  <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[10px] bg-surface border border-line text-action shrink-0">
                                     {org.category}
                                   </span>
                                 )}
                               </div>
 
-                              <p className="text-[11px] text-[#A8ADB6] leading-relaxed line-clamp-2">
+                              <p className="text-[11px] text-subtle leading-relaxed line-clamp-2">
                                 {org.description}
                               </p>
 
-                              <div className="flex items-center justify-between pt-2 border-t border-[#22242A] text-[10px] font-mono text-[#8C929C]">
+                              <div className="flex items-center justify-between pt-2 border-t border-hairline text-[10px] font-mono text-muted">
                                 <div className="flex items-center gap-2.5 tabular-nums">
                                   {org.stars != null && (
-                                    <span className="inline-flex items-center gap-1 text-[#A8ADB6]">
-                                      <Star className="w-3 h-3 text-[#DAFA9C]" />
+                                    <span className="inline-flex items-center gap-1 text-subtle">
+                                      <Star className="w-3 h-3 text-action" />
                                       {org.stars >= 1000
                                         ? `${(org.stars / 1000).toFixed(1)}k`
                                         : org.stars.toLocaleString()}
@@ -1353,7 +1352,7 @@ const AIPage = () => {
                                       href={org.website}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-[#8C929C] hover:text-[#F4F4F0] transition-colors"
+                                      className="text-muted hover:text-ink transition-colors"
                                       title="Visit website"
                                     >
                                       Site
@@ -1363,7 +1362,7 @@ const AIPage = () => {
                                     href={org.github_url || `https://github.com/${org.github_name}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-[#DAFA9C] hover:underline font-semibold"
+                                    className="inline-flex items-center gap-1 text-action hover:underline font-semibold"
                                   >
                                     <span>GitHub</span>
                                     <ExternalLink className="w-2.5 h-2.5" />
@@ -1378,8 +1377,8 @@ const AIPage = () => {
 
                     {/* Sources Section */}
                     {isAssistant && msg.sources && msg.sources.length > 0 && (
-                      <div className="pt-3 border-t border-[#22242A] space-y-1.5">
-                        <span className="text-[11px] text-[#8C929C] font-bold uppercase tracking-wider block font-mono">
+                      <div className="pt-3 border-t border-hairline space-y-1.5">
+                        <span className="text-[11px] text-muted font-bold uppercase tracking-wider block font-mono">
                           Related Guides:
                         </span>
                         <div className="flex flex-wrap gap-2">
@@ -1394,7 +1393,7 @@ const AIPage = () => {
                                 href={src.path}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] bg-[#0B0C0E] text-[11px] text-[#A8ADB6] border border-[#2B2E36] hover:border-[#DAFA9C] hover:text-[#F4F4F0] transition-colors font-mono"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[10px] bg-well text-[11px] text-subtle border border-line hover:border-action hover:text-ink transition-colors font-mono"
                               >
                                 <span>{src.title || src.source}</span>
                                 <ExternalLink className="w-3 h-3 opacity-70" />
@@ -1402,7 +1401,7 @@ const AIPage = () => {
                             ) : (
                               <div
                                 key={srcIdx}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] bg-[#0B0C0E] text-[11px] text-[#A8ADB6] border border-[#22242A] font-mono"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[10px] bg-well text-[11px] text-subtle border border-hairline font-mono"
                               >
                                 <span>{src.title || src.source}</span>
                               </div>
@@ -1414,7 +1413,7 @@ const AIPage = () => {
 
                     {/* Self-Learning & Action Bar */}
                     {isAssistant && idx > 0 && (
-                      <div className="pt-2.5 mt-2 border-t border-[#22242A] flex flex-wrap items-center justify-between gap-2">
+                      <div className="pt-2.5 mt-2 border-t border-hairline flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
@@ -1422,10 +1421,10 @@ const AIPage = () => {
                             aria-label="Mark answer helpful"
                             aria-pressed={feedbackMap[idx] === "up"}
                             title="Helpful answer (trains FirstMate)"
-                            className={`flex items-center gap-1 px-2 py-1 rounded-[4px] text-[11px] transition-colors cursor-pointer ${
+                            className={`flex items-center gap-1 px-2 py-1 rounded-[10px] text-[11px] transition-colors cursor-pointer ${
                               feedbackMap[idx] === "up"
-                                ? "bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/40 font-semibold"
-                                : "text-[#8C929C] hover:text-[#F4F4F0] hover:bg-[#17181B] border border-transparent"
+                                ? "bg-positive/15 text-positive border border-positive/40 font-semibold"
+                                : "text-muted hover:text-ink hover:bg-tint border border-transparent"
                             }`}
                           >
                             <ThumbsUp className="w-3 h-3" />
@@ -1438,10 +1437,10 @@ const AIPage = () => {
                             aria-label="Mark answer unhelpful"
                             aria-pressed={feedbackMap[idx] === "down"}
                             title="Needs improvement"
-                            className={`flex items-center gap-1 px-2 py-1 rounded-[4px] text-[11px] transition-colors cursor-pointer ${
+                            className={`flex items-center gap-1 px-2 py-1 rounded-[10px] text-[11px] transition-colors cursor-pointer ${
                               feedbackMap[idx] === "down"
-                                ? "bg-[#F87171]/15 text-[#F87171] border border-[#F87171]/40 font-semibold"
-                                : "text-[#8C929C] hover:text-[#F4F4F0] hover:bg-[#17181B] border border-transparent"
+                                ? "bg-danger/15 text-danger border border-danger/40 font-semibold"
+                                : "text-muted hover:text-ink hover:bg-tint border border-transparent"
                             }`}
                           >
                             <ThumbsDown className="w-3 h-3" />
@@ -1455,7 +1454,7 @@ const AIPage = () => {
                             }}
                             aria-expanded={activeCorrectionIdx === idx}
                             title="Teach FirstMate a better solution or note"
-                            className="flex items-center gap-1 px-2 py-1 rounded-[4px] text-[11px] text-[#F59E0B] hover:bg-[#F59E0B]/10 transition-colors border border-[#F59E0B]/30 hover:border-[#F59E0B]/50 cursor-pointer"
+                            className="flex items-center gap-1 px-2 py-1 rounded-[10px] text-[11px] text-warning hover:bg-warning/10 transition-colors border border-warning/30 hover:border-warning/50 cursor-pointer"
                           >
                             <Lightbulb className="w-3 h-3" />
                             <span>Teach FirstMate</span>
@@ -1466,15 +1465,15 @@ const AIPage = () => {
                           type="button"
                           onClick={() => handleCopyMessage(msg.content, idx)}
                           aria-label="Copy assistant response"
-                          className={`flex items-center gap-1 px-2 py-1 rounded-[4px] text-[11px] transition-colors cursor-pointer ${
+                          className={`flex items-center gap-1 px-2 py-1 rounded-[10px] text-[11px] transition-colors cursor-pointer ${
                             copiedMsgIdx === idx
-                              ? "text-[#34D399]"
-                              : "text-[#8C929C] hover:text-[#F4F4F0] hover:bg-[#17181B]"
+                              ? "text-positive"
+                              : "text-muted hover:text-ink hover:bg-tint"
                           }`}
                         >
                           {copiedMsgIdx === idx ? (
                             <>
-                              <Check className="w-3 h-3 text-[#34D399]" />
+                              <Check className="w-3 h-3 text-positive" />
                               <span className="font-semibold">Copied</span>
                             </>
                           ) : (
@@ -1489,21 +1488,21 @@ const AIPage = () => {
 
                     {/* Inline "Teach FirstMate" Correction Form */}
                     {activeCorrectionIdx === idx && (
-                      <div className="mt-2.5 p-3 rounded-[4px] bg-[#0B0C0E] border border-[#F59E0B]/40 space-y-2">
+                      <div className="mt-2.5 p-3 rounded-[10px] bg-well border border-warning/40 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-semibold text-[#F59E0B] font-mono flex items-center gap-1.5">
+                          <span className="text-[11px] font-semibold text-warning font-mono flex items-center gap-1.5">
                             <Lightbulb className="w-3.5 h-3.5" />
                             <span>Teach FirstMate a Better Solution</span>
                           </span>
                           <button
                             type="button"
                             onClick={() => setActiveCorrectionIdx(null)}
-                            className="text-[11px] text-[#8C929C] hover:text-[#F4F4F0] cursor-pointer"
+                            className="text-[11px] text-muted hover:text-ink cursor-pointer"
                           >
                             Cancel
                           </button>
                         </div>
-                        <p className="text-[11px] text-[#A8ADB6]">
+                        <p className="text-[11px] text-subtle">
                           Provide a corrected terminal command, parameter tip, or clarification for future queries.
                         </p>
                         <textarea
@@ -1512,14 +1511,14 @@ const AIPage = () => {
                           value={correctionText}
                           onChange={(e) => setCorrectionText(e.target.value)}
                           placeholder="e.g. For git rebase conflicts, run: git rebase --continue after staging files..."
-                          className="w-full bg-[#141518] text-xs text-[#F4F4F0] p-2.5 rounded-[4px] border border-[#2B2E36] focus:outline-none focus:border-[#DAFA9C] font-mono resize-none placeholder:text-[#8C929C]"
+                          className="w-full bg-surface text-xs text-ink p-2.5 rounded-[10px] border border-line focus:outline-none focus:border-action font-mono resize-none placeholder:text-muted"
                         />
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => handleCorrectionSubmit(idx)}
                             disabled={!correctionText.trim()}
-                            className="px-3 py-1.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] text-[11px] font-semibold rounded-[4px] disabled:opacity-40 transition-colors flex items-center gap-1 cursor-pointer"
+                            className="px-3 py-1.5 bg-action hover:bg-action-hover text-on-action text-[11px] font-semibold rounded-[10px] disabled:opacity-40 transition-colors flex items-center gap-1 cursor-pointer"
                           >
                             <Sparkles className="w-3 h-3" />
                             <span>Save Note</span>
@@ -1534,13 +1533,13 @@ const AIPage = () => {
 
             {/* Chatbot Generation Indicator */}
             {isLoading && (
-              <div className="flex items-center gap-3.5 p-4 rounded-[4px] bg-[#141518] border border-[#2B2E36]">
-                <div className="p-1.5 rounded-[4px] border shrink-0 bg-[#0B0C0E] text-[#DAFA9C] border-[#2B2E36]">
+              <div className="flex items-center gap-3.5 p-4 rounded-[10px] bg-surface border border-line">
+                <div className="p-1.5 rounded-[10px] border shrink-0 bg-well text-action border-line">
                   <Bot className="w-4 h-4" />
                 </div>
                 <div className="flex items-center gap-2.5">
-                  <Loader2 className="w-3.5 h-3.5 text-[#DAFA9C] animate-spin" />
-                  <span className="text-xs font-mono text-[#A8ADB6]">
+                  <Loader2 className="w-3.5 h-3.5 text-action animate-spin" />
+                  <span className="text-xs font-mono text-subtle">
                     {loadingStatus}
                   </span>
                 </div>
@@ -1552,26 +1551,26 @@ const AIPage = () => {
         </div>
 
         {/* Floating Composer */}
-        <div className="sticky bottom-14 lg:bottom-0 left-0 right-0 p-4 md:p-6 bg-gradient-to-t from-[#0F0F0F] via-[#0F0F0F]/95 to-transparent z-20">
+        <div className="sticky bottom-14 lg:bottom-0 left-0 right-0 p-4 md:p-6 bg-gradient-to-t from-paper via-paper/95 to-transparent z-20">
           <div className="max-w-3xl mx-auto">
             {outOfMessages ? (
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 bg-[#141518] border border-[#F59E0B]/40 rounded-[4px] p-4 shadow-2xl">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 bg-surface border border-warning/40 rounded-[10px] p-4 shadow-2xl">
                 <div className="flex items-start gap-3 flex-1 min-w-0">
-                  <div className="p-1.5 rounded-[4px] border border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B] shrink-0">
+                  <div className="p-1.5 rounded-[10px] border border-warning/40 bg-warning/10 text-warning shrink-0">
                     <Lock className="w-4 h-4" />
                   </div>
                   <div className="space-y-0.5 min-w-0">
-                    <p className="text-xs font-bold text-[#F4F4F0]">
+                    <p className="text-xs font-bold text-ink">
                       Daily free limit reached
                     </p>
-                    <p className="text-[11px] text-[#A8ADB6] leading-relaxed">
+                    <p className="text-[11px] text-subtle leading-relaxed">
                       You&apos;ve used all {limit} FirstMate messages for today. Resets at midnight UTC — or go unlimited now.
                     </p>
                   </div>
                 </div>
                 <Link
                   to="/support"
-                  className="flex items-center justify-center gap-1.5 px-4 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors shrink-0"
+                  className="flex items-center justify-center gap-1.5 px-4 py-2 bg-action hover:bg-action-hover text-on-action rounded-[10px] text-xs font-semibold transition-colors shrink-0"
                 >
                   <Crown className="w-3.5 h-3.5" />
                   <span>Go unlimited — $9/mo</span>
@@ -1580,7 +1579,7 @@ const AIPage = () => {
             ) : (
               <form
                 onSubmit={handleSubmit}
-                className="relative flex items-center bg-[#141518] border border-[#2B2E36] focus-within:border-[#DAFA9C] rounded-[4px] p-1.5 pr-2 shadow-2xl transition-colors"
+                className="relative flex items-center bg-surface border border-line focus-within:border-action rounded-[10px] p-1.5 pr-2 shadow-2xl transition-colors"
               >
                 <input
                   type="text"
@@ -1593,20 +1592,20 @@ const AIPage = () => {
                       : "Ask FirstMate about git commands, PR workflow, or codebase structure..."
                   }
                   disabled={isLoading}
-                  className="flex-1 bg-transparent px-3 py-2 text-xs text-[#F4F4F0] placeholder:text-[#8C929C] focus:outline-none disabled:opacity-50"
+                  className="flex-1 bg-transparent px-3 py-2 text-xs text-ink placeholder:text-muted focus:outline-none disabled:opacity-50"
                 />
                 <button
                   type="submit"
                   aria-label="Send message"
                   disabled={isLoading || !input.trim()}
-                  className="p-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] flex items-center justify-center shrink-0 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                  className="p-2 bg-action hover:bg-action-hover text-on-action rounded-[10px] flex items-center justify-center shrink-0 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                 </button>
               </form>
             )}
 
-            <p className="text-[11px] text-[#8C929C] text-center mt-3 font-mono">
+            <p className="text-[11px] text-muted text-center mt-3 font-mono">
               FirstMate can make mistakes. Verify critical git commands before running them locally.
             </p>
           </div>

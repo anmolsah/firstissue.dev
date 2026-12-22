@@ -157,8 +157,8 @@ const LogoCard = ({ item }) => {
   const [imageError, setImageError] = useState(false);
 
   return (
-    <div className="flex items-center gap-3 px-4 py-2.5 mr-3 bg-[#141518] border border-[#22242A] hover:border-[#3A3E48] rounded-[4px] transition-colors select-none shrink-0">
-      <div className="w-6 h-6 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] flex items-center justify-center p-1 shrink-0 overflow-hidden">
+    <div className="flex items-center gap-3 px-4 py-2.5 mr-3 bg-surface border border-hairline hover:border-edge rounded-[10px] transition-colors select-none shrink-0">
+      <div className="w-6 h-6 rounded-[10px] bg-well border border-hairline flex items-center justify-center p-1 shrink-0 overflow-hidden">
         {!imageError ? (
           <img
             src={item.logo}
@@ -169,18 +169,18 @@ const LogoCard = ({ item }) => {
             className="w-full h-full object-contain"
           />
         ) : (
-          <span className="text-xs font-mono font-semibold text-[#A8ADB6]">
+          <span className="text-xs font-mono font-semibold text-subtle">
             {item.fallbackInitials || item.name.slice(0, 2).toUpperCase()}
           </span>
         )}
       </div>
 
       <div className="flex flex-col text-left">
-        <span className="text-xs font-semibold text-[#F4F4F0] tracking-tight whitespace-nowrap">
+        <span className="text-xs font-semibold text-ink tracking-tight whitespace-nowrap">
           {item.name}
         </span>
         {item.subtitle && (
-          <span className="text-xs text-[#8C929C] font-mono whitespace-nowrap">
+          <span className="text-xs text-muted font-mono whitespace-nowrap">
             {item.subtitle}
           </span>
         )}
@@ -193,10 +193,10 @@ const TrustedByMarquee = () => {
   return (
     <section
       aria-label="Organizations and universities represented by contributors"
-      className="py-10 border-y border-[#22242A] bg-[#0F0F0F] overflow-hidden"
+      className="py-10 border-y border-hairline bg-paper overflow-hidden"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-5">
-        <p className="text-xs font-mono font-medium text-[#8C929C] tracking-wider uppercase text-center">
+        <p className="text-xs font-mono font-medium text-muted tracking-wider uppercase text-center">
           Used by students and contributors across
         </p>
       </div>

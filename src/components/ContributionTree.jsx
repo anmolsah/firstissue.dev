@@ -844,30 +844,30 @@ const ContributionTree = () => {
     <section
       id="contribution-tree"
       ref={containerRef}
-      className="relative z-10 py-14 sm:py-20 px-3 sm:px-6 lg:px-8 border-t border-[#22242A] bg-[#0F0F0F] overflow-hidden scroll-mt-20 select-none"
+      className="relative z-10 py-14 sm:py-20 px-3 sm:px-6 lg:px-8 border-t border-hairline bg-paper overflow-hidden scroll-mt-20 select-none"
     >
       <div className="max-w-7xl mx-auto relative z-10">
         {/* Section Header */}
         <div className="max-w-2xl mb-8">
-          <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#F4F4F0] mb-3 leading-tight text-balance">
+          <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-ink mb-3 leading-tight text-balance">
             The Contribution Tree
           </h2>
 
-          <p className="text-sm text-[#A8ADB6] leading-relaxed max-w-[60ch] text-pretty">
+          <p className="text-sm text-subtle leading-relaxed max-w-[60ch] text-pretty">
             Interactive canopy of developers who landed their first pull request via FirstIssue.dev. Zoom, inspect branches, and add your own leaf via PR.
           </p>
         </div>
 
         {/* Interactive Viewport Canvas Box */}
-        <div className="relative w-full rounded-[4px] border border-[#2B2E36] bg-[#141518] overflow-hidden flex flex-col justify-between min-h-[380px] sm:min-h-[580px]">
+        <div className="relative w-full rounded-[10px] border border-line bg-surface overflow-hidden flex flex-col justify-between min-h-[380px] sm:min-h-[580px]">
           {/* Top Command Toolbar */}
-          <div className="relative z-30 w-full p-3 sm:p-4 border-b border-[#22242A] bg-[#17181B]">
+          <div className="relative z-30 w-full p-3 sm:p-4 border-b border-hairline bg-tint">
             <div className="flex flex-col gap-2.5">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
                 {/* Search */}
                 <div className="w-full sm:flex-1 sm:max-w-md min-w-0 relative">
                   <div className="relative flex items-center">
-                    <Search className="w-3.5 h-3.5 text-[#8C929C] absolute left-3 pointer-events-none" />
+                    <Search className="w-3.5 h-3.5 text-muted absolute left-3 pointer-events-none" />
                     <input
                       id="canvas-search-input"
                       type="text"
@@ -892,10 +892,10 @@ const ContributionTree = () => {
                       onKeyDown={handleSearchKeyDown}
                       placeholder="Search contributor @handle, leaf #, or PR..."
                       aria-label="Search contributor tree"
-                      className="w-full bg-[#0B0C0E] pl-9 pr-14 py-2 rounded-[4px] font-mono text-xs text-[#F4F4F0] placeholder-[#8C929C] border border-[#2B2E36] focus:border-[#DAFA9C] focus:outline-none transition-colors"
+                      className="w-full bg-well pl-9 pr-14 py-2 rounded-[10px] font-mono text-xs text-ink placeholder-muted border border-line focus:border-action focus:outline-none transition-colors"
                     />
                     <div className="absolute right-2 flex items-center gap-1 pointer-events-none">
-                      <kbd className="px-1.5 py-0.5 rounded-[4px] bg-[#17181B] font-mono text-xs text-[#A8ADB6] border border-[#2B2E36]">
+                      <kbd className="px-1.5 py-0.5 rounded-[10px] bg-tint font-mono text-xs text-subtle border border-line">
                         ⌘K
                       </kbd>
                     </div>
@@ -915,13 +915,13 @@ const ContributionTree = () => {
                   {searchFlyoutOpen && (
                     <div
                       tabIndex={-1}
-                      className="absolute top-full left-0 right-0 mt-1.5 bg-[#17181B] rounded-[4px] border border-[#2B2E36] shadow-2xl p-1.5 z-50 flex flex-col gap-1 max-h-60 overflow-y-auto"
+                      className="absolute top-full left-0 right-0 mt-1.5 bg-tint rounded-[10px] border border-line shadow-2xl p-1.5 z-50 flex flex-col gap-1 max-h-60 overflow-y-auto"
                     >
-                      <div className="px-2 py-1 font-mono text-xs text-[#8C929C] uppercase tracking-wider">
+                      <div className="px-2 py-1 font-mono text-xs text-muted uppercase tracking-wider">
                         Canopy Matches ({searchResults.length})
                       </div>
                       {searchResults.length === 0 ? (
-                        <div className="p-3 text-center text-xs text-[#8C929C] font-mono">
+                        <div className="p-3 text-center text-xs text-muted font-mono">
                           No leaf found matching &ldquo;{searchQuery}&rdquo;
                         </div>
                       ) : (
@@ -948,10 +948,10 @@ const ContributionTree = () => {
                                 onMouseDown={(e) => e.preventDefault()}
                                 onMouseEnter={() => setActiveSuggestionIndex(index)}
                                 onClick={() => locateNode(c.id)}
-                                className={`flex items-center justify-between p-2 rounded-[4px] border transition-colors text-left group cursor-pointer ${
+                                className={`flex items-center justify-between p-2 rounded-[10px] border transition-colors text-left group cursor-pointer ${
                                   isActive
-                                    ? "bg-[#1C1E23] border-[#DAFA9C]/60"
-                                    : "border-transparent hover:bg-[#1C1E23]"
+                                    ? "bg-wash border-action/60"
+                                    : "border-transparent hover:bg-wash"
                                 }`}
                               >
                                 <div className="flex items-center gap-2">
@@ -959,7 +959,7 @@ const ContributionTree = () => {
                                     src={c.avatar}
                                     alt=""
                                     aria-hidden="true"
-                                    className="w-6 h-6 rounded-full object-cover border border-[#2B2E36]"
+                                    className="w-6 h-6 rounded-full object-cover border border-line"
                                     onError={(e) => {
                                       e.target.src = `https://avatar.vercel.sh/${c.github}`;
                                     }}
@@ -968,23 +968,23 @@ const ContributionTree = () => {
                                     <div
                                       className={`text-xs font-medium transition-colors ${
                                         isActive
-                                          ? "text-[#DAFA9C]"
-                                          : "text-[#F4F4F0] group-hover:text-[#DAFA9C]"
+                                          ? "text-action"
+                                          : "text-ink group-hover:text-action"
                                       }`}
                                     >
                                       {c.name}
                                     </div>
-                                    <div className="font-mono text-xs text-[#8C929C]">
+                                    <div className="font-mono text-xs text-muted">
                                       {c.leafNumber} · @{c.github}
                                     </div>
                                   </div>
                                 </div>
                                 <span
                                   aria-hidden="true"
-                                  className={`font-mono text-xs px-2 py-0.5 rounded-[4px] bg-[#141518] border ${
+                                  className={`font-mono text-xs px-2 py-0.5 rounded-[10px] bg-surface border ${
                                     isActive
-                                      ? "border-[#DAFA9C]/40 text-[#DAFA9C]"
-                                      : "border-[#22242A] text-[#A8ADB6]"
+                                      ? "border-action/40 text-action"
+                                      : "border-hairline text-subtle"
                                   }`}
                                 >
                                   Locate
@@ -1000,17 +1000,17 @@ const ContributionTree = () => {
 
                 {/* Right Action Tools */}
                 <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
-                  <div className="flex items-center bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] p-0.5 shrink-0">
+                  <div className="flex items-center bg-well border border-line rounded-[10px] p-0.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => adjustZoom(-0.15)}
                       title="Zoom Out"
                       aria-label="Zoom out canopy"
-                      className="w-7 h-7 flex items-center justify-center rounded-[4px] text-[#A8ADB6] hover:text-[#F4F4F0] hover:bg-[#1C1E23] transition-colors cursor-pointer"
+                      className="w-7 h-7 flex items-center justify-center rounded-[10px] text-subtle hover:text-ink hover:bg-wash transition-colors cursor-pointer"
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
-                    <span className="px-1.5 font-mono text-xs text-[#A8ADB6] min-w-[44px] text-center tabular-nums select-none">
+                    <span className="px-1.5 font-mono text-xs text-subtle min-w-[44px] text-center tabular-nums select-none">
                       {Math.round(zoom * 100)}%
                     </span>
                     <button
@@ -1018,7 +1018,7 @@ const ContributionTree = () => {
                       onClick={() => adjustZoom(0.15)}
                       title="Zoom In"
                       aria-label="Zoom in canopy"
-                      className="w-7 h-7 flex items-center justify-center rounded-[4px] text-[#A8ADB6] hover:text-[#F4F4F0] hover:bg-[#1C1E23] transition-colors cursor-pointer"
+                      className="w-7 h-7 flex items-center justify-center rounded-[10px] text-subtle hover:text-ink hover:bg-wash transition-colors cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -1027,21 +1027,21 @@ const ContributionTree = () => {
                       onClick={resetZoom}
                       title="Fit to Canopy"
                       aria-label="Fit tree to viewport"
-                      className="px-2 h-7 flex items-center justify-center gap-1 rounded-[4px] text-[#A8ADB6] hover:text-[#DAFA9C] hover:bg-[#1C1E23] font-mono text-xs transition-colors cursor-pointer"
+                      className="px-2 h-7 flex items-center justify-center gap-1 rounded-[10px] text-subtle hover:text-action hover:bg-wash font-mono text-xs transition-colors cursor-pointer"
                     >
                       <Maximize2 className="w-3 h-3" />
                       <span className="hidden sm:inline">Fit</span>
                     </button>
                   </div>
 
-                  <div className="flex items-center bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] p-0.5 shrink-0">
+                  <div className="flex items-center bg-well border border-line rounded-[10px] p-0.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => setArrangement("organic")}
-                      className={`px-2.5 h-7 flex items-center gap-1.5 rounded-[4px] font-mono text-xs transition-colors cursor-pointer ${
+                      className={`px-2.5 h-7 flex items-center gap-1.5 rounded-[10px] font-mono text-xs transition-colors cursor-pointer ${
                         arrangement === "organic"
-                          ? "bg-[#1C1E23] text-[#DAFA9C] border border-[#2B2E36] font-semibold"
-                          : "text-[#A8ADB6] hover:text-[#F4F4F0]"
+                          ? "bg-wash text-action border border-line font-semibold"
+                          : "text-subtle hover:text-ink"
                       }`}
                     >
                       <Network className="w-3.5 h-3.5" />
@@ -1050,10 +1050,10 @@ const ContributionTree = () => {
                     <button
                       type="button"
                       onClick={() => setArrangement("grid")}
-                      className={`px-2.5 h-7 flex items-center gap-1.5 rounded-[4px] font-mono text-xs transition-colors cursor-pointer ${
+                      className={`px-2.5 h-7 flex items-center gap-1.5 rounded-[10px] font-mono text-xs transition-colors cursor-pointer ${
                         arrangement === "grid"
-                          ? "bg-[#1C1E23] text-[#DAFA9C] border border-[#2B2E36] font-semibold"
-                          : "text-[#A8ADB6] hover:text-[#F4F4F0]"
+                          ? "bg-wash text-action border border-line font-semibold"
+                          : "text-subtle hover:text-ink"
                       }`}
                     >
                       <Grid className="w-3.5 h-3.5" />
@@ -1063,7 +1063,7 @@ const ContributionTree = () => {
 
                   <Link
                     to="/contribution-book"
-                    className="flex items-center gap-1.5 px-3 h-8 rounded-[4px] bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] font-semibold text-xs transition-colors cursor-pointer shrink-0"
+                    className="flex items-center gap-1.5 px-3 h-8 rounded-[10px] bg-action hover:bg-action-hover text-on-action font-semibold text-xs transition-colors cursor-pointer shrink-0"
                   >
                     <GitPullRequest className="w-3.5 h-3.5" />
                     <span>Plant PR</span>
@@ -1072,9 +1072,9 @@ const ContributionTree = () => {
               </div>
 
               {/* Sub-bar: Cohort Filter Tabs & Legend */}
-              <div className="flex items-center justify-between pt-2 flex-wrap gap-2 text-xs font-mono border-t border-[#22242A]">
+              <div className="flex items-center justify-between pt-2 flex-wrap gap-2 text-xs font-mono border-t border-hairline">
                 <div className="flex flex-wrap items-center gap-1.5 py-0.5 w-full sm:w-auto">
-                  <span className="text-xs text-[#8C929C] uppercase tracking-wider mr-1 shrink-0 select-none">
+                  <span className="text-xs text-muted uppercase tracking-wider mr-1 shrink-0 select-none">
                     Cohorts:
                   </span>
                   {[
@@ -1088,10 +1088,10 @@ const ContributionTree = () => {
                       key={cohort.id}
                       type="button"
                       onClick={() => setSelectedCohort(cohort.id)}
-                      className={`px-2.5 py-1 rounded-[4px] text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                      className={`px-2.5 py-1 rounded-[10px] text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                         selectedCohort === cohort.id
-                          ? "bg-[#141518] text-[#DAFA9C] border border-[#2B2E36] font-semibold"
-                          : "bg-transparent text-[#8C929C] hover:text-[#F4F4F0] border border-transparent"
+                          ? "bg-surface text-action border border-line font-semibold"
+                          : "bg-transparent text-muted hover:text-ink border border-transparent"
                       }`}
                     >
                       {cohort.label}
@@ -1099,13 +1099,13 @@ const ContributionTree = () => {
                   ))}
                 </div>
 
-                <div className="hidden lg:flex items-center gap-4 text-xs text-[#A8ADB6] font-mono">
+                <div className="hidden lg:flex items-center gap-4 text-xs text-subtle font-mono">
                   <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
+                    <span className="w-2 h-2 rounded-full bg-warning" />
                     Genesis #001
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#34D399]" />
+                    <span className="w-2 h-2 rounded-full bg-positive" />
                     Canopy Core
                   </span>
                   <span className="flex items-center gap-1.5">
@@ -1113,7 +1113,7 @@ const ContributionTree = () => {
                     Milestones
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#DAFA9C]" />
+                    <span className="w-2 h-2 rounded-full bg-action" />
                     Fresh Sprout
                   </span>
                 </div>
@@ -1122,7 +1122,7 @@ const ContributionTree = () => {
           </div>
 
           {/* Canvas Viewport */}
-          <div className="relative w-full flex-1 h-[290px] xs:h-[330px] sm:h-[480px] md:h-[540px] min-h-[260px] sm:min-h-[480px] overflow-hidden bg-[#0B0C0E]">
+          <div className="relative w-full flex-1 h-[290px] xs:h-[330px] sm:h-[480px] md:h-[540px] min-h-[260px] sm:min-h-[480px] overflow-hidden bg-[#102938]">
             <canvas
               ref={canvasRef}
               onMouseDown={handleMouseDown}
@@ -1142,30 +1142,30 @@ const ContributionTree = () => {
             />
 
             {activeModalNode && (
-              <div className="absolute inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-4 max-w-sm w-auto sm:w-full z-40 bg-[#17181B] border border-[#2B2E36] rounded-[4px] p-4 shadow-2xl text-left max-h-[85%] overflow-y-auto">
+              <div className="absolute inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-4 max-w-sm w-auto sm:w-full z-40 bg-tint border border-line rounded-[10px] p-4 shadow-2xl text-left max-h-[85%] overflow-y-auto">
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-3">
                     <div className="relative">
                       <img
                         src={activeModalNode.avatar}
                         alt={activeModalNode.name}
-                        className="w-11 h-11 rounded-full object-cover border-2 border-[#DAFA9C]"
+                        className="w-11 h-11 rounded-full object-cover border-2 border-action"
                         onError={(e) => {
                           e.target.src = `https://avatar.vercel.sh/${activeModalNode.github}`;
                         }}
                       />
                       {activeModalNode.tier === "gold" && (
-                        <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#F59E0B] flex items-center justify-center text-[#0F0F0F]">
-                          <Star className="w-2.5 h-2.5 fill-[#0F0F0F]" />
+                        <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-warning flex items-center justify-center text-on-action">
+                          <Star className="w-2.5 h-2.5 fill-paper" />
                         </div>
                       )}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-semibold text-[#F4F4F0] leading-tight">
+                        <h3 className="text-sm font-semibold text-ink leading-tight">
                           {activeModalNode.name}
                         </h3>
-                        <span className="font-mono text-xs px-1.5 py-0.5 rounded-[4px] bg-[#141518] text-[#DAFA9C] border border-[#2B2E36]">
+                        <span className="font-mono text-xs px-1.5 py-0.5 rounded-[10px] bg-surface text-action border border-line">
                           {activeModalNode.leafNumber}
                         </span>
                       </div>
@@ -1173,7 +1173,7 @@ const ContributionTree = () => {
                         href={`https://github.com/${activeModalNode.github}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-mono text-xs text-[#A8ADB6] hover:text-[#DAFA9C] transition-colors flex items-center gap-1 mt-0.5"
+                        className="font-mono text-xs text-subtle hover:text-action transition-colors flex items-center gap-1 mt-0.5"
                       >
                         @{activeModalNode.github}
                         <ExternalLink className="w-3 h-3" />
@@ -1188,35 +1188,35 @@ const ContributionTree = () => {
                       setHoveredNode(null);
                     }}
                     aria-label="Close contributor inspector"
-                    className="p-1 rounded-[4px] text-[#8C929C] hover:text-[#F4F4F0] hover:bg-[#1C1E23] transition-colors cursor-pointer"
+                    className="p-1 rounded-[10px] text-muted hover:text-ink hover:bg-wash transition-colors cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
                 <div className="mb-3">
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] bg-[#141518] border border-[#22242A] font-mono text-xs text-[#F4F4F0]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[10px] bg-surface border border-hairline font-mono text-xs text-ink">
+                    <span className="w-1.5 h-1.5 rounded-full bg-positive" />
                     {activeModalNode.cohortLabel}
                   </span>
                 </div>
 
-                <div className="bg-[#0B0C0E] border border-[#22242A] rounded-[4px] p-3 mb-3 font-mono">
-                  <div className="text-xs font-medium text-[#DAFA9C] mb-1 line-clamp-2">
+                <div className="bg-well border border-hairline rounded-[10px] p-3 mb-3 font-mono">
+                  <div className="text-xs font-medium text-action mb-1 line-clamp-2">
                     {activeModalNode.prTitle}
                   </div>
-                  <div className="flex items-center justify-between text-xs text-[#8C929C] pt-1.5 border-t border-[#22242A]">
-                    <span className="text-[#A8ADB6]">{activeModalNode.diff}</span>
+                  <div className="flex items-center justify-between text-xs text-muted pt-1.5 border-t border-hairline">
+                    <span className="text-subtle">{activeModalNode.diff}</span>
                     <span>{activeModalNode.plantedAt}</span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between py-1.5 px-2.5 rounded-[4px] bg-[#34D399]/10 border border-[#34D399]/30 mb-3">
-                  <div className="flex items-center gap-1.5 text-[#34D399] font-mono text-xs">
+                <div className="flex items-center justify-between py-1.5 px-2.5 rounded-[10px] bg-positive/10 border border-positive/30 mb-3">
+                  <div className="flex items-center gap-1.5 text-positive font-mono text-xs">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>Verified Merge PR</span>
                   </div>
-                  <span className="font-mono text-xs text-[#34D399] font-semibold">
+                  <span className="font-mono text-xs text-positive font-semibold">
                     {activeModalNode.hash}
                   </span>
                 </div>
@@ -1226,7 +1226,7 @@ const ContributionTree = () => {
                     href={`https://github.com/${activeModalNode.github}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 py-2 px-3 rounded-[4px] bg-[#141518] hover:bg-[#1C1E23] border border-[#2B2E36] text-[#F4F4F0] text-xs font-mono font-medium text-center transition-colors flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2 px-3 rounded-[10px] bg-surface hover:bg-wash border border-line text-ink text-xs font-mono font-medium text-center transition-colors flex items-center justify-center gap-1.5"
                   >
                     <span>GitHub</span>
                     <ExternalLink className="w-3 h-3" />
@@ -1235,7 +1235,7 @@ const ContributionTree = () => {
                     type="button"
                     onClick={() => handleApplaud(activeModalNode.id)}
                     title="Send appreciation"
-                    className="py-2 px-3 rounded-[4px] bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] text-xs font-mono font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="py-2 px-3 rounded-[10px] bg-action hover:bg-action-hover text-on-action text-xs font-mono font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Heart className="w-3.5 h-3.5" />
                     <span>+{sproutCount[activeModalNode.id] || 1}</span>
@@ -1245,31 +1245,31 @@ const ContributionTree = () => {
             )}
           </div>
 
-          <div className="relative z-30 w-full px-3 py-2.5 border-t border-[#22242A] bg-[#17181B] flex items-center justify-between text-xs font-mono text-[#8C929C]">
+          <div className="relative z-30 w-full px-3 py-2.5 border-t border-hairline bg-tint flex items-center justify-between text-xs font-mono text-muted">
             <span className="hidden xs:inline">Drag to pan · Pinch or scroll to zoom</span>
             <span className="xs:hidden">Pan &amp; tap to inspect</span>
             <button
               type="button"
               onClick={resetZoom}
               title="Re-center View"
-              className="px-3 py-1 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] hover:border-[#3A3E48] text-[#F4F4F0] font-mono text-xs transition-colors cursor-pointer flex items-center gap-1.5 ml-auto"
+              className="px-3 py-1 rounded-[10px] bg-well border border-line hover:border-edge text-ink font-mono text-xs transition-colors cursor-pointer flex items-center gap-1.5 ml-auto"
             >
-              <Maximize2 className="w-3.5 h-3.5 text-[#DAFA9C]" />
+              <Maximize2 className="w-3.5 h-3.5 text-action" />
               <span>Center</span>
             </button>
           </div>
         </div>
 
-        <div className="mt-6 bg-[#141518] border border-[#22242A] rounded-[4px] p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+        <div className="mt-6 bg-surface border border-hairline rounded-[10px] p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <Sprout className="w-5 h-5 text-[#DAFA9C] shrink-0" />
+            <Sprout className="w-5 h-5 text-action shrink-0" />
             <div className="min-w-0">
-              <h3 className="text-xs font-semibold text-[#F4F4F0] uppercase tracking-wider font-mono">
+              <h3 className="text-xs font-semibold text-ink uppercase tracking-wider font-mono">
                 Add Your Leaf via Pull Request
               </h3>
-              <p className="text-xs text-[#A8ADB6]">
+              <p className="text-xs text-subtle">
                 Follow our interactive Contribution Book to add your handle to{" "}
-                <code className="text-[#DAFA9C] font-mono">
+                <code className="text-action font-mono">
                   src/data/contributors.json
                 </code>
                 .
@@ -1279,7 +1279,7 @@ const ContributionTree = () => {
 
           <Link
             to="/contribution-book"
-            className="w-full sm:w-auto px-4 py-2.5 text-xs font-semibold text-[#0F0F0F] bg-[#DAFA9C] hover:bg-[#C7F275] rounded-[4px] transition-colors text-center flex items-center justify-center gap-1.5 shrink-0"
+            className="w-full sm:w-auto px-4 py-2.5 text-xs font-semibold text-on-action bg-action hover:bg-action-hover rounded-[10px] transition-colors text-center flex items-center justify-center gap-1.5 shrink-0"
           >
             <span>Open Contribution Book</span>
             <ArrowRight className="w-3.5 h-3.5" />

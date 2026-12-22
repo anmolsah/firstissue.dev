@@ -72,29 +72,29 @@ const ContactFormModal = ({ isOpen, onClose }) => {
       aria-modal="true"
       aria-labelledby="contact-support-title"
     >
-      <div className="relative w-full max-w-md bg-[#141518] border border-[#2B2E36] rounded-[4px] shadow-2xl">
+      <div className="relative w-full max-w-md bg-surface border border-line rounded-[10px] shadow-2xl">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close contact dialog"
-          className="absolute top-4 right-4 p-1.5 text-[#A8ADB6] hover:text-[#F4F4F0] transition-colors rounded-[4px] hover:bg-[#1C1E23]"
+          className="absolute top-4 right-4 p-1.5 text-subtle hover:text-ink transition-colors rounded-[10px] hover:bg-wash"
         >
           <X className="w-4 h-4" />
         </button>
 
-        <div className="p-6 border-b border-[#22242A]">
+        <div className="p-6 border-b border-hairline">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-9 h-9 bg-[#17181B] border border-[#2B2E36] rounded-[4px] flex items-center justify-center">
-              <Mail className="w-4 h-4 text-[#DAFA9C]" />
+            <div className="w-9 h-9 bg-tint border border-line rounded-[10px] flex items-center justify-center">
+              <Mail className="w-4 h-4 text-action" />
             </div>
             <h2
               id="contact-support-title"
-              className="text-lg font-semibold text-[#F4F4F0]"
+              className="text-lg font-semibold text-ink"
             >
               Contact Support
             </h2>
           </div>
-          <p className="text-xs text-[#A8ADB6]">
+          <p className="text-xs text-subtle">
             Questions, billing requests, or repository feedback — we reply as quickly as possible.
           </p>
         </div>
@@ -103,12 +103,12 @@ const ContactFormModal = ({ isOpen, onClose }) => {
           <div>
             <label
               htmlFor="contact-name"
-              className="block text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+              className="block text-xs font-semibold text-subtle uppercase tracking-wider mb-1.5"
             >
               Your Name
             </label>
             <div className="relative">
-              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8C929C]" />
+              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
               <input
                 type="text"
                 id="contact-name"
@@ -117,7 +117,7 @@ const ContactFormModal = ({ isOpen, onClose }) => {
                 onChange={handleChange}
                 required
                 placeholder="Alex Rivera"
-                className="w-full bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] py-2.5 pl-10 pr-4 text-xs text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors"
+                className="w-full bg-well border border-line rounded-[10px] py-2.5 pl-10 pr-4 text-xs text-ink placeholder-muted focus:outline-none focus:border-action transition-colors"
               />
             </div>
           </div>
@@ -125,12 +125,12 @@ const ContactFormModal = ({ isOpen, onClose }) => {
           <div>
             <label
               htmlFor="contact-email"
-              className="block text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+              className="block text-xs font-semibold text-subtle uppercase tracking-wider mb-1.5"
             >
               Email Address
             </label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8C929C]" />
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
               <input
                 type="email"
                 id="contact-email"
@@ -139,7 +139,7 @@ const ContactFormModal = ({ isOpen, onClose }) => {
                 onChange={handleChange}
                 required
                 placeholder="alex@example.com"
-                className="w-full bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] py-2.5 pl-10 pr-4 text-xs text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors"
+                className="w-full bg-well border border-line rounded-[10px] py-2.5 pl-10 pr-4 text-xs text-ink placeholder-muted focus:outline-none focus:border-action transition-colors"
               />
             </div>
           </div>
@@ -147,12 +147,12 @@ const ContactFormModal = ({ isOpen, onClose }) => {
           <div>
             <label
               htmlFor="contact-message"
-              className="block text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+              className="block text-xs font-semibold text-subtle uppercase tracking-wider mb-1.5"
             >
               Message
             </label>
             <div className="relative">
-              <MessageSquare className="absolute left-3 top-3 w-4 h-4 text-[#8C929C]" />
+              <MessageSquare className="absolute left-3 top-3 w-4 h-4 text-muted" />
               <textarea
                 id="contact-message"
                 name="message"
@@ -161,7 +161,7 @@ const ContactFormModal = ({ isOpen, onClose }) => {
                 required
                 rows="5"
                 placeholder="Describe your question or issue..."
-                className="w-full bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] py-2.5 pl-10 pr-4 text-xs text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors resize-none"
+                className="w-full bg-well border border-line rounded-[10px] py-2.5 pl-10 pr-4 text-xs text-ink placeholder-muted focus:outline-none focus:border-action transition-colors resize-none"
               />
             </div>
           </div>
@@ -169,11 +169,11 @@ const ContactFormModal = ({ isOpen, onClose }) => {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full px-5 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="w-full px-5 py-2.5 bg-action hover:bg-action-hover text-on-action rounded-[10px] text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {isSubmitting ? (
               <>
-                <div className="w-4 h-4 border-2 border-[#0F0F0F]/30 border-t-[#0F0F0F] rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-paper/30 border-t-paper rounded-full animate-spin" />
                 Sending...
               </>
             ) : (

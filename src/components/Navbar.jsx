@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { Menu, X, ArrowUpRight } from "lucide-react";
+import { Menu, X, Star } from "lucide-react";
+import { ThemeToggle } from "./Valley";
 import { BrandLogo } from "./BrandMark";
 
 const Navbar = ({ user, signOut }) => {
@@ -15,7 +16,9 @@ const Navbar = ({ user, signOut }) => {
   };
 
   const isActive = (path) =>
-    path === "/" ? location.pathname === "/" : location.pathname.startsWith(path);
+    path === "/"
+      ? location.pathname === "/"
+      : location.pathname.startsWith(path);
 
   const publicLinks = [
     { to: "/explore", label: "Explore" },
@@ -23,141 +26,104 @@ const Navbar = ({ user, signOut }) => {
     { to: "/firstmate", label: "FirstMate" },
     { to: "/docs", label: "Docs" },
     { to: "/support", label: "Support" },
+    { to: "/sponsorship", label: "Sponsorship" },
   ];
 
   const authLinks = [
     { to: "/explore", label: "Explore" },
     { to: "/contribution-book", label: "Contribution Book" },
     { to: "/firstmate", label: "FirstMate" },
-    { to: "/docs", label: "Docs" },
+    { to: "/badges", label: "Badges" },
     { to: "/bookmarks", label: "Bookmarks" },
     { to: "/status", label: "Status" },
     { to: "/profile", label: "Profile" },
   ];
 
-  const currentLinks = user ? authLinks : publicLinks;
-
+  const links = user ? authLinks : publicLinks;
+  const menu = React.useRef(null);
+  React.useEffect(() => {
+    setIsOpen(false);
+  }, [location.pathname]);
+  const renderLink = ({ to, label }) => (
+    <Link
+      key={to}
+      to={to}
+      onClick={() => setIsOpen(false)}
+      aria-current={isActive(to) ? "page" : undefined}
+      className="flex items-center py-3 lg:py-0 lg:h-full hover:text-action"
+    >
+      {label}
+    </Link>
+  );
   return (
-    <header role="banner" className="fixed top-0 w-full z-50 bg-[#0F0F0F] border-b border-[#22242A]">
-      <nav aria-label="Primary navigation" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-[68px]">
-          <Link
-            to="/"
-            onClick={() => setIsOpen(false)}
-            className="flex items-center hover:opacity-90 transition-opacity"
-          >
-            <BrandLogo size="sm" />
-          </Link>
-
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-6">
-            {currentLinks.map((link) => {
-              const active = isActive(link.to);
-              return (
-                <Link
-                  key={link.label}
-                  to={link.to}
-                  aria-current={active ? "page" : undefined}
-                  className={`text-[13px] font-medium transition-colors ${
-                    active
-                      ? "text-[#F4F4F0]"
-                      : "text-[#A8ADB6] hover:text-[#F4F4F0]"
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-          </div>
-
-          {/* Auth Actions */}
-          <div className="hidden md:flex items-center gap-3">
-            {user ? (
-              <>
-                <Link
-                  to="/explore"
-                  className="px-3.5 py-2 text-xs font-semibold text-[#0F0F0F] bg-[#DAFA9C] hover:bg-[#C7F275] rounded-[4px] transition-colors inline-flex items-center gap-1"
-                >
-                  Workspace
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="px-3 py-2 text-xs font-medium text-[#A8ADB6] hover:text-[#F4F4F0] bg-[#141518] border border-[#2B2E36] hover:border-[#3A3E48] rounded-[4px] transition-colors"
-                >
-                  Sign Out
-                </button>
-              </>
-            ) : (
-              <Link
-                to="/login"
-                className="px-4 py-2 text-[13px] font-semibold text-[#0F0F0F] bg-[#DAFA9C] hover:bg-[#C7F275] rounded-[4px] transition-colors"
-              >
-                Start Contributing
-              </Link>
-            )}
-          </div>
-
-          {/* Mobile menu toggle */}
-          <div className="md:hidden">
+    <header
+      className="fixed inset-x-0 top-0 z-50 bg-surface border-b border-hairline"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && isOpen) {
+          setIsOpen(false);
+          menu.current?.focus();
+        }
+      }}
+    >
+      <nav
+        aria-label="Primary navigation"
+        className="valley-wrap valley-nav text-[15px] font-semibold"
+      >
+        <Link to="/" aria-label="FirstIssue.dev home">
+          <BrandLogo size="lg" />
+        </Link>
+        <div className="hidden lg:flex items-center gap-5 xl:gap-7 h-full">
+          {links.map(renderLink)}
+        </div>
+        <div className="flex items-center gap-1 sm:gap-3">
+          <ThemeToggle />
+          {!user && (
+            <a
+              href="https://github.com/anmolsah/firstissue.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden xl:inline-flex gap-2 items-center rounded-xl border border-line px-4 py-2 hover:bg-tint"
+            >
+              <Star size={16} /> Star
+            </a>
+          )}
+          {user ? (
             <button
               type="button"
-              onClick={() => setIsOpen(!isOpen)}
-              aria-expanded={isOpen}
-              aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-[4px] text-[#A8ADB6] hover:text-[#F4F4F0] hover:bg-[#17181B] border border-transparent hover:border-[#2B2E36] transition-colors"
+              className="text-subtle text-sm hover:text-action"
+              onClick={handleSignOut}
             >
-              {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              Sign out
             </button>
-          </div>
+          ) : (
+            <Link
+              className="bg-action text-on-action rounded-xl py-2.5 px-3 sm:px-5 text-sm hover:bg-action-hover"
+              to="/login"
+            >
+              Sign in
+            </Link>
+          )}
+          <button
+            type="button"
+            className="lg:hidden p-1 sm:p-2"
+            ref={menu}
+            aria-label="Toggle navigation"
+            aria-expanded={isOpen}
+            onClick={() => setIsOpen(!isOpen)}
+          >
+            {isOpen ? <X size={21} /> : <Menu size={21} />}
+          </button>
         </div>
-
-        {/* Mobile Navigation Panel */}
         {isOpen && (
-          <div className="md:hidden pb-5 pt-2 bg-[#141518] border-t border-[#22242A] border-b border-b-[#2B2E36] -mx-4 px-4 sm:-mx-6 sm:px-6">
-            <div className="flex flex-col space-y-1">
-              {currentLinks.map((link) => {
-                const active = isActive(link.to);
-                return (
-                  <Link
-                    key={link.label}
-                    to={link.to}
-                    onClick={() => setIsOpen(false)}
-                    aria-current={active ? "page" : undefined}
-                    className={`min-h-[44px] flex items-center px-3 rounded-[4px] text-sm font-medium transition-colors ${
-                      active
-                        ? "bg-[#1C1E23] text-[#F4F4F0] border border-[#2B2E36]"
-                        : "text-[#A8ADB6] hover:text-[#F4F4F0] hover:bg-[#17181B]"
-                    }`}
-                  >
-                    {link.label}
-                  </Link>
-                );
-              })}
-
-              <div className="h-px bg-[#22242A] my-2" />
-
-              {user ? (
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="min-h-[44px] flex items-center px-3 w-full text-left text-sm font-medium text-[#F87171] hover:bg-[#17181B] rounded-[4px] transition-colors"
-                >
-                  Sign Out
-                </button>
-              ) : (
-                <div className="flex flex-col gap-2 pt-1">
-                  <Link
-                    to="/login"
-                    onClick={() => setIsOpen(false)}
-                    className="min-h-[44px] flex items-center justify-center w-full text-sm font-semibold text-[#0F0F0F] bg-[#DAFA9C] hover:bg-[#C7F275] rounded-[4px] transition-colors"
-                  >
-                    Start Contributing
-                  </Link>
-                </div>
-              )}
-            </div>
+          <div className="absolute inset-x-0 top-full bg-surface border-y border-line px-[5%] shadow-lg max-h-[80dvh] overflow-auto lg:hidden">
+            {links.map(renderLink)}
+            {(user ? publicLinks : authLinks)
+              .filter(
+                (l) =>
+                  !links.some((item) => item.to === l.to) &&
+                  (user || l.to === "/badges"),
+              )
+              .map(renderLink)}
           </div>
         )}
       </nav>

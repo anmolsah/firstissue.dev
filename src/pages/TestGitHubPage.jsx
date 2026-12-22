@@ -112,14 +112,14 @@ const TestGitHubPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0F0F0F] text-[#F4F4F0] p-6 sm:p-8 font-sans">
+    <div className="min-h-screen bg-paper text-ink p-6 sm:p-8 font-sans">
       <div className="max-w-4xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
               GitHub Integration Diagnostics
             </h1>
-            <p className="text-xs text-[#8C929C] font-mono mt-1">
+            <p className="text-xs text-muted font-mono mt-1">
               Verify Supabase session, contributions RLS, and GitHub API token state.
             </p>
           </div>
@@ -128,7 +128,7 @@ const TestGitHubPage = () => {
             type="button"
             onClick={runTests}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold text-xs transition-colors disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-action hover:bg-action-hover text-on-action rounded-[10px] font-semibold text-xs transition-colors disabled:opacity-50 cursor-pointer"
           >
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -144,19 +144,19 @@ const TestGitHubPage = () => {
             {Object.entries(results).map(([testName, result]) => (
               <div
                 key={testName}
-                className="bg-[#141518] border border-[#2B2E36] rounded-[4px] p-5"
+                className="bg-surface border border-line rounded-[10px] p-5"
               >
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-base font-mono font-semibold capitalize text-[#F4F4F0]">
+                  <h2 className="text-base font-mono font-semibold capitalize text-ink">
                     {testName.replace(/([A-Z])/g, " $1").trim()}
                   </h2>
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] text-xs font-mono font-semibold border ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[10px] text-xs font-mono font-semibold border ${
                       result.status === "pass"
-                        ? "bg-[#34D399]/10 border-[#34D399]/40 text-[#34D399]"
+                        ? "bg-positive/10 border-positive/40 text-positive"
                         : result.status === "fail"
-                          ? "bg-[#F87171]/10 border-[#F87171]/40 text-[#F87171]"
-                          : "bg-[#F59E0B]/10 border-[#F59E0B]/40 text-[#F59E0B]"
+                          ? "bg-danger/10 border-danger/40 text-danger"
+                          : "bg-warning/10 border-warning/40 text-warning"
                     }`}
                   >
                     {result.status === "pass" ? (
@@ -171,15 +171,15 @@ const TestGitHubPage = () => {
                 </div>
 
                 {result.data && (
-                  <div className="bg-[#0B0C0E] border border-[#22242A] rounded-[4px] p-4 mb-2">
-                    <pre className="text-xs font-mono text-[#A8ADB6] overflow-auto">
+                  <div className="bg-well border border-hairline rounded-[10px] p-4 mb-2">
+                    <pre className="text-xs font-mono text-subtle overflow-auto">
                       {JSON.stringify(result.data, null, 2)}
                     </pre>
                   </div>
                 )}
 
                 {result.error && (
-                  <div className="bg-[#F87171]/10 border border-[#F87171]/35 rounded-[4px] p-4 text-xs text-[#F87171]">
+                  <div className="bg-danger/10 border border-danger/35 rounded-[10px] p-4 text-xs text-danger">
                     <strong>Error:</strong> {result.error}
                   </div>
                 )}
@@ -188,11 +188,11 @@ const TestGitHubPage = () => {
           </div>
         )}
 
-        <div className="mt-8 bg-[#141518] border border-[#2B2E36] rounded-[4px] p-5">
-          <h2 className="text-sm font-mono uppercase tracking-wider font-semibold text-[#A8ADB6] mb-3">
+        <div className="mt-8 bg-surface border border-line rounded-[10px] p-5">
+          <h2 className="text-sm font-mono uppercase tracking-wider font-semibold text-subtle mb-3">
             Current User Info
           </h2>
-          <pre className="bg-[#0B0C0E] border border-[#22242A] rounded-[4px] p-4 text-xs font-mono text-[#A8ADB6] overflow-auto">
+          <pre className="bg-well border border-hairline rounded-[10px] p-4 text-xs font-mono text-subtle overflow-auto">
             {JSON.stringify(user, null, 2)}
           </pre>
         </div>

@@ -1,3 +1,5 @@
+import { Heart, Trophy, Handshake } from "lucide-react";
+import { ThemeToggle } from "./Valley";
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -113,6 +115,9 @@ const AppSidebar = ({ children, className = "" }) => {
       label: "Docs",
       path: "/docs",
     },
+    { id: "badges", icon: Trophy, label: "Badges", path: "/badges" },
+    { id: "support", icon: Heart, label: "Support", path: "/support" },
+    { id: "sponsorship", icon: Handshake, label: "Sponsorship", path: "/sponsorship" },
   ];
 
   return (
@@ -126,13 +131,14 @@ const AppSidebar = ({ children, className = "" }) => {
       />
 
       <aside
-        className={`border-r border-[#22242A] bg-[#0F0F0F] hidden lg:flex flex-col fixed top-0 left-0 h-full z-20 transition-[width] duration-200 ease-out ${
+        data-workspace-sidebar={collapsed ? "compact" : "expanded"}
+        className={`border-r border-line bg-surface hidden lg:flex flex-col fixed top-0 left-0 h-full z-20 transition-[width] duration-200 ease-out ${
           collapsed ? "w-16" : "w-64"
         } ${className}`}
       >
         {/* Sidebar Header with Brand + Collapse / Expand Arrow */}
         {collapsed ? (
-          <div className="px-2 pt-4 pb-3 border-b border-[#22242A] flex flex-col items-center gap-2.5 shrink-0">
+          <div className="px-2 pt-4 pb-3 border-b border-hairline flex flex-col items-center gap-2.5 shrink-0">
             <Link
               to="/"
               title="FirstIssue.dev Home"
@@ -141,30 +147,32 @@ const AppSidebar = ({ children, className = "" }) => {
             >
               <BrandMark size="sm" />
             </Link>
+            <ThemeToggle />
             <button
               type="button"
               onClick={toggleSidebar}
               aria-label="Open sidebar"
               title="Open sidebar"
-              className="w-9 h-8 rounded-[4px] bg-[#141518] border border-[#2B2E36] hover:border-[#DAFA9C]/60 hover:bg-[#17181B] text-[#DAFA9C] flex items-center justify-center transition-colors cursor-pointer"
+              className="w-9 h-8 rounded-[10px] bg-surface border border-line hover:border-action/60 hover:bg-tint text-action flex items-center justify-center transition-colors cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         ) : (
-          <div className="px-5 pt-5 pb-4 flex items-center justify-between gap-2 shrink-0">
+          <div className="px-3 py-4 flex items-center justify-between gap-2 shrink-0">
             <Link
               to="/"
               className="inline-flex items-center hover:opacity-90 transition-opacity min-w-0"
             >
-              <BrandLogo size="sm" />
+              <BrandLogo size="md" />
             </Link>
+            <ThemeToggle />
             <button
               type="button"
               onClick={toggleSidebar}
               aria-label="Close sidebar"
               title="Close sidebar"
-              className="w-7 h-7 rounded-[4px] bg-[#141518] border border-[#2B2E36] hover:border-[#DAFA9C]/60 hover:bg-[#17181B] text-[#A8ADB6] hover:text-[#DAFA9C] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="w-7 h-7 rounded-[10px] bg-surface border border-line hover:border-action/60 hover:bg-tint text-subtle hover:text-action flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -216,16 +224,16 @@ const NavItem = ({ icon, label, active, to, collapsed }) => {
         title={label}
         aria-label={label}
         aria-current={active ? "page" : undefined}
-        className={`w-10 h-10 flex items-center justify-center rounded-[4px] border transition-colors relative ${
+        className={`w-10 h-10 flex items-center justify-center rounded-[10px] border transition-colors relative ${
           active
-            ? "bg-[#17181B] text-[#DAFA9C] border-[#2B2E36]"
-            : "text-[#8C929C] hover:text-[#F4F4F0] hover:bg-[#141518] border-transparent"
+            ? "bg-tint text-action border-line"
+            : "text-muted hover:text-ink hover:bg-surface border-transparent"
         }`}
       >
         <Icon className="w-4 h-4 shrink-0" />
         {active && (
           <span
-            className="w-1 h-4 rounded-r-full bg-[#DAFA9C] absolute left-0 top-1/2 -translate-y-1/2"
+            className="w-1 h-4 rounded-r-full bg-action absolute left-0 top-1/2 -translate-y-1/2"
             aria-hidden="true"
           />
         )}
@@ -237,22 +245,22 @@ const NavItem = ({ icon, label, active, to, collapsed }) => {
     <Link
       to={to}
       aria-current={active ? "page" : undefined}
-      className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-[4px] border text-[13px] font-medium transition-colors ${
+      className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-[10px] border text-[13px] font-medium transition-colors ${
         active
-          ? "bg-[#17181B] text-[#F4F4F0] border-[#2B2E36] font-semibold"
-          : "text-[#A8ADB6] hover:text-[#F4F4F0] hover:bg-[#141518] border-transparent"
+          ? "bg-tint text-ink border-line font-semibold"
+          : "text-subtle hover:text-ink hover:bg-surface border-transparent"
       }`}
     >
       <span className="flex items-center gap-2.5 min-w-0">
         <Icon
           className={`w-4 h-4 shrink-0 transition-colors ${
-            active ? "text-[#DAFA9C]" : "text-[#8C929C]"
+            active ? "text-action" : "text-muted"
           }`}
         />
         <span className="truncate">{label}</span>
       </span>
       {active && (
-        <span className="w-1.5 h-1.5 rounded-full bg-[#DAFA9C] shrink-0" aria-hidden="true" />
+        <span className="w-1.5 h-1.5 rounded-full bg-action shrink-0" aria-hidden="true" />
       )}
     </Link>
   );
