@@ -361,5 +361,16 @@
     "diff": "+44 / -4 lines",
     "joinedAt": "2026-12-22",
     "branch": "left"
+  },
+  {
+    "id": "34",
+    "name": "Amar K P",
+    "github": "getdownandcode",
+    "avatar": "https://github.com/getdownandcode.png?size=150",
+    "role": "Contributor",
+    "message": "PR #107: feat(a11y): make contribution tree search suggestions keyboard navigable",
+    "diff": "+184 / -29 lines",
+    "joinedAt": "2026-12-22",
+    "branch": "left"
   }
 ]
