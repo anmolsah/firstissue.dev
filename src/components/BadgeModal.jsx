@@ -1,31 +1,10 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { X, Calendar, CheckCircle, Lock } from 'lucide-react';
 import { getBadgeRarityInfo } from '../utils/badgeSystem';
 import BadgeActions from './BadgeActions';
 import { BadgeDialog } from './BadgeShareModal';
 
 const BadgeModal = ({ badge, earned, onClose }) => {
-  const actionsRef = useRef(null);
-  const sharing = useRef(false);
-
-  useEffect(() => {
-    const actions = actionsRef.current;
-    if (!actions) return;
-
-    // BadgeActions replaces the share trigger with a status while it reloads.
-    // Keep focus here until the new trigger arrives, unless the user moved on.
-    const observer = new MutationObserver(() => {
-      if (sharing.current && actions.querySelector('[role="status"]')) {
-        sharing.current = false;
-        actions.focus();
-      } else if (document.activeElement === actions) {
-        actions.querySelector('button:enabled, a[href]')?.focus();
-      }
-    });
-    observer.observe(actions, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [earned]);
-
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -118,18 +97,7 @@ const BadgeModal = ({ badge, earned, onClose }) => {
               </div>
             )}
 
-            {earned && (
-              <div
-                ref={actionsRef}
-                tabIndex={-1}
-                onFocusCapture={(event) => {
-                  // Focus in the share portal bubbles through the React tree.
-                  if (!event.currentTarget.contains(event.target)) sharing.current = true;
-                }}
-              >
-                <BadgeActions badge={badge} profile />
-              </div>
-            )}
+            {earned && <BadgeActions badge={badge} profile />}
 
             <div className="pt-3 border-t border-[#22242A] flex items-center justify-between text-xs">
               <span className="text-[#8C929C] font-mono uppercase">Issuer</span>
