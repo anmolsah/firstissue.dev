@@ -350,5 +350,27 @@
     "diff": "+2 / -2 lines",
     "joinedAt": "2026-12-21",
     "branch": "left"
+  },
+  {
+    "id": "33",
+    "name": "lklk",
+    "github": "cxi09l",
+    "avatar": "https://github.com/cxi09l.png?size=150",
+    "role": "Contributor",
+    "message": "PR #106: fix: improve keyboard access in the delete dialog",
+    "diff": "+44 / -4 lines",
+    "joinedAt": "2026-12-22",
+    "branch": "left"
+  },
+  {
+    "id": "34",
+    "name": "Amar K P",
+    "github": "getdownandcode",
+    "avatar": "https://github.com/getdownandcode.png?size=150",
+    "role": "Contributor",
+    "message": "PR #107: feat(a11y): make contribution tree search suggestions keyboard navigable",
+    "diff": "+184 / -29 lines",
+    "joinedAt": "2026-12-22",
+    "branch": "left"
   }
 ]
