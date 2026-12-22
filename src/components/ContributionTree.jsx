@@ -159,10 +159,12 @@ const ContributionTree = () => {
   // Search and Filter state
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFlyoutOpen, setSearchFlyoutOpen] = useState(false);
+  const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
   const [selectedCohort, setSelectedCohort] = useState("all");
   const [hoveredNode, setHoveredNode] = useState(null);
   const [selectedNode, setSelectedNode] = useState(null);
   const [sproutCount, setSproutCount] = useState({});
+  const suggestionRefs = useRef(new Map());
 
   // Image cache and version tracking for instantaneous canvas repaint
   const imageCacheRef = useRef(new Map());
@@ -273,7 +275,9 @@ const ContributionTree = () => {
         const el = document.getElementById("canvas-search-input");
         if (el) el.focus();
       } else if (e.key === "Escape") {
+        if (e.defaultPrevented) return;
         setSearchFlyoutOpen(false);
+        setActiveSuggestionIndex(-1);
         setSelectedNode(null);
       }
     };
@@ -294,12 +298,45 @@ const ContributionTree = () => {
     );
   }, [searchQuery, CANOPY_CONTRIBUTORS]);
 
+  const safeActiveIndex =
+    searchFlyoutOpen &&
+    activeSuggestionIndex >= 0 &&
+    activeSuggestionIndex < searchResults.length
+      ? activeSuggestionIndex
+      : -1;
+  const activeOptionId =
+    safeActiveIndex >= 0
+      ? `canvas-search-option-${searchResults[safeActiveIndex].id}`
+      : undefined;
+
+  // Keep the active suggestion visible when navigating with the keyboard
+  useEffect(() => {
+    if (safeActiveIndex < 0) return;
+    const activeContributor = searchResults[safeActiveIndex];
+    if (!activeContributor) return;
+    const activeEl = suggestionRefs.current.get(activeContributor.id);
+    if (activeEl && typeof activeEl.scrollIntoView === "function") {
+      activeEl.scrollIntoView({ block: "nearest" });
+    }
+  }, [safeActiveIndex, searchResults]);
+
+  // Reset stale selection if results shrink or the flyout closes externally
+  useEffect(() => {
+    if (
+      activeSuggestionIndex >= 0 &&
+      (!searchFlyoutOpen || activeSuggestionIndex >= searchResults.length)
+    ) {
+      setActiveSuggestionIndex(-1);
+    }
+  }, [activeSuggestionIndex, searchFlyoutOpen, searchResults.length]);
+
   // Handle locating a node from search
   const locateNode = useCallback(
     (nodeId) => {
       const target = CANOPY_CONTRIBUTORS.find((c) => c.id === nodeId);
       if (!target) return;
       setSearchFlyoutOpen(false);
+      setActiveSuggestionIndex(-1);
       setSelectedNode(target);
 
       // Center camera on the target node
@@ -309,6 +346,62 @@ const ContributionTree = () => {
     },
     [arrangement, CANOPY_CONTRIBUTORS]
   );
+
+  const handleSearchKeyDown = (e) => {
+    if (e.isComposing || e.nativeEvent?.isComposing) return;
+
+    if (e.key === "ArrowDown") {
+      if (!searchFlyoutOpen) {
+        if (searchQuery.trim().length === 0) return;
+        e.preventDefault();
+        setSearchFlyoutOpen(true);
+        setActiveSuggestionIndex(searchResults.length > 0 ? 0 : -1);
+        return;
+      }
+      e.preventDefault();
+      if (searchResults.length === 0) return;
+      setActiveSuggestionIndex(
+        safeActiveIndex >= searchResults.length - 1 ? 0 : safeActiveIndex + 1
+      );
+      return;
+    }
+
+    if (e.key === "ArrowUp") {
+      if (!searchFlyoutOpen) {
+        if (searchQuery.trim().length === 0) return;
+        e.preventDefault();
+        setSearchFlyoutOpen(true);
+        setActiveSuggestionIndex(
+          searchResults.length > 0 ? searchResults.length - 1 : -1
+        );
+        return;
+      }
+      e.preventDefault();
+      if (searchResults.length === 0) return;
+      setActiveSuggestionIndex(
+        safeActiveIndex <= 0 ? searchResults.length - 1 : safeActiveIndex - 1
+      );
+      return;
+    }
+
+    if (e.key === "Enter") {
+      if (!searchFlyoutOpen || safeActiveIndex < 0 || safeActiveIndex >= searchResults.length) {
+        return;
+      }
+      e.preventDefault();
+      if (e.repeat) return;
+      locateNode(searchResults[safeActiveIndex].id);
+      return;
+    }
+
+    if (e.key === "Escape") {
+      if (searchFlyoutOpen) {
+        e.preventDefault();
+        setSearchFlyoutOpen(false);
+        setActiveSuggestionIndex(-1);
+      }
+    }
+  };
 
   // Adjust zoom smoothly
   const adjustZoom = (delta) => {
@@ -778,14 +871,25 @@ const ContributionTree = () => {
                     <input
                       id="canvas-search-input"
                       type="text"
+                      role="combobox"
+                      aria-autocomplete="list"
+                      aria-expanded={searchFlyoutOpen}
+                      aria-controls={
+                        searchFlyoutOpen && searchResults.length > 0
+                          ? "canvas-search-listbox"
+                          : undefined
+                      }
+                      aria-activedescendant={activeOptionId}
                       value={searchQuery}
                       onChange={(e) => {
                         setSearchQuery(e.target.value);
                         setSearchFlyoutOpen(e.target.value.trim().length > 0);
+                        setActiveSuggestionIndex(-1);
                       }}
                       onFocus={() => {
                         if (searchQuery.trim().length > 0) setSearchFlyoutOpen(true);
                       }}
+                      onKeyDown={handleSearchKeyDown}
                       placeholder="Search contributor @handle, leaf #, or PR..."
                       aria-label="Search contributor tree"
                       className="w-full bg-[#0B0C0E] pl-9 pr-14 py-2 rounded-[4px] font-mono text-xs text-[#F4F4F0] placeholder-[#8C929C] border border-[#2B2E36] focus:border-[#DAFA9C] focus:outline-none transition-colors"
@@ -797,9 +901,22 @@ const ContributionTree = () => {
                     </div>
                   </div>
 
+                  <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+                    {searchFlyoutOpen
+                      ? searchResults.length === 0
+                        ? `No leaf found matching "${searchQuery}".`
+                        : `${searchResults.length} contributor ${
+                            searchResults.length === 1 ? "match" : "matches"
+                          } available.`
+                      : ""}
+                  </span>
+
                   {/* Search Dropdown Flyout */}
                   {searchFlyoutOpen && (
-                    <div className="absolute top-full left-0 right-0 mt-1.5 bg-[#17181B] rounded-[4px] border border-[#2B2E36] shadow-2xl p-1.5 z-50 flex flex-col gap-1 max-h-60 overflow-y-auto">
+                    <div
+                      tabIndex={-1}
+                      className="absolute top-full left-0 right-0 mt-1.5 bg-[#17181B] rounded-[4px] border border-[#2B2E36] shadow-2xl p-1.5 z-50 flex flex-col gap-1 max-h-60 overflow-y-auto"
+                    >
                       <div className="px-2 py-1 font-mono text-xs text-[#8C929C] uppercase tracking-wider">
                         Canopy Matches ({searchResults.length})
                       </div>
@@ -808,36 +925,74 @@ const ContributionTree = () => {
                           No leaf found matching &ldquo;{searchQuery}&rdquo;
                         </div>
                       ) : (
-                        searchResults.map((c) => (
-                          <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => locateNode(c.id)}
-                            className="flex items-center justify-between p-2 rounded-[4px] hover:bg-[#1C1E23] transition-colors text-left group cursor-pointer"
-                          >
-                            <div className="flex items-center gap-2">
-                              <img
-                                src={c.avatar}
-                                alt={c.name}
-                                className="w-6 h-6 rounded-full object-cover border border-[#2B2E36]"
-                                onError={(e) => {
-                                  e.target.src = `https://avatar.vercel.sh/${c.github}`;
+                        <div
+                          id="canvas-search-listbox"
+                          role="listbox"
+                          aria-label="Contributor search suggestions"
+                          className="flex flex-col gap-1"
+                        >
+                          {searchResults.map((c, index) => {
+                            const isActive = index === safeActiveIndex;
+                            return (
+                              <button
+                                key={c.id}
+                                ref={(el) => {
+                                  if (el) suggestionRefs.current.set(c.id, el);
+                                  else suggestionRefs.current.delete(c.id);
                                 }}
-                              />
-                              <div>
-                                <div className="text-xs text-[#F4F4F0] font-medium group-hover:text-[#DAFA9C] transition-colors">
-                                  {c.name}
+                                id={`canvas-search-option-${c.id}`}
+                                type="button"
+                                role="option"
+                                aria-selected={isActive}
+                                tabIndex={-1}
+                                onMouseDown={(e) => e.preventDefault()}
+                                onMouseEnter={() => setActiveSuggestionIndex(index)}
+                                onClick={() => locateNode(c.id)}
+                                className={`flex items-center justify-between p-2 rounded-[4px] border transition-colors text-left group cursor-pointer ${
+                                  isActive
+                                    ? "bg-[#1C1E23] border-[#DAFA9C]/60"
+                                    : "border-transparent hover:bg-[#1C1E23]"
+                                }`}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <img
+                                    src={c.avatar}
+                                    alt=""
+                                    aria-hidden="true"
+                                    className="w-6 h-6 rounded-full object-cover border border-[#2B2E36]"
+                                    onError={(e) => {
+                                      e.target.src = `https://avatar.vercel.sh/${c.github}`;
+                                    }}
+                                  />
+                                  <div>
+                                    <div
+                                      className={`text-xs font-medium transition-colors ${
+                                        isActive
+                                          ? "text-[#DAFA9C]"
+                                          : "text-[#F4F4F0] group-hover:text-[#DAFA9C]"
+                                      }`}
+                                    >
+                                      {c.name}
+                                    </div>
+                                    <div className="font-mono text-xs text-[#8C929C]">
+                                      {c.leafNumber} · @{c.github}
+                                    </div>
+                                  </div>
                                 </div>
-                                <div className="font-mono text-xs text-[#8C929C]">
-                                  {c.leafNumber} · @{c.github}
-                                </div>
-                              </div>
-                            </div>
-                            <span className="font-mono text-xs px-2 py-0.5 rounded-[4px] bg-[#141518] text-[#A8ADB6] border border-[#22242A]">
-                              Locate
-                            </span>
-                          </button>
-                        ))
+                                <span
+                                  aria-hidden="true"
+                                  className={`font-mono text-xs px-2 py-0.5 rounded-[4px] bg-[#141518] border ${
+                                    isActive
+                                      ? "border-[#DAFA9C]/40 text-[#DAFA9C]"
+                                      : "border-[#22242A] text-[#A8ADB6]"
+                                  }`}
+                                >
+                                  Locate
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       )}
                     </div>
                   )}
