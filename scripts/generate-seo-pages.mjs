@@ -90,6 +90,18 @@ ${urls
 `;
 }
 
+// Keep the directory broad, but feature issues explicitly marked for first-time contributors.
+export function featuredIssues(issues) {
+  const starter = label => /^good[ -]first[ -]issue$/i.test(label);
+  return issues
+    .filter(issue => issue.labels.some(starter))
+    .slice(0, 6)
+    .map(issue => ({
+      ...issue,
+      labels: [...issue.labels].sort((a, b) => Number(starter(b)) - Number(starter(a))),
+    }));
+}
+
 async function main() {
   if (!existsSync(OUT_DIR)) throw new Error("Run vite build first");
   // Keep the built assets and current branding, remove homepage-only content.
@@ -113,7 +125,8 @@ async function main() {
           const issues = await fetchIssuesForLanguage(lang);
           if (issues.length) {
             Object.assign(snapshot, { slug: lang.slug, date: TODAY, issues });
-            featured.push({ slug: lang.slug, issues: issues.slice(0, 6) });
+            const cards = featuredIssues(issues);
+            if (cards.length) featured.push({ slug: lang.slug, issues: cards });
           }
         } catch (error) {
           console.warn("[seo]", lang.slug, error.message, "Using Explore links.");
