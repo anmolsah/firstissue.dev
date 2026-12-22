@@ -36,8 +36,8 @@ Want to work on this site? Pick an open issue below, check the comments for some
 
 Keep your PR focused on one issue and include test notes or screenshots.
 
-## Roadmap and support
+---
 
-GitHub is the current focus. The next steps on the roadmap are to bring GitLab and Codeberg issues into the same search, then support self-hosted Forgejo and Gitea instances and curated open source directories. We also plan to offer embeddable issue lists and a public API for maintainers.
+Built with ❤️ for open source contributors.
 
-[Support the project](https://firstissue.dev/support) · [Funding manifest](public/funding.json) · [MIT license](LICENSE)
+[Support the project](https://firstissue.dev/support) · [MIT license](LICENSE)
