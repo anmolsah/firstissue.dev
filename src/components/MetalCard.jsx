@@ -43,7 +43,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
         pixelRatio: 4,
         skipFonts: false,
         cacheBust: true,
-        backgroundColor: '#0F0F0F',
+        backgroundColor: getComputedStyle(cardRef.current).backgroundColor,
         style: {
           transform: 'none',
         },
@@ -82,23 +82,23 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
   const TIERS = {
     legendary: {
       label: 'High Impact',
-      accent: '#F59E0B',
-      borderClass: 'border-[#F59E0B]/40 hover:border-[#F59E0B]/70',
+      accent: 'var(--status-review)',
+      borderClass: 'border-warning/40 hover:border-warning/70',
     },
     epic: {
       label: 'Strong Impact',
-      accent: '#DAFA9C',
-      borderClass: 'border-[#DAFA9C]/40 hover:border-[#DAFA9C]/70',
+      accent: 'var(--status-info)',
+      borderClass: 'border-info/40 hover:border-info/70',
     },
     rare: {
       label: 'Verified Merge',
-      accent: '#34D399',
-      borderClass: 'border-[#34D399]/35 hover:border-[#34D399]/65',
+      accent: 'var(--status-ready)',
+      borderClass: 'border-positive/35 hover:border-positive/65',
     },
     standard: {
       label: 'Merged PR',
-      accent: '#A8ADB6',
-      borderClass: 'border-[#2B2E36] hover:border-[#3A3E48]',
+      accent: 'var(--text-secondary)',
+      borderClass: 'border-line hover:border-edge',
     },
   };
 
@@ -118,53 +118,50 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
       <div
         ref={cardRef}
         onClick={() => setIsDeepDiveOpen(!isDeepDiveOpen)}
-        className={`group relative w-full h-full rounded-[4px] overflow-hidden cursor-pointer border bg-[#141518] transition-colors ${tier.borderClass}`}
-        style={{
-          backgroundImage:
-            'linear-gradient(155deg, rgba(255,255,255,0.03) 0%, rgba(15,15,15,0.92) 52%, rgba(218,250,156,0.04) 100%)',
-        }}
+        className={`flex flex-col w-full h-full rounded-2xl overflow-hidden border bg-surface shadow-sm transition-colors ${tier.borderClass} ${attestation.headline ? "cursor-pointer" : ""}`}
+        style={{ backgroundImage: `linear-gradient(150deg, color-mix(in srgb, ${tier.accent} 6%, transparent), transparent 55%)` }}
       >
         <div
-          className="h-[2px] w-full"
+          className="h-1 w-full shrink-0"
           style={{ backgroundColor: tier.accent }}
           aria-hidden="true"
         />
 
-        <div className="p-5 flex flex-col h-full text-[#F4F4F0]">
+        <div className="p-5 flex flex-col flex-1 text-ink [overflow-wrap:anywhere]">
           {/* Header */}
-          <div className="mb-4 flex items-start justify-between gap-3">
-            <div className="flex-1 min-w-0">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div className="flex-1 basis-40 min-w-0">
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 shrink-0 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] flex items-center justify-center">
-                  <Code className="w-3.5 h-3.5 text-[#DAFA9C]" />
+                <div className="w-6 h-6 shrink-0 rounded-lg bg-surface border border-line flex items-center justify-center">
+                  <Code className="w-3.5 h-3.5 text-action" />
                 </div>
-                <span className="text-sm font-mono font-medium text-[#F4F4F0] truncate">
+                <span className="text-sm font-mono font-medium text-ink truncate" title={attestation.repo_name}>
                   {attestation.repo_name}
                 </span>
-                <CheckCircle className="w-3.5 h-3.5 shrink-0 text-[#34D399]" />
+                <CheckCircle className="w-3.5 h-3.5 shrink-0 text-positive" />
               </div>
               {attestation.repo_stars > 0 && (
                 <div className="flex items-center gap-1 mt-1.5 pl-8">
-                  <Star className="w-3 h-3 text-[#F59E0B]" fill="currentColor" />
-                  <span className="text-xs font-mono tabular-nums text-[#A8ADB6]">
+                  <Star className="w-3 h-3 text-warning" fill="currentColor" />
+                  <span className="text-xs font-mono tabular-nums text-subtle">
                     {formatNumber(attestation.repo_stars)}
                   </span>
                 </div>
               )}
             </div>
-            <span className="shrink-0 text-xs font-mono text-[#8C929C]">
+            <span className="shrink-0 text-xs font-semibold text-action">
               FirstIssue.dev
             </span>
           </div>
 
           {/* Body */}
-          <div className="flex-1 mb-3">
+          <div className="flex flex-col flex-1 mb-4">
             {attestation.headline ? (
               <>
-                <h3 className="font-semibold text-base leading-snug mb-2 text-[#F4F4F0]">
+                <h3 className="font-bold text-lg leading-snug mb-2 text-ink">
                   {attestation.headline}
                 </h3>
-                <p className="text-xs text-[#A8ADB6] leading-relaxed mb-3 line-clamp-3">
+                <p className="text-sm text-subtle leading-relaxed mb-3 line-clamp-3">
                   {attestation.impact_summary}
                 </p>
                 {attestation.tech_stack && attestation.tech_stack.length > 0 && (
@@ -172,7 +169,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                     {attestation.tech_stack.slice(0, 4).map((tag) => (
                       <span
                         key={tag}
-                        className="px-2 py-0.5 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] text-[11px] font-mono text-[#A8ADB6]"
+                        className="px-2 py-1 rounded-md bg-tint border border-line text-xs font-mono text-subtle"
                       >
                         {tag}
                       </span>
@@ -181,8 +178,8 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                 )}
               </>
             ) : (
-              <h3 className="font-semibold text-sm leading-snug mb-2 line-clamp-2 text-[#F4F4F0]">
-                <span className="text-[#8C929C] mr-1.5 font-mono tabular-nums">
+              <h3 className="font-bold text-base leading-snug mb-2 line-clamp-2 text-ink">
+                <span className="text-muted mr-1.5 font-mono tabular-nums">
                   #{attestation.pr_number}
                 </span>
                 {attestation.pr_title}
@@ -197,13 +194,13 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                   exit={{ opacity: 0, height: 0 }}
                   className="mb-3 overflow-hidden"
                 >
-                  <div className="pt-2.5 pb-2 border-t border-[#22242A]">
+                  <div className="pt-2.5 pb-2 border-t border-line">
                     {attestation.problem_solved && (
                       <div className="mb-2.5">
-                        <h4 className="text-[11px] font-mono text-[#8C929C] uppercase tracking-wider mb-1">
+                        <h4 className="text-[11px] font-mono text-muted uppercase tracking-wider mb-1">
                           Problem Solved
                         </h4>
-                        <p className="text-xs text-[#A8ADB6] leading-relaxed">
+                        <p className="text-xs text-subtle leading-relaxed">
                           {attestation.problem_solved}
                         </p>
                       </div>
@@ -211,10 +208,10 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                     {attestation.technical_highlights &&
                       attestation.technical_highlights.length > 0 && (
                         <div>
-                          <h4 className="text-[11px] font-mono text-[#8C929C] uppercase tracking-wider mb-1">
+                          <h4 className="text-[11px] font-mono text-muted uppercase tracking-wider mb-1">
                             Highlights
                           </h4>
-                          <ul className="list-disc list-inside text-xs text-[#A8ADB6] space-y-1">
+                          <ul className="list-disc list-inside text-xs text-subtle space-y-1">
                             {attestation.technical_highlights.map((hl, i) => (
                               <li key={i}>{hl}</li>
                             ))}
@@ -227,17 +224,17 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
             </AnimatePresence>}
 
             <div className="mt-auto pt-2">
-              <div className="flex items-center justify-between mb-1.5">
-                <div className="flex items-center gap-3">
+              <div className="flex flex-wrap gap-2 items-center justify-between mb-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {(attestation.additions > 0 || attestation.deletions > 0) && (
                     <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums">
-                      <span className="text-[#34D399]">+{attestation.additions}</span>
-                      <span className="text-[#3A3E48]">/</span>
-                      <span className="text-[#F87171]">-{attestation.deletions}</span>
+                      <span className="text-positive">+{attestation.additions}</span>
+                      <span className="text-muted">/</span>
+                      <span className="text-danger">-{attestation.deletions}</span>
                     </div>
                   )}
                   {attestation.changed_files > 0 && (
-                    <div className="flex items-center gap-1 text-xs font-mono tabular-nums text-[#8C929C]">
+                    <div className="flex items-center gap-1 text-xs font-mono tabular-nums text-muted">
                       <FileDiff className="w-3 h-3" />
                       {attestation.changed_files} files
                     </div>
@@ -245,15 +242,15 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                 </div>
 
                 <span
-                  className="text-xs font-semibold font-mono tabular-nums"
+                  className="text-xs font-semibold font-mono tabular-nums whitespace-nowrap ml-auto" title={tier.label}
                   style={{ color: tier.accent }}
                 >
                   {score}
-                  <span className="text-[#8C929C]">/100</span>
+                  <span className="text-muted">/100</span>
                 </span>
               </div>
 
-              <div className="h-1.5 w-full rounded-[2px] bg-[#0B0C0E] overflow-hidden border border-[#22242A]">
+              <div className="h-1.5 w-full rounded-full bg-line overflow-hidden">
                 <div
                   className="h-full transition-all duration-500"
                   style={{
@@ -266,9 +263,9 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
           </div>
 
           {/* Footer - SHA-256 Attestation Stamp */}
-          <div className="mt-auto pt-3 border-t border-[#22242A] flex justify-between items-center bg-[#0B0C0E] -mx-5 -mb-5 px-5 py-3">
+          <div className="mt-auto border-t border-line flex flex-wrap gap-3 justify-between items-center bg-well -mx-5 -mb-5 px-5 py-3">
             <div className="flex flex-col gap-0.5">
-              <span className="text-[10px] font-mono text-[#8C929C] uppercase tracking-wider flex items-center gap-1">
+              <span className="text-[11px] font-mono text-muted uppercase tracking-wide flex items-center gap-1">
                 Attestation SHA-256
                 {attestation.headline && (
                   <ChevronDown
@@ -279,8 +276,8 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                   />
                 )}
               </span>
-              <span className="text-xs font-mono text-[#F4F4F0] flex items-center gap-1.5 tabular-nums">
-                <Github className="w-3 h-3 text-[#8C929C]" />
+              <span className="text-xs font-mono text-ink flex items-center gap-1.5 tabular-nums">
+                <Github className="w-3 h-3 text-muted" />
                 {shortHash}
               </span>
             </div>
@@ -293,7 +290,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                   title="Generate impact summary"
                   aria-label="Generate quantified impact summary"
                   disabled={isRegenerating}
-                  className="w-8 h-8 rounded-[4px] bg-[#141518] hover:bg-[#1C1E23] text-[#A8ADB6] hover:text-[#DAFA9C] border border-[#2B2E36] transition-colors flex items-center justify-center cursor-pointer disabled:opacity-50"
+                  className="w-8 h-8 rounded-lg bg-surface hover:bg-wash text-subtle hover:text-action border border-line transition-colors flex items-center justify-center cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${
@@ -309,7 +306,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                   disabled={isExporting}
                   title="Download PNG"
                   aria-label="Download Proof of Work card as PNG"
-                  className="w-8 h-8 rounded-[4px] bg-[#141518] hover:bg-[#1C1E23] text-[#A8ADB6] hover:text-[#DAFA9C] border border-[#2B2E36] transition-colors flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-lg bg-surface hover:bg-wash text-subtle hover:text-action border border-line transition-colors flex items-center justify-center cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                 </button>
@@ -321,7 +318,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                 onClick={(e) => e.stopPropagation()}
                 title="View Pull Request on GitHub"
                 aria-label="View Pull Request on GitHub"
-                className="w-8 h-8 rounded-[4px] bg-[#141518] hover:bg-[#1C1E23] text-[#A8ADB6] hover:text-[#F4F4F0] border border-[#2B2E36] transition-colors flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-surface hover:bg-wash text-subtle hover:text-ink border border-line transition-colors flex items-center justify-center cursor-pointer"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
