@@ -70,9 +70,8 @@ export function buildPageHtml(templateHtml, { routePath, title, description, bod
     html = html.replace("</head>", ldTag);
   }
 
-  const wrappedBody = appBody ? `<div id="root">${bodyHtml}</div>` : `<div id="root"><main style="font-family:system-ui,-apple-system,sans-serif;max-width:860px;margin:0 auto;padding:48px 20px;color:#F4F4F0;background:#0F0F0F;line-height:1.65"><nav aria-label="Breadcrumb" style="margin-bottom:20px;font-size:13px"><a href="/" style="color:#DAFA9C">FirstIssue.dev</a> · <a href="/explore" style="color:#A8ADB6">Explore</a> · <a href="/good-first-issues" style="color:#A8ADB6">Good First Issues</a> · <a href="/docs" style="color:#A8ADB6">Docs</a> · <a href="/support" style="color:#A8ADB6">Pricing</a></nav>${bodyHtml}</main></div>`;
+  const wrappedBody = appBody ? `<div id="root">${bodyHtml}</div>` : `<div id="root"><main style="font-family:system-ui,-apple-system,sans-serif;max-width:860px;margin:0 auto;padding:48px 20px;color:var(--text-primary);background:var(--bg-ground);line-height:1.65"><nav aria-label="Breadcrumb" style="margin-bottom:20px;font-size:13px"><a href="/" style="color:var(--accent)"><img src="/logo.svg" alt="" width="28" height="28" /> FirstIssue.dev</a> · <a href="/explore" style="color:var(--text-secondary)">Explore</a> · <a href="/good-first-issues" style="color:var(--text-secondary)">Good First Issues</a> · <a href="/docs" style="color:var(--text-secondary)">Docs</a> · <a href="/support" style="color:var(--text-secondary)">Pricing</a></nav>${bodyHtml}</main></div>`;
 
   html = html.replace('<div id="root"></div>', () => wrappedBody);
   return html;
 }
-

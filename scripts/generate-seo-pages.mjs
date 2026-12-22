@@ -90,6 +90,18 @@ ${urls
 `;
 }
 
+// Keep the directory broad, but feature issues explicitly marked for first-time contributors.
+export function featuredIssues(issues) {
+  const starter = label => /^good[ -]first[ -]issue$/i.test(label);
+  return issues
+    .filter(issue => issue.labels.some(starter))
+    .slice(0, 6)
+    .map(issue => ({
+      ...issue,
+      labels: [...issue.labels].sort((a, b) => Number(starter(b)) - Number(starter(a))),
+    }));
+}
+
 async function main() {
   if (!existsSync(OUT_DIR)) throw new Error("Run vite build first");
   // Keep the built assets and current branding, remove homepage-only content.
@@ -104,13 +116,18 @@ async function main() {
   });
   try {
     const { render } = await server.ssrLoadModule("/scripts/seo/render.jsx");
+    const featured = [];
     for (const lang of [null, ...LANGUAGES]) {
       const routePath = "/" + BASE + (lang ? "/" + lang.slug : "");
       const snapshot = {};
       if (lang) {
         try {
           const issues = await fetchIssuesForLanguage(lang);
-          if (issues.length) Object.assign(snapshot, { slug: lang.slug, date: TODAY, issues });
+          if (issues.length) {
+            Object.assign(snapshot, { slug: lang.slug, date: TODAY, issues });
+            const cards = featuredIssues(issues);
+            if (cards.length) featured.push({ slug: lang.slug, issues: cards });
+          }
         } catch (error) {
           console.warn("[seo]", lang.slug, error.message, "Using Explore links.");
           if (error.name === "TimeoutError" || error.cause?.code) unavailable = true;
@@ -127,6 +144,8 @@ async function main() {
         `<script type="application/json" id="issue-snapshot">${payload}</script></body>`));
       console.log("[seo]", routePath, snapshot.issues?.length ?? "");
     }
+    // The home page reuses the public results. No additional GitHub requests.
+    await writeFile(path.join(OUT_DIR, "featured-issues.json"), JSON.stringify({ date: TODAY, featured }));
     await writeFile(path.join(OUT_DIR, "sitemap-good-first-issues.xml"), renderSitemap(LANGUAGES));
   } finally {
     await server.close();

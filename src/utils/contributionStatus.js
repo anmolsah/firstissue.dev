@@ -52,9 +52,9 @@ export const getStatusDisplayConfig = (status) => {
         in_progress: {
             label: 'In Progress',
             emoji: '🔨',
-            color: 'text-[#DAFA9C]',
-            bg: 'bg-[#DAFA9C]/15',
-            borderColor: 'border-[#DAFA9C]/30',
+            color: 'text-action',
+            bg: 'bg-action/15',
+            borderColor: 'border-action/30',
         },
         merged: {
             label: 'Merged',

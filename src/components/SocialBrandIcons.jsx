@@ -67,7 +67,7 @@ export const ProfileSocialBadges = ({
           rel="noopener noreferrer"
           aria-label={`LinkedIn (${formatLinkedInDisplay(validLinkedIn)})`}
           title={`LinkedIn (${formatLinkedInDisplay(validLinkedIn)})`}
-          className="inline-flex items-center justify-center rounded-[4px] hover:opacity-85 hover:scale-105 transition-all"
+          className="inline-flex items-center justify-center rounded-[10px] hover:opacity-85 hover:scale-105 transition-all"
         >
           <LinkedInOfficialLogo className={`${iconSize} shrink-0`} />
         </a>
@@ -79,7 +79,7 @@ export const ProfileSocialBadges = ({
           rel="noopener noreferrer"
           aria-label={`X / Twitter (${formatTwitterDisplay(validTwitter)})`}
           title={`X / Twitter (${formatTwitterDisplay(validTwitter)})`}
-          className="inline-flex items-center justify-center rounded-[4px] hover:opacity-85 hover:scale-105 transition-all"
+          className="inline-flex items-center justify-center rounded-[10px] hover:opacity-85 hover:scale-105 transition-all"
         >
           <XTwitterOfficialLogo className={`${iconSize} shrink-0`} />
         </a>

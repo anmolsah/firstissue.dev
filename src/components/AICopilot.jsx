@@ -14,7 +14,7 @@ const parseInlineElements = (text) => {
   let elements = parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
-        <strong key={`bold-${i}`} className="font-semibold text-[#F4F4F0]">
+        <strong key={`bold-${i}`} className="font-semibold text-ink">
           {part.slice(2, -2)}
         </strong>
       );
@@ -31,7 +31,7 @@ const parseInlineElements = (text) => {
         return (
           <code
             key={`code-${j}`}
-            className="px-1.5 py-0.5 bg-[#0B0C0E] font-mono text-xs text-[#DAFA9C] rounded-[4px] border border-[#22242A]"
+            className="px-1.5 py-0.5 bg-well font-mono text-xs text-action rounded-[10px] border border-hairline"
           >
             {sub.slice(1, -1)}
           </code>
@@ -58,16 +58,16 @@ const renderMarkdown = (text) => {
       return (
         <div
           key={`code-block-${index}`}
-          className="my-3 font-mono text-xs bg-[#0B0C0E] text-[#F4F4F0] rounded-[4px] border border-[#22242A] overflow-hidden"
+          className="my-3 font-mono text-xs bg-well text-ink rounded-[10px] border border-hairline overflow-hidden"
         >
-          <div className="flex justify-between items-center bg-[#141518] px-3 py-1.5 border-b border-[#22242A]">
-            <span className="text-[11px] text-[#8C929C] font-semibold uppercase">
+          <div className="flex justify-between items-center bg-surface px-3 py-1.5 border-b border-hairline">
+            <span className="text-[11px] text-muted font-semibold uppercase">
               {language || "code"}
             </span>
             <button
               type="button"
               onClick={() => navigator.clipboard.writeText(codeContent)}
-              className="text-[11px] text-[#A8ADB6] hover:text-[#F4F4F0] transition-colors"
+              className="text-[11px] text-subtle hover:text-ink transition-colors"
             >
               Copy
             </button>
@@ -89,7 +89,7 @@ const renderMarkdown = (text) => {
             return (
               <h4
                 key={lineIndex}
-                className="text-xs font-semibold text-[#DAFA9C] mt-4 mb-1 uppercase tracking-wider"
+                className="text-xs font-semibold text-action mt-4 mb-1 uppercase tracking-wider"
               >
                 {content.slice(4)}
               </h4>
@@ -97,7 +97,7 @@ const renderMarkdown = (text) => {
           }
           if (content.startsWith("## ")) {
             return (
-              <h3 key={lineIndex} className="text-sm font-semibold text-[#F4F4F0] mt-4 mb-2">
+              <h3 key={lineIndex} className="text-sm font-semibold text-ink mt-4 mb-2">
                 {content.slice(3)}
               </h3>
             );
@@ -105,7 +105,7 @@ const renderMarkdown = (text) => {
 
           if (content.startsWith("- ") || content.startsWith("* ")) {
             return (
-              <ul key={lineIndex} className="list-disc pl-5 text-[#F4F4F0] text-xs my-1 space-y-1">
+              <ul key={lineIndex} className="list-disc pl-5 text-ink text-xs my-1 space-y-1">
                 <li>{parseInlineElements(content.slice(2))}</li>
               </ul>
             );
@@ -116,7 +116,7 @@ const renderMarkdown = (text) => {
             return (
               <ol
                 key={lineIndex}
-                className="list-decimal pl-5 text-[#F4F4F0] text-xs my-1 space-y-1"
+                className="list-decimal pl-5 text-ink text-xs my-1 space-y-1"
                 start={match[1]}
               >
                 <li>{parseInlineElements(match[2])}</li>
@@ -128,7 +128,7 @@ const renderMarkdown = (text) => {
             return (
               <blockquote
                 key={lineIndex}
-                className="border border-[#2B2E36] bg-[#141518] px-3 py-2 my-2 text-xs text-[#A8ADB6] rounded-[4px]"
+                className="border border-line bg-surface px-3 py-2 my-2 text-xs text-subtle rounded-[10px]"
               >
                 {parseInlineElements(content.slice(2))}
               </blockquote>
@@ -140,7 +140,7 @@ const renderMarkdown = (text) => {
           }
 
           return (
-            <p key={lineIndex} className="text-xs text-[#A8ADB6] leading-relaxed">
+            <p key={lineIndex} className="text-xs text-subtle leading-relaxed">
               {parseInlineElements(content)}
             </p>
           );
@@ -270,10 +270,10 @@ const AICopilot = () => {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-20 lg:bottom-6 right-5 z-40 inline-flex items-center gap-2 px-3.5 py-2.5 bg-[#17181B] hover:bg-[#1C1E23] text-[#F4F4F0] rounded-[4px] border border-[#2B2E36] hover:border-[#DAFA9C] shadow-xl transition-colors group"
+        className="fixed bottom-20 lg:bottom-6 right-5 z-40 inline-flex items-center gap-2 px-3.5 py-2.5 bg-tint hover:bg-wash text-ink rounded-[10px] border border-line hover:border-action shadow-xl transition-colors group"
         aria-label="Open FirstMate copilot drawer"
       >
-        <Terminal className="w-4 h-4 text-[#DAFA9C]" />
+        <Terminal className="w-4 h-4 text-action" />
         <span className="text-xs font-mono font-medium">FirstMate</span>
       </button>
 
@@ -297,18 +297,18 @@ const AICopilot = () => {
               role="dialog"
               aria-modal="true"
               aria-label="FirstMate repository copilot"
-              className="fixed top-0 right-0 bottom-0 z-50 w-full sm:w-[440px] bg-[#0F0F0F] border-l border-[#22242A] flex flex-col shadow-2xl"
+              className="fixed top-0 right-0 bottom-0 z-50 w-full sm:w-[440px] bg-paper border-l border-hairline flex flex-col shadow-2xl"
             >
               {/* Header */}
-              <div className="p-4 border-b border-[#22242A] bg-[#141518] flex justify-between items-center">
+              <div className="p-4 border-b border-hairline bg-surface flex justify-between items-center">
                 <div className="flex items-center gap-3">
                   <BrandMark size={28} />
                   <div>
-                    <h2 className="text-sm font-semibold text-[#F4F4F0]">
+                    <h2 className="text-sm font-semibold text-ink">
                       FirstMate Copilot
                     </h2>
-                    <p className="text-xs text-[#34D399] font-mono flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
+                    <p className="text-xs text-positive font-mono flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-positive" />
                       Ready
                     </p>
                   </div>
@@ -317,7 +317,7 @@ const AICopilot = () => {
                   type="button"
                   onClick={() => setIsOpen(false)}
                   aria-label="Close FirstMate drawer"
-                  className="p-2 rounded-[4px] text-[#A8ADB6] hover:text-[#F4F4F0] hover:bg-[#1C1E23] transition-colors"
+                  className="p-2 rounded-[10px] text-subtle hover:text-ink hover:bg-wash transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -326,18 +326,18 @@ const AICopilot = () => {
               {/* Chat Body / Auth Gate */}
               {!user ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-5">
-                  <div className="w-12 h-12 rounded-[4px] bg-[#17181B] border border-[#2B2E36] flex items-center justify-center text-[#F59E0B]">
+                  <div className="w-12 h-12 rounded-[10px] bg-tint border border-line flex items-center justify-center text-warning">
                     <Lock className="w-5 h-5" />
                   </div>
 
                   <div className="space-y-2">
-                    <span className="inline-block px-2.5 py-0.5 bg-[#141518] text-[#F59E0B] border border-[#F59E0B]/30 rounded-[4px] text-xs font-mono uppercase">
+                    <span className="inline-block px-2.5 py-0.5 bg-surface text-warning border border-warning/30 rounded-[10px] text-xs font-mono uppercase">
                       Sign In Required
                     </span>
-                    <h3 className="text-base font-semibold text-[#F4F4F0]">
+                    <h3 className="text-base font-semibold text-ink">
                       GitHub session needed
                     </h3>
-                    <p className="text-xs text-[#A8ADB6] leading-relaxed max-w-sm">
+                    <p className="text-xs text-subtle leading-relaxed max-w-sm">
                       FirstMate queries repository docs and your issue history for signed-in contributors.
                     </p>
                   </div>
@@ -345,7 +345,7 @@ const AICopilot = () => {
                   <a
                     href="/login"
                     onClick={() => setIsOpen(false)}
-                    className="px-5 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] text-xs font-semibold rounded-[4px] transition-colors"
+                    className="px-5 py-2.5 bg-action hover:bg-action-hover text-on-action text-xs font-semibold rounded-[10px] transition-colors"
                   >
                     Sign in with GitHub
                   </a>
@@ -365,10 +365,10 @@ const AICopilot = () => {
                         }`}
                       >
                         <div
-                          className={`p-1.5 rounded-[4px] shrink-0 border ${
+                          className={`p-1.5 rounded-[10px] shrink-0 border ${
                             msg.role === "user"
-                              ? "bg-[#DAFA9C] text-[#0F0F0F] border-[#DAFA9C]"
-                              : "bg-[#141518] text-[#A8ADB6] border-[#2B2E36]"
+                              ? "bg-action text-on-action border-action"
+                              : "bg-surface text-subtle border-line"
                           }`}
                         >
                           {msg.role === "user" ? (
@@ -379,10 +379,10 @@ const AICopilot = () => {
                         </div>
 
                         <div
-                          className={`rounded-[4px] px-3.5 py-2.5 text-xs leading-relaxed border ${
+                          className={`rounded-[10px] px-3.5 py-2.5 text-xs leading-relaxed border ${
                             msg.role === "user"
-                              ? "bg-[#1C1E23] text-[#F4F4F0] border-[#3A3E48]"
-                              : "bg-[#141518] text-[#F4F4F0] border-[#22242A]"
+                              ? "bg-wash text-ink border-edge"
+                              : "bg-surface text-ink border-hairline"
                           }`}
                         >
                           {msg.role === "user" ? msg.content : renderMarkdown(msg.content)}
@@ -390,8 +390,8 @@ const AICopilot = () => {
                           {msg.role === "assistant" &&
                             msg.sources &&
                             msg.sources.length > 0 && (
-                              <div className="mt-3 pt-2.5 border-t border-[#22242A] space-y-1.5">
-                                <span className="text-[11px] font-mono text-[#DAFA9C] uppercase tracking-wider block">
+                              <div className="mt-3 pt-2.5 border-t border-hairline space-y-1.5">
+                                <span className="text-[11px] font-mono text-action uppercase tracking-wider block">
                                   Sources
                                 </span>
                                 <div className="flex flex-wrap gap-1.5">
@@ -406,7 +406,7 @@ const AICopilot = () => {
                                         href={src.path}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#0B0C0E] text-xs font-mono text-[#A8ADB6] hover:text-[#DAFA9C] border border-[#22242A] hover:border-[#3A3E48] transition-colors"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[10px] bg-well text-xs font-mono text-subtle hover:text-action border border-hairline hover:border-edge transition-colors"
                                       >
                                         <ChevronRight className="w-3 h-3" />
                                         <span>{src.title || src.source}</span>
@@ -414,7 +414,7 @@ const AICopilot = () => {
                                     ) : (
                                       <div
                                         key={srcIdx}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#0B0C0E] text-xs font-mono text-[#8C929C] border border-[#22242A]"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[10px] bg-well text-xs font-mono text-muted border border-hairline"
                                       >
                                         <span>{src.title || src.source}</span>
                                       </div>
@@ -430,10 +430,10 @@ const AICopilot = () => {
 
                   {isLoading && (
                     <div className="flex items-start gap-2.5 max-w-[85%]">
-                      <div className="p-1.5 rounded-[4px] shrink-0 bg-[#141518] text-[#DAFA9C] border border-[#2B2E36]">
+                      <div className="p-1.5 rounded-[10px] shrink-0 bg-surface text-action border border-line">
                         <Bot className="w-3.5 h-3.5" />
                       </div>
-                      <div className="bg-[#141518] rounded-[4px] border border-[#22242A] px-3.5 py-2.5 text-xs font-mono text-[#A8ADB6]">
+                      <div className="bg-surface rounded-[10px] border border-hairline px-3.5 py-2.5 text-xs font-mono text-subtle">
                         Querying knowledge base...
                       </div>
                     </div>
@@ -441,7 +441,7 @@ const AICopilot = () => {
 
                   {messages.length === 1 && !isLoading && (
                     <div className="pt-3 space-y-2">
-                      <span className="text-xs font-mono text-[#8C929C] uppercase tracking-wider block">
+                      <span className="text-xs font-mono text-muted uppercase tracking-wider block">
                         Suggested Prompts
                       </span>
                       <div className="grid grid-cols-1 gap-2">
@@ -450,10 +450,10 @@ const AICopilot = () => {
                             key={idx}
                             type="button"
                             onClick={() => handleSuggestionClick(sug)}
-                            className="w-full text-left px-3.5 py-2.5 rounded-[4px] bg-[#141518] hover:bg-[#1C1E23] border border-[#22242A] hover:border-[#3A3E48] text-xs text-[#A8ADB6] hover:text-[#F4F4F0] transition-colors flex items-center justify-between group"
+                            className="w-full text-left px-3.5 py-2.5 rounded-[10px] bg-surface hover:bg-wash border border-hairline hover:border-edge text-xs text-subtle hover:text-ink transition-colors flex items-center justify-between group"
                           >
                             <span>{sug}</span>
-                            <ChevronRight className="w-4 h-4 text-[#8C929C] group-hover:text-[#DAFA9C] shrink-0 transition-colors" />
+                            <ChevronRight className="w-4 h-4 text-muted group-hover:text-action shrink-0 transition-colors" />
                           </button>
                         ))}
                       </div>
@@ -464,10 +464,10 @@ const AICopilot = () => {
               )}
 
               {/* Input Bar */}
-              <div className="p-4 border-t border-[#22242A] bg-[#141518]">
+              <div className="p-4 border-t border-hairline bg-surface">
                 {!user ? (
                   <div className="flex gap-2 opacity-60 cursor-not-allowed items-center">
-                    <div className="flex-1 px-3.5 py-2.5 bg-[#0B0C0E] border border-[#22242A] text-[#8C929C] rounded-[4px] text-xs flex items-center gap-2">
+                    <div className="flex-1 px-3.5 py-2.5 bg-well border border-hairline text-muted rounded-[10px] text-xs flex items-center gap-2">
                       <Lock className="w-3.5 h-3.5" />
                       <span>Sign in to ask FirstMate...</span>
                     </div>
@@ -481,13 +481,13 @@ const AICopilot = () => {
                       placeholder="Ask about git, PRs, or a repo..."
                       aria-label="Message FirstMate"
                       disabled={isLoading}
-                      className="flex-1 px-3.5 py-2.5 bg-[#0B0C0E] border border-[#2B2E36] focus:border-[#DAFA9C] focus:outline-none text-[#F4F4F0] placeholder-[#8C929C] rounded-[4px] text-xs transition-colors disabled:opacity-50"
+                      className="flex-1 px-3.5 py-2.5 bg-well border border-line focus:border-action focus:outline-none text-ink placeholder-muted rounded-[10px] text-xs transition-colors disabled:opacity-50"
                     />
                     <button
                       type="submit"
                       disabled={isLoading || !input.trim()}
                       aria-label="Send message"
-                      className="p-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] flex items-center justify-center shrink-0 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                      className="p-2.5 bg-action hover:bg-action-hover text-on-action rounded-[10px] flex items-center justify-center shrink-0 disabled:opacity-40 disabled:pointer-events-none transition-colors"
                     >
                       <Send className="w-4 h-4" />
                     </button>

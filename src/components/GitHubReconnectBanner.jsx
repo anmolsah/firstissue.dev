@@ -61,16 +61,16 @@ const GitHubReconnectBanner = () => {
   }
 
   return (
-    <div className="bg-[#17181B] border-b border-[#F59E0B]/40">
+    <div className="reconnect-notice bg-tint border-b border-warning/40">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-3 flex-1 min-w-0">
-            <AlertCircle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5 sm:mt-0" />
+            <AlertCircle className="w-4 h-4 text-warning shrink-0 mt-0.5 sm:mt-0" />
             <div className="flex-1 min-w-0">
-              <p className="text-[13px] text-[#F4F4F0] font-semibold">
+              <p className="text-[13px] text-ink font-semibold">
                 Reconnect your GitHub account to sync PRs
               </p>
-              <p className="text-xs text-[#A8ADB6] mt-0.5">
+              <p className="text-xs text-subtle mt-0.5">
                 Refresh your GitHub OAuth session so pull requests and attestations stay up to date.
               </p>
             </div>
@@ -80,7 +80,7 @@ const GitHubReconnectBanner = () => {
               type="button"
               onClick={handleReconnect}
               disabled={reconnecting}
-              className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors disabled:opacity-70 disabled:cursor-wait"
+              className="inline-flex items-center gap-2 px-3.5 py-2 bg-action hover:bg-action-hover text-on-action rounded-[10px] text-xs font-semibold transition-colors disabled:opacity-70 disabled:cursor-wait"
             >
               {reconnecting ? (
                 <>
@@ -97,7 +97,7 @@ const GitHubReconnectBanner = () => {
             <button
               type="button"
               onClick={handleDismiss}
-              className="p-2 text-[#8C929C] hover:text-[#F4F4F0] hover:bg-[#1C1E23] rounded-[4px] transition-colors"
+              className="p-2 text-muted hover:text-ink hover:bg-wash rounded-[10px] transition-colors"
               aria-label="Dismiss reconnect banner"
             >
               <X className="w-4 h-4" />

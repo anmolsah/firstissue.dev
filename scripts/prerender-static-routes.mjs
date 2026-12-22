@@ -167,7 +167,7 @@ async function main() {
 ${sections
   .map(
     (s) => `<section style="margin-top:24px">
-<h2><a href="/docs/${esc(s.slug)}" style="color:#DAFA9C">${esc(s.title)}</a></h2>
+<h2><a href="/docs/${esc(s.slug)}" style="color:var(--accent)">${esc(s.title)}</a></h2>
 <p>${esc(s.description)}</p>
 <ul>${s.articles
       .map((a) => `<li><a href="/docs/${esc(s.slug)}/${esc(a.slug)}" style="color:#F4F4F0">${esc(a.title)}</a></li>`)
@@ -186,10 +186,10 @@ ${sections
       bodyHtml: `<h1>Getting Started with Open Source on FirstIssue.dev</h1>
 <p>Find active, unclaimed beginner GitHub issues, inspect Repo Health, generate Contribution Kits with exact setup commands, and ship your first merged PR.</p>
 <ul>
-  <li><a href="/docs/getting-started/first-steps" style="color:#DAFA9C">Your First Open Source Contribution</a></li>
-  <li><a href="/docs/getting-started/understanding-labels" style="color:#DAFA9C">Understanding GitHub Issue Labels</a></li>
-  <li><a href="/docs/contribution-guide/workflow" style="color:#DAFA9C">Complete Fork &amp; Pull Request Workflow</a></li>
-  <li><a href="/good-first-issues" style="color:#DAFA9C">Browse issues by language</a></li>
+  <li><a href="/docs/getting-started/first-steps" style="color:var(--accent)">Your First Open Source Contribution</a></li>
+  <li><a href="/docs/getting-started/understanding-labels" style="color:var(--accent)">Understanding GitHub Issue Labels</a></li>
+  <li><a href="/docs/contribution-guide/workflow" style="color:var(--accent)">Complete Fork &amp; Pull Request Workflow</a></li>
+  <li><a href="/good-first-issues" style="color:var(--accent)">Browse issues by language</a></li>
 </ul>`,
     },
     {
@@ -215,6 +215,15 @@ ${sections
       priority: "0.8",
       bodyHtml: `<h1>The Contribution Book — Plant Your Leaf on the Contribution Tree</h1>
 <p>Follow seven step-by-step Git commands to fork <code>anmolsah/firstissue.dev</code>, add your profile to <code>src/data/contributors.json</code>, and merge your first open-source pull request.</p>`,
+    },
+    {
+      routePath: "/sponsorship",
+      title: "Sponsor FirstIssue.dev | Support Open Source",
+      description: "Help keep FirstIssue.dev running and issue discovery free. Individuals, founders, and organizations of every size can support new open source contributors.",
+      changefreq: "monthly",
+      priority: "0.7",
+      bodyHtml: `<h1>Help keep FirstIssue running.</h1>
+<p>Help keep FirstIssue.dev running and issue discovery free. Individuals, founders, and organizations of every size can support new open source contributors.</p><a href="mailto:founder@firstissue.dev">Get in touch to sponsor</a>`,
     },
     {
       routePath: "/support",
@@ -259,7 +268,7 @@ ${sections
       bodyHtml: `<h1>${esc(sec.title)}</h1>
 <p>${esc(sec.description)}</p>
 <ul>${sec.articles
-        .map((a) => `<li><a href="/docs/${esc(sec.slug)}/${esc(a.slug)}" style="color:#DAFA9C">${esc(a.title)}</a> — ${esc(a.description || a.readTime || "")}</li>`)
+        .map((a) => `<li><a href="/docs/${esc(sec.slug)}/${esc(a.slug)}" style="color:var(--accent)">${esc(a.title)}</a> — ${esc(a.description || a.readTime || "")}</li>`)
         .join("")}</ul>`,
     });
 
