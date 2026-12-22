@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import {
   ExternalLink,
@@ -30,15 +31,14 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
     if (!cardRef.current || isExporting) return;
 
     try {
-      setIsExporting(true);
-      setIsDeepDiveOpen(false);
-
-      await new Promise((r) => setTimeout(r, 250));
-
-      const actionsEl = cardRef.current.querySelector('[data-export-hide]');
-      if (actionsEl) actionsEl.style.display = 'none';
+      // Remove expanded details before measuring the card, even mid-animation.
+      flushSync(() => {
+        setIsExporting(true);
+        setIsDeepDiveOpen(false);
+      });
 
       const dataUrl = await toPng(cardRef.current, {
+        filter: (node) => !node.hasAttribute?.('data-export-hide'),
         quality: 1.0,
         pixelRatio: 4,
         skipFonts: false,
@@ -49,17 +49,13 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
         },
       });
 
-      if (actionsEl) actionsEl.style.display = '';
-      setIsExporting(false);
-
       const link = document.createElement('a');
       link.download = `${attestation.repo_name.replace('/', '-')}-pow.png`;
       link.href = dataUrl;
       link.click();
     } catch (err) {
       console.error('Failed to export image:', err);
-      const actionsEl = cardRef.current?.querySelector('[data-export-hide]');
-      if (actionsEl) actionsEl.style.display = '';
+    } finally {
       setIsExporting(false);
     }
   };
@@ -193,7 +189,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
               </h3>
             )}
 
-            <AnimatePresence>
+            {!isExporting && <AnimatePresence>
               {isDeepDiveOpen && attestation.headline && (
                 <Motion.div
                   initial={{ opacity: 0, height: 0 }}
@@ -228,7 +224,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                   </div>
                 </Motion.div>
               )}
-            </AnimatePresence>
+            </AnimatePresence>}
 
             <div className="mt-auto pt-2">
               <div className="flex items-center justify-between mb-1.5">
@@ -276,6 +272,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                 Attestation SHA-256
                 {attestation.headline && (
                   <ChevronDown
+                    data-export-hide
                     className={`w-3 h-3 transition-transform ${
                       isDeepDiveOpen ? 'rotate-180' : ''
                     }`}
@@ -288,12 +285,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
               </span>
             </div>
 
-            <div
-              data-export-hide
-              className={`flex items-center gap-1.5 relative z-10 ${
-                isExporting ? 'hidden' : ''
-              }`}
-            >
+            <div data-export-hide className="flex items-center gap-1.5 relative z-10">
               {showActions && isOwner && !attestation.headline && (
                 <button
                   type="button"
@@ -314,6 +306,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                 <button
                   type="button"
                   onClick={handleDownload}
+                  disabled={isExporting}
                   title="Download PNG"
                   aria-label="Download Proof of Work card as PNG"
                   className="w-8 h-8 rounded-[4px] bg-[#141518] hover:bg-[#1C1E23] text-[#A8ADB6] hover:text-[#DAFA9C] border border-[#2B2E36] transition-colors flex items-center justify-center cursor-pointer"
