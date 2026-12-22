@@ -498,33 +498,33 @@ export function getBadgeRarityInfo(rarity) {
   const rarityConfig = {
     common: {
       label: 'Common',
-      color: 'text-[#A8ADB6]',
-      bgColor: 'bg-[#17181B]',
-      borderColor: 'border-[#2B2E36]'
+      color: 'text-subtle',
+      bgColor: 'bg-tint',
+      borderColor: 'border-line'
     },
     uncommon: {
       label: 'Uncommon',
-      color: 'text-[#34D399]',
-      bgColor: 'bg-[#34D399]/10',
-      borderColor: 'border-[#34D399]/30'
+      color: 'text-positive',
+      bgColor: 'bg-positive/10',
+      borderColor: 'border-positive/30'
     },
     rare: {
       label: 'Rare',
-      color: 'text-sky-400',
+      color: 'text-info',
       bgColor: 'bg-sky-500/10',
       borderColor: 'border-sky-500/30'
     },
     epic: {
       label: 'Epic',
-      color: 'text-orange-400',
+      color: 'text-warning',
       bgColor: 'bg-orange-500/10',
       borderColor: 'border-orange-500/30'
     },
     legendary: {
       label: 'Legendary',
-      color: 'text-[#F59E0B]',
-      bgColor: 'bg-[#F59E0B]/10',
-      borderColor: 'border-[#F59E0B]/30'
+      color: 'text-warning',
+      bgColor: 'bg-warning/10',
+      borderColor: 'border-warning/30'
     }
   };
 

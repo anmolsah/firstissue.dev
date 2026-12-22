@@ -28,10 +28,17 @@ jobs:
       - name: Run TestSprite Tests
         env:
           TESTSPRITE_API_KEY: ${{ secrets.TESTSPRITE_API_KEY }}
+          TESTSPRITE_FRONTEND_PROJECT_ID: ${{ vars.TESTSPRITE_FRONTEND_PROJECT_ID || '844bf39b-9b22-4233-a783-2abb6177bcb3' }}
         run: |
           if [ -z "$TESTSPRITE_API_KEY" ]; then
             echo "Skipping TestSprite: TESTSPRITE_API_KEY is not available in this workflow context."
             exit 0
           fi
 
-          testsprite run --project b18d4e86-2161-400a-acce-344f225de108 --wait
+          testsprite run --project "$TESTSPRITE_FRONTEND_PROJECT_ID" --wait || {
+            status=$?
+            if [ "$status" -eq 4 ]; then
+              echo "::error::TestSprite could not find the resource. Check TESTSPRITE_FRONTEND_PROJECT_ID and confirm the API key can access the frontend project with 'testsprite project list'."
+            fi
+            exit "$status"
+          }

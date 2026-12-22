@@ -137,23 +137,23 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
       }}
     >
       <div
-        className="bg-[#141518] border border-[#2B2E36] rounded-[4px] w-full max-w-xl shadow-2xl flex flex-col max-h-[90vh]"
+        className="bg-surface border border-line rounded-[10px] w-full max-w-xl shadow-2xl flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 p-5 border-b border-[#22242A] bg-[#0F0F0F] shrink-0">
+        <div className="flex items-center justify-between gap-3 p-5 border-b border-hairline bg-paper shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-[4px] bg-[#17181B] border border-[#2B2E36] flex items-center justify-center text-[#DAFA9C] shrink-0">
+            <div className="w-8 h-8 rounded-[10px] bg-tint border border-line flex items-center justify-center text-action shrink-0">
               <Plus className="w-4 h-4" />
             </div>
             <div>
               <h2
                 id="add-project-modal-title"
-                className="text-xs font-mono font-bold text-[#F4F4F0] uppercase tracking-wider"
+                className="text-xs font-mono font-bold text-ink uppercase tracking-wider"
               >
                 Add Your Project
               </h2>
-              <p className="text-xs text-[#8C929C] mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 List a beginner-friendly open-source repository on FirstIssue.dev
               </p>
             </div>
@@ -162,14 +162,14 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
             type="button"
             onClick={onClose}
             aria-label="Close add project modal"
-            className="p-1.5 text-[#A8ADB6] hover:text-[#F4F4F0] hover:bg-[#1C1E23] rounded-[4px] transition-colors cursor-pointer"
+            className="p-1.5 text-subtle hover:text-ink hover:bg-wash rounded-[10px] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Submission Method Tabs */}
-        <div className="px-5 pt-4 bg-[#0F0F0F] border-b border-[#22242A] flex gap-2 shrink-0">
+        <div className="px-5 pt-4 bg-paper border-b border-hairline flex gap-2 shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -178,11 +178,11 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
             }}
             className={`px-3 py-2 text-xs font-mono font-semibold border-b-2 -mb-[1px] transition-colors flex items-center gap-1.5 cursor-pointer ${
               mode === "in-app"
-                ? "border-[#DAFA9C] text-[#F4F4F0]"
-                : "border-transparent text-[#8C929C] hover:text-[#F4F4F0]"
+                ? "border-action text-ink"
+                : "border-transparent text-muted hover:text-ink"
             }`}
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#34D399]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-positive" />
             Submit In-App (Instant)
           </button>
           <button
@@ -193,11 +193,11 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
             }}
             className={`px-3 py-2 text-xs font-mono font-semibold border-b-2 -mb-[1px] transition-colors flex items-center gap-1.5 cursor-pointer ${
               mode === "pr"
-                ? "border-[#DAFA9C] text-[#F4F4F0]"
-                : "border-transparent text-[#8C929C] hover:text-[#F4F4F0]"
+                ? "border-action text-ink"
+                : "border-transparent text-muted hover:text-ink"
             }`}
           >
-            <GitPullRequest className="w-3.5 h-3.5 text-[#DAFA9C]" />
+            <GitPullRequest className="w-3.5 h-3.5 text-action" />
             Submit via GitHub PR
           </button>
         </div>
@@ -207,14 +207,14 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
           {mode === "in-app" ? (
             <form onSubmit={handleInAppSubmit} className="space-y-4">
               {!user && (
-                <div className="p-3 bg-[#F59E0B]/10 border border-[#F59E0B]/30 rounded-[4px] text-[#F59E0B]">
+                <div className="p-3 bg-warning/10 border border-warning/30 rounded-[10px] text-warning">
                   Sign in with GitHub to use instant in-app verification, or switch to{" "}
                   <strong>Submit via GitHub PR</strong>.
                 </div>
               )}
 
               {error && (
-                <div className="p-3 bg-[#F87171]/10 border border-[#F87171]/30 rounded-[4px] text-[#F87171] flex items-start gap-2">
+                <div className="p-3 bg-danger/10 border border-danger/30 rounded-[10px] text-danger flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{error}</span>
                 </div>
@@ -222,22 +222,22 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
 
               {result && (
                 <div
-                  className={`p-4 rounded-[4px] border space-y-2.5 ${
+                  className={`p-4 rounded-[10px] border space-y-2.5 ${
                     result.status === "approved"
-                      ? "bg-[#34D399]/10 border-[#34D399]/30"
-                      : "bg-[#F59E0B]/10 border-[#F59E0B]/30"
+                      ? "bg-positive/10 border-positive/30"
+                      : "bg-warning/10 border-warning/30"
                   }`}
                 >
-                  <div className="flex items-center gap-2 font-semibold text-[#F4F4F0]">
+                  <div className="flex items-center gap-2 font-semibold text-ink">
                     <CheckCircle2
                       className={`w-4 h-4 ${
-                        result.status === "approved" ? "text-[#34D399]" : "text-[#F59E0B]"
+                        result.status === "approved" ? "text-positive" : "text-warning"
                       }`}
                     />
                     <span>{result.message}</span>
                   </div>
                   {result.quality_checks && (
-                    <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-[#22242A] font-mono text-[11px]">
+                    <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-hairline font-mono text-[11px]">
                       <CheckRow
                         ok={result.quality_checks.has_open_issues ?? result.quality_checks.has_beginner_issues}
                         label={`Open issues (${result.quality_checks.open_issues_count ?? result.quality_checks.good_first_issue_count ?? 0})`}
@@ -253,19 +253,19 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
               <div>
                 <label
                   htmlFor="submit-repo-url"
-                  className="block font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+                  className="block font-semibold text-subtle uppercase tracking-wider mb-1.5"
                 >
-                  GitHub Repository <span className="text-[#DAFA9C]">*</span>
+                  GitHub Repository <span className="text-action">*</span>
                 </label>
                 <div className="relative">
-                  <Github className="w-4 h-4 text-[#8C929C] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Github className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     id="submit-repo-url"
                     type="text"
                     value={repoUrl}
                     onChange={(e) => setRepoUrl(e.target.value)}
                     placeholder="https://github.com/owner/repo or owner/repo"
-                    className="w-full pl-9 pr-3 py-2.5 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors"
+                    className="w-full pl-9 pr-3 py-2.5 bg-well border border-line rounded-[10px] text-ink placeholder-muted focus:outline-none focus:border-action transition-colors"
                   />
                 </div>
               </div>
@@ -273,7 +273,7 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
               <div>
                 <label
                   htmlFor="submit-repo-category"
-                  className="block font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+                  className="block font-semibold text-subtle uppercase tracking-wider mb-1.5"
                 >
                   Category
                 </label>
@@ -281,7 +281,7 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
                   id="submit-repo-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-[#F4F4F0] focus:outline-none focus:border-[#DAFA9C] transition-colors"
+                  className="w-full px-3 py-2.5 bg-well border border-line rounded-[10px] text-ink focus:outline-none focus:border-action transition-colors"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -294,10 +294,10 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
               <div>
                 <label
                   htmlFor="submit-repo-note"
-                  className="block font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+                  className="block font-semibold text-subtle uppercase tracking-wider mb-1.5"
                 >
                   Note for Contributors{" "}
-                  <span className="font-normal lowercase text-[#8C929C]">(optional)</span>
+                  <span className="font-normal lowercase text-muted">(optional)</span>
                 </label>
                 <textarea
                   id="submit-repo-note"
@@ -306,33 +306,33 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="e.g., Great TypeScript starter issues in packages/cli"
-                  className="w-full px-3 py-2 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors resize-none"
+                  className="w-full px-3 py-2 bg-well border border-line rounded-[10px] text-ink placeholder-muted focus:outline-none focus:border-action transition-colors resize-none"
                 />
               </div>
 
-              <div className="p-3 bg-[#0B0C0E] border border-[#22242A] rounded-[4px] text-[#8C929C] space-y-1">
-                <p className="font-mono font-semibold text-[#A8ADB6] text-[11px] uppercase tracking-wider">
+              <div className="p-3 bg-well border border-hairline rounded-[10px] text-muted space-y-1">
+                <p className="font-mono font-semibold text-subtle text-[11px] uppercase tracking-wider">
                   Auto-Approval Criteria
                 </p>
                 <p>
                   Public, non-archived &amp; active (pushed in the last 6 months), with a{" "}
-                  <code className="text-[#DAFA9C]">README</code> and at least{" "}
-                  <strong className="text-[#F4F4F0]">3 open issues</strong>. Approved repositories appear immediately in the Community tab and their open unassigned issues are indexed into Explore automatically.
+                  <code className="text-action">README</code> and at least{" "}
+                  <strong className="text-ink">3 open issues</strong>. Approved repositories appear immediately in the Community tab and their open unassigned issues are indexed into Explore automatically.
                 </p>
               </div>
 
-              <div className="flex justify-end gap-3 pt-2 border-t border-[#22242A]">
+              <div className="flex justify-end gap-3 pt-2 border-t border-hairline">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 bg-[#17181B] hover:bg-[#1C1E23] border border-[#2B2E36] text-[#A8ADB6] hover:text-[#F4F4F0] rounded-[4px] font-semibold transition-colors cursor-pointer"
+                  className="px-4 py-2 bg-tint hover:bg-wash border border-line text-subtle hover:text-ink rounded-[10px] font-semibold transition-colors cursor-pointer"
                 >
                   Close
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || !user}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-action hover:bg-action-hover text-on-action rounded-[10px] font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {submitting ? (
                     <>
@@ -350,25 +350,25 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
             </form>
           ) : (
             <div className="space-y-4">
-              <p className="text-[#A8ADB6] leading-relaxed">
+              <p className="text-subtle leading-relaxed">
                 Prefer contributing via Git? Add your repository to{" "}
-                <code className="text-[#DAFA9C] font-mono">data/community-projects.json</code> and open a Pull Request—great for earning a merged OSS contribution too!
+                <code className="text-action font-mono">data/community-projects.json</code> and open a Pull Request—great for earning a merged OSS contribution too!
               </p>
 
-              <div className="bg-[#0B0C0E] border border-[#22242A] rounded-[4px] p-4 space-y-2.5">
+              <div className="bg-well border border-hairline rounded-[10px] p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-bold text-[#F4F4F0] uppercase tracking-wider">
+                  <span className="font-mono text-[11px] font-bold text-ink uppercase tracking-wider">
                     Entry for data/community-projects.json
                   </span>
                   <button
                     type="button"
                     onClick={handleCopyJson}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#141518] hover:bg-[#1C1E23] border border-[#2B2E36] rounded-[4px] text-[11px] font-mono text-[#A8ADB6] hover:text-[#F4F4F0] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-surface hover:bg-wash border border-line rounded-[10px] text-[11px] font-mono text-subtle hover:text-ink transition-colors cursor-pointer"
                   >
                     {copiedJson ? (
                       <>
-                        <Check className="w-3 h-3 text-[#34D399]" />
-                        <span className="text-[#34D399]">Copied</span>
+                        <Check className="w-3 h-3 text-positive" />
+                        <span className="text-positive">Copied</span>
                       </>
                     ) : (
                       <>
@@ -378,23 +378,23 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
                     )}
                   </button>
                 </div>
-                <pre className="p-3 bg-[#141518] border border-[#22242A] rounded-[4px] font-mono text-[11px] text-[#F4F4F0]/90 overflow-x-auto leading-relaxed">
+                <pre className="p-3 bg-surface border border-hairline rounded-[10px] font-mono text-[11px] text-ink/90 overflow-x-auto leading-relaxed">
                   <code>{prJsonSnippet}</code>
                 </pre>
               </div>
 
-              <ol className="list-decimal pl-4 space-y-1.5 text-[#A8ADB6]">
-                <li>Click <strong className="text-[#F4F4F0]">Edit Registry on GitHub</strong> below (GitHub forks automatically).</li>
-                <li>Append your JSON object to the array in <code className="text-[#F4F4F0] font-mono">data/community-projects.json</code>.</li>
-                <li>Open a Pull Request using the <strong className="text-[#F4F4F0]">Add Project</strong> PR template.</li>
+              <ol className="list-decimal pl-4 space-y-1.5 text-subtle">
+                <li>Click <strong className="text-ink">Edit Registry on GitHub</strong> below (GitHub forks automatically).</li>
+                <li>Append your JSON object to the array in <code className="text-ink font-mono">data/community-projects.json</code>.</li>
+                <li>Open a Pull Request using the <strong className="text-ink">Add Project</strong> PR template.</li>
               </ol>
 
-              <div className="flex flex-wrap gap-2.5 pt-2 border-t border-[#22242A]">
+              <div className="flex flex-wrap gap-2.5 pt-2 border-t border-hairline">
                 <a
                   href={editRegistryUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-action hover:bg-action-hover text-on-action rounded-[10px] font-semibold transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   Edit Registry on GitHub
@@ -403,9 +403,9 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
                   href={openPrUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-[#17181B] hover:bg-[#1C1E23] border border-[#2B2E36] text-[#F4F4F0] rounded-[4px] font-semibold transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-tint hover:bg-wash border border-line text-ink rounded-[10px] font-semibold transition-colors"
                 >
-                  <GitPullRequest className="w-3.5 h-3.5 text-[#34D399]" />
+                  <GitPullRequest className="w-3.5 h-3.5 text-positive" />
                   Open Add-Project PR
                 </a>
               </div>
@@ -418,7 +418,7 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
 };
 
 const CheckRow = ({ ok, label }) => (
-  <div className={`flex items-center gap-1.5 ${ok ? "text-[#34D399]" : "text-[#F59E0B]"}`}>
+  <div className={`flex items-center gap-1.5 ${ok ? "text-positive" : "text-warning"}`}>
     <span>{ok ? "✓" : "•"}</span>
     <span>{label}</span>
   </div>

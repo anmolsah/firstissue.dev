@@ -6,8 +6,8 @@
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://firstissue.dev/og-image-v3.png</image:loc>
-      <image:title>FirstIssue.dev — Ship Your First Open Source PR</image:title>
+      <image:loc>https://firstissue.dev/og-valley.png</image:loc>
+      <image:title>FirstIssue.dev — Find Your First Open Source Issue</image:title>
     </image:image>
   </url>
   <url>
@@ -45,6 +45,11 @@
     <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://firstissue.dev/sponsorship</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://firstissue.dev/support</loc>

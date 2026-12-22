@@ -11,9 +11,9 @@ const STATIC_ROUTE_META = {
     canonicalPath: "/badges",
   },
   "/": {
-    title: "FirstIssue.dev — Ship Your First Open Source PR",
+    title: "FirstIssue.dev — Find Your First Open Source Issue",
     description:
-      "Browse GitHub issues by language paired with AI Smart Match, Contribution Kits, Repo Health scores, and verified PR credentials.",
+      "Find beginner-friendly GitHub issues by language, get step-by-step setup help with FirstMate, and track your pull requests and verified contributions.",
     canonicalPath: "/",
   },
   "/explore": {
@@ -45,6 +45,11 @@ const STATIC_ROUTE_META = {
     description:
       "Practical field guide to contributing to open source—from picking healthy repos to getting your first PR reviewed and merged.",
     canonicalPath: "/contribution-book",
+  },
+  "/sponsorship": {
+    title: "Sponsor FirstIssue.dev | Support Open Source",
+    description: "Help keep FirstIssue.dev running and issue discovery free. Individuals, founders, and organizations of every size can support new open source contributors.",
+    canonicalPath: "/sponsorship",
   },
   "/support": {
     title: "Supporter Plan & Pricing ($0 Core · $9/mo) | FirstIssue.dev",

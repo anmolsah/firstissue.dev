@@ -81,8 +81,8 @@ export const getStatusConfig = (status) => {
         in_progress: {
             label: 'In Progress',
             icon: '🔨',
-            color: 'text-[#DAFA9C]',
-            bg: 'bg-[#DAFA9C]/15',
+            color: 'text-action',
+            bg: 'bg-action/15',
         },
         merged: {
             label: 'Merged',

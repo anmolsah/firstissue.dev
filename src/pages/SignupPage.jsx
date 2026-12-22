@@ -78,15 +78,15 @@ const SignupPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0F0F0F] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12">
+    <div className="min-h-screen bg-paper flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12">
       <div className="max-w-md w-full">
-        <div className="bg-[#141518] rounded-[4px] border border-[#2B2E36] p-6 sm:p-8">
+        <div className="bg-surface rounded-[10px] border border-line p-6 sm:p-8">
           <div className="text-center mb-6">
             <Link to="/" className="inline-flex justify-center mb-4">
               <BrandLogo size="md" />
             </Link>
-            <h1 className="text-xl font-semibold text-[#F4F4F0]">Create your account</h1>
-            <p className="text-sm text-[#A8ADB6] mt-1">
+            <h1 className="text-xl font-semibold text-ink">Create your account</h1>
+            <p className="text-sm text-subtle mt-1">
               Start matching beginner-friendly issues and verifying PRs
             </p>
           </div>
@@ -94,10 +94,10 @@ const SignupPage = () => {
           {success && (
             <div
               role="status"
-              className="mb-5 p-3.5 bg-[#34D399]/10 border border-[#34D399]/40 rounded-[4px] flex items-center gap-2"
+              className="mb-5 p-3.5 bg-positive/10 border border-positive/40 rounded-[10px] flex items-center gap-2"
             >
-              <CheckCircle className="h-4 w-4 text-[#34D399] shrink-0" />
-              <span className="text-[#34D399] text-sm">
+              <CheckCircle className="h-4 w-4 text-positive shrink-0" />
+              <span className="text-positive text-sm">
                 Account created successfully. Redirecting...
               </span>
             </div>
@@ -106,20 +106,20 @@ const SignupPage = () => {
           {error && (
             <div
               role="alert"
-              className="mb-5 p-3.5 bg-[#F87171]/10 border border-[#F87171]/40 rounded-[4px] flex items-center gap-2"
+              className="mb-5 p-3.5 bg-danger/10 border border-danger/40 rounded-[10px] flex items-center gap-2"
             >
-              <AlertCircle className="h-4 w-4 text-[#F87171] shrink-0" />
-              <span className="text-[#F87171] text-sm">{error}</span>
+              <AlertCircle className="h-4 w-4 text-danger shrink-0" />
+              <span className="text-danger text-sm">{error}</span>
             </div>
           )}
 
           {isRateLimited && (
             <div
               role="status"
-              className="mb-4 p-3 bg-[#F59E0B]/10 border border-[#F59E0B]/40 rounded-[4px] flex items-center gap-2"
+              className="mb-4 p-3 bg-warning/10 border border-warning/40 rounded-[10px] flex items-center gap-2"
             >
-              <ShieldAlert className="h-4 w-4 text-[#F59E0B] shrink-0" />
-              <span className="text-[#F59E0B] text-sm tabular-nums">
+              <ShieldAlert className="h-4 w-4 text-warning shrink-0" />
+              <span className="text-warning text-sm tabular-nums">
                 Too many attempts. Try again in {remainingCooldown}s
               </span>
             </div>
@@ -129,7 +129,7 @@ const SignupPage = () => {
             type="button"
             onClick={handleGitHubSignIn}
             disabled={githubLoading || loading || success || isRateLimited}
-            className="w-full mb-5 flex items-center justify-center gap-2.5 px-4 py-2.5 bg-[#17181B] hover:bg-[#1C1E23] text-[#F4F4F0] rounded-[4px] font-medium text-sm border border-[#2B2E36] hover:border-[#3A3E48] transition-colors disabled:opacity-70 disabled:cursor-wait cursor-pointer min-h-[44px]"
+            className="w-full mb-5 flex items-center justify-center gap-2.5 px-4 py-2.5 bg-tint hover:bg-wash text-ink rounded-[10px] font-medium text-sm border border-line hover:border-edge transition-colors disabled:opacity-70 disabled:cursor-wait cursor-pointer min-h-[44px]"
           >
             {githubLoading ? (
               <>
@@ -138,7 +138,7 @@ const SignupPage = () => {
               </>
             ) : isRateLimited ? (
               <>
-                <ShieldAlert className="h-4 w-4 text-[#F59E0B]" />
+                <ShieldAlert className="h-4 w-4 text-warning" />
                 <span className="tabular-nums">Wait {remainingCooldown}s...</span>
               </>
             ) : (
@@ -151,20 +151,20 @@ const SignupPage = () => {
 
           <div className="relative mb-5">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#22242A]" />
+              <div className="w-full border-t border-hairline" />
             </div>
             <div className="relative flex justify-center text-xs font-mono">
-              <span className="px-2 bg-[#141518] text-[#8C929C]">or sign up with email</span>
+              <span className="px-2 bg-surface text-muted">or sign up with email</span>
             </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="email" className="block text-xs font-medium text-[#A8ADB6] mb-1.5">
+              <label htmlFor="email" className="block text-xs font-medium text-subtle mb-1.5">
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8C929C]" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                 <input
                   id="email"
                   name="email"
@@ -172,18 +172,18 @@ const SignupPage = () => {
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full pl-9 pr-3 py-2.5 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-sm text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors"
+                  className="w-full pl-9 pr-3 py-2.5 bg-well border border-line rounded-[10px] text-sm text-ink placeholder-muted focus:outline-none focus:border-action transition-colors"
                   placeholder="you@domain.com"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-xs font-medium text-[#A8ADB6] mb-1.5">
+              <label htmlFor="password" className="block text-xs font-medium text-subtle mb-1.5">
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8C929C]" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                 <input
                   id="password"
                   name="password"
@@ -191,7 +191,7 @@ const SignupPage = () => {
                   required
                   value={formData.password}
                   onChange={handleChange}
-                  className="w-full pl-9 pr-3 py-2.5 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-sm text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors"
+                  className="w-full pl-9 pr-3 py-2.5 bg-well border border-line rounded-[10px] text-sm text-ink placeholder-muted focus:outline-none focus:border-action transition-colors"
                   placeholder="Minimum 6 characters"
                 />
               </div>
@@ -200,12 +200,12 @@ const SignupPage = () => {
             <div>
               <label
                 htmlFor="confirmPassword"
-                className="block text-xs font-medium text-[#A8ADB6] mb-1.5"
+                className="block text-xs font-medium text-subtle mb-1.5"
               >
                 Confirm Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8C929C]" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
                 <input
                   id="confirmPassword"
                   name="confirmPassword"
@@ -213,7 +213,7 @@ const SignupPage = () => {
                   required
                   value={formData.confirmPassword}
                   onChange={handleChange}
-                  className="w-full pl-9 pr-3 py-2.5 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-sm text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors"
+                  className="w-full pl-9 pr-3 py-2.5 bg-well border border-line rounded-[10px] text-sm text-ink placeholder-muted focus:outline-none focus:border-action transition-colors"
                   placeholder="Re-enter password"
                 />
               </div>
@@ -222,16 +222,16 @@ const SignupPage = () => {
             <button
               type="submit"
               disabled={loading || success}
-              className="w-full px-4 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[44px]"
+              className="w-full px-4 py-2.5 bg-action hover:bg-action-hover text-on-action rounded-[10px] font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[44px]"
             >
               {loading ? "Creating Account..." : "Create Account"}
             </button>
           </form>
 
-          <div className="mt-6 pt-4 border-t border-[#22242A] text-center">
-            <p className="text-xs text-[#A8ADB6]">
+          <div className="mt-6 pt-4 border-t border-hairline text-center">
+            <p className="text-xs text-subtle">
               Already have an account?{" "}
-              <Link to="/login" className="text-[#DAFA9C] hover:underline font-medium">
+              <Link to="/login" className="text-action hover:underline font-medium">
                 Sign in
               </Link>
             </p>

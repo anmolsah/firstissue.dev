@@ -11,6 +11,7 @@ import BookmarksPage from "./pages/BookmarksPage";
 import StatusPage from "./pages/StatusPageNew";
 import ProfilePage from "./pages/ProfilePageNew";
 import SupportPage from "./pages/SupportPage";
+import SponsorshipPage from "./pages/SponsorshipPage";
 import ExplorePage from "./pages/ExplorePage";
 import GoodFirstIssuesPage from "./pages/GoodFirstIssuesPage";
 import TermsPage from "./pages/TermsPage";
@@ -76,7 +77,7 @@ const AppLayout = ({ children }) => {
   const isLoginPage = location.pathname === "/login";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0F0F0F] text-[#F4F4F0]">
+    <div className="min-h-screen flex flex-col bg-paper text-ink">
       <RouteMetaManager />
       <ScrollToTop />
       {!hideGlobalLayout && !isLoginPage && <Navbar user={user} signOut={signOut} />}
@@ -86,16 +87,16 @@ const AppLayout = ({ children }) => {
         reverseOrder={false}
         toastOptions={{
           style: {
-            background: "#17181B",
-            color: "#F4F4F0",
-            border: "1px solid #2B2E36",
+            background: "var(--bg-surface)",
+            color: "var(--text-primary)",
+            border: "1px solid var(--border-default)",
             borderRadius: "6px",
             fontSize: "13px",
           },
           success: {
             iconTheme: {
-              primary: "#DAFA9C",
-              secondary: "#0F0F0F",
+              primary: "var(--accent)",
+              secondary: "var(--accent-ink)",
             },
           },
         }}
@@ -123,6 +124,7 @@ const App = () => {
               <Route path="/test-github" element={<TestGitHubPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/support" element={<SupportPage />} />
+                <Route path="/sponsorship" element={<SponsorshipPage />} />
               <Route path="/explore" element={<ExplorePage />} />
               <Route path="/good-first-issues/:slug?" element={<GoodFirstIssuesPage />} />
               <Route path="/terms" element={<TermsPage />} />
@@ -147,4 +149,3 @@ const App = () => {
 };
 
 export default App;
-

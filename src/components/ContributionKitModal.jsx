@@ -43,8 +43,8 @@ const CopyButton = ({ text, label = "Copy", compact = false }) => {
       aria-label={copied ? "Copied" : label}
       title={copied ? "Copied" : label}
       className={`inline-flex items-center gap-1.5 text-xs font-mono transition-colors cursor-pointer ${
-        compact ? "p-1 rounded-[4px] hover:bg-[#1C1E23]" : ""
-      } ${copied ? "text-[#34D399]" : "text-[#A8ADB6] hover:text-[#DAFA9C]"}`}
+        compact ? "p-1 rounded-[10px] hover:bg-wash" : ""
+      } ${copied ? "text-positive" : "text-subtle hover:text-action"}`}
     >
       {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
       {!compact && <span>{copied ? "Copied" : label}</span>}
@@ -53,11 +53,11 @@ const CopyButton = ({ text, label = "Copy", compact = false }) => {
 };
 
 const Section = ({ icon, title, action, children }) => (
-  <div className="border border-[#22242A] rounded-[4px] bg-[#141518] overflow-hidden">
-    <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[#22242A] bg-[#17181B]">
+  <div className="border border-hairline rounded-[10px] bg-surface overflow-hidden">
+    <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-hairline bg-tint">
       <div className="flex items-center gap-2 min-w-0">
-        {React.createElement(icon, { className: "w-3.5 h-3.5 text-[#DAFA9C] shrink-0" })}
-        <span className="text-xs font-mono uppercase tracking-wider text-[#F4F4F0] truncate">
+        {React.createElement(icon, { className: "w-3.5 h-3.5 text-action shrink-0" })}
+        <span className="text-xs font-mono uppercase tracking-wider text-ink truncate">
           {title}
         </span>
       </div>
@@ -97,15 +97,15 @@ const PreSubmitReview = ({ issue }) => {
     return (
       <Section icon={ScanLine} title="Pre-submit diff review">
         <div className="flex flex-col items-center text-center py-3 gap-3">
-          <div className="p-2.5 rounded-[4px] border border-[#F59E0B]/30 bg-[#F59E0B]/10 text-[#F59E0B]">
+          <div className="p-2.5 rounded-[10px] border border-warning/30 bg-warning/10 text-warning">
             <Lock className="w-4 h-4" />
           </div>
-          <p className="text-xs text-[#A8ADB6] max-w-sm leading-relaxed">
-            Paste your <code className="font-mono text-[#F4F4F0]">git diff</code> to check conventions, missing tests, and edge cases <span className="text-[#F4F4F0] font-semibold">before</span> opening a PR.
+          <p className="text-xs text-subtle max-w-sm leading-relaxed">
+            Paste your <code className="font-mono text-ink">git diff</code> to check conventions, missing tests, and edge cases <span className="text-ink font-semibold">before</span> opening a PR.
           </p>
           <Link
             to="/support"
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-action hover:bg-action-hover text-on-action rounded-[10px] text-xs font-semibold transition-colors"
           >
             <Crown className="w-3.5 h-3.5" />
             Supporter Plan — $9/mo
@@ -117,28 +117,28 @@ const PreSubmitReview = ({ issue }) => {
 
   const verdictStyle = {
     "likely-accept": {
-      text: "text-[#34D399]",
-      bg: "bg-[#34D399]/10",
-      border: "border-[#34D399]/30",
+      text: "text-positive",
+      bg: "bg-positive/10",
+      border: "border-positive/30",
       label: "Likely to be accepted",
     },
     "needs-work": {
-      text: "text-[#F59E0B]",
-      bg: "bg-[#F59E0B]/10",
-      border: "border-[#F59E0B]/30",
+      text: "text-warning",
+      bg: "bg-warning/10",
+      border: "border-warning/30",
       label: "Needs work first",
     },
     "likely-reject": {
-      text: "text-[#F87171]",
-      bg: "bg-[#F87171]/10",
-      border: "border-[#F87171]/30",
+      text: "text-danger",
+      bg: "bg-danger/10",
+      border: "border-danger/30",
       label: "Likely to be rejected",
     },
   };
   const sevStyle = {
-    high: "text-[#F87171] border-[#F87171]/30 bg-[#F87171]/10",
-    medium: "text-[#F59E0B] border-[#F59E0B]/30 bg-[#F59E0B]/10",
-    low: "text-[#A8ADB6] border-[#2B2E36] bg-[#17181B]",
+    high: "text-danger border-danger/30 bg-danger/10",
+    medium: "text-warning border-warning/30 bg-warning/10",
+    low: "text-subtle border-line bg-tint",
   };
 
   return (
@@ -149,14 +149,14 @@ const PreSubmitReview = ({ issue }) => {
         placeholder="Paste your `git diff` output here..."
         aria-label="Paste your git diff"
         rows={5}
-        className="w-full bg-[#0B0C0E] border border-[#2B2E36] focus:border-[#DAFA9C] rounded-[4px] px-3 py-2.5 text-xs font-mono text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none resize-y"
+        className="w-full bg-well border border-line focus:border-action rounded-[10px] px-3 py-2.5 text-xs font-mono text-ink placeholder-muted focus:outline-none resize-y"
       />
       <div className="flex justify-end mt-2.5">
         <button
           type="button"
           onClick={runReview}
           disabled={loading || !diff.trim()}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-action hover:bg-action-hover text-on-action rounded-[10px] text-xs font-semibold transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
         >
           {loading ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -173,7 +173,7 @@ const PreSubmitReview = ({ issue }) => {
             const v = verdictStyle[review.verdict] || verdictStyle["needs-work"];
             return (
               <div
-                className={`flex items-center gap-2 px-3 py-2 rounded-[4px] border ${v.border} ${v.bg}`}
+                className={`flex items-center gap-2 px-3 py-2 rounded-[10px] border ${v.border} ${v.bg}`}
               >
                 <ShieldCheck className={`w-4 h-4 ${v.text}`} />
                 <span className={`text-xs font-semibold ${v.text}`}>
@@ -183,7 +183,7 @@ const PreSubmitReview = ({ issue }) => {
             );
           })()}
           {review.summary && (
-            <p className="text-xs text-[#A8ADB6] leading-relaxed">
+            <p className="text-xs text-subtle leading-relaxed">
               {review.summary}
             </p>
           )}
@@ -192,17 +192,17 @@ const PreSubmitReview = ({ issue }) => {
               {review.findings.map((f, i) => (
                 <li
                   key={i}
-                  className={`flex items-start gap-2 px-3 py-2 rounded-[4px] border text-xs ${
+                  className={`flex items-start gap-2 px-3 py-2 rounded-[10px] border text-xs ${
                     sevStyle[f.severity] || sevStyle.low
                   }`}
                 >
                   <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                  <span className="text-[#F4F4F0] leading-relaxed">{f.note}</span>
+                  <span className="text-ink leading-relaxed">{f.note}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-[#34D399] flex items-center gap-1.5">
+            <p className="text-xs text-positive flex items-center gap-1.5">
               <Check className="w-3.5 h-3.5" /> No blocking issues detected.
             </p>
           )}
@@ -348,32 +348,32 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-2xl bg-[#0F0F0F] border border-[#2B2E36] sm:rounded-[4px] shadow-2xl flex flex-col max-h-screen sm:max-h-[90vh] overflow-hidden animate-in-pop"
+        className="w-full sm:max-w-2xl bg-paper border border-line sm:rounded-[10px] shadow-2xl flex flex-col max-h-screen sm:max-h-[90vh] overflow-hidden animate-in-pop"
       >
-        <div className="flex items-start justify-between gap-3 p-5 border-b border-[#22242A] bg-[#141518] shrink-0">
+        <div className="flex items-start justify-between gap-3 p-5 border-b border-hairline bg-surface shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-[4px] bg-[#17181B] border border-[#2B2E36] text-[#DAFA9C] shrink-0">
+            <div className="p-2 rounded-[10px] bg-tint border border-line text-action shrink-0">
               <Wrench className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h2
                   id="kit-modal-title"
-                  className="text-sm font-semibold text-[#F4F4F0]"
+                  className="text-sm font-semibold text-ink"
                 >
                   Contribution Kit
                 </h2>
                 {isCachedHit && kit && !loading && (
                   <span
                     title="Loaded from your saved cache — does not consume a credit"
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] bg-[#34D399]/10 border border-[#34D399]/30 text-[10px] font-mono text-[#34D399]"
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[10px] bg-positive/10 border border-positive/30 text-[10px] font-mono text-positive"
                   >
                     <Database className="w-2.5 h-2.5" />
                     Cached · 0 credits
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[#8C929C] truncate max-w-[24rem] mt-0.5">
+              <p className="text-xs text-muted truncate max-w-[24rem] mt-0.5">
                 {parsedIssue?.repo ? `${parsedIssue.repo} #${parsedIssue.issueNumber} · ` : ""}
                 {issue?.title}
               </p>
@@ -383,7 +383,7 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
             type="button"
             onClick={onClose}
             aria-label="Close Contribution Kit"
-            className="p-1.5 rounded-[4px] text-[#A8ADB6] hover:text-[#F4F4F0] hover:bg-[#1C1E23] transition-colors shrink-0 cursor-pointer"
+            className="p-1.5 rounded-[10px] text-subtle hover:text-ink hover:bg-wash transition-colors shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -391,13 +391,13 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {!isSupporter && !limitReached && (
-            <div className="flex items-center justify-between text-xs text-[#8C929C] font-mono tabular-nums">
+            <div className="flex items-center justify-between text-xs text-muted font-mono tabular-nums">
               <span>
                 {remaining} of {limit} free kit{limit === 1 ? "" : "s"} left this month
               </span>
               <Link
                 to="/support"
-                className="text-[#DAFA9C] hover:text-[#C7F275] transition-colors"
+                className="text-action hover:text-action-hover transition-colors"
               >
                 Go unlimited -&gt;
               </Link>
@@ -406,8 +406,8 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
 
           {loading && (
             <div className="flex flex-col items-center justify-center py-16 gap-3">
-              <Loader2 className="w-6 h-6 text-[#DAFA9C] animate-spin" />
-              <p className="text-xs font-mono text-[#A8ADB6] text-center">
+              <Loader2 className="w-6 h-6 text-action animate-spin" />
+              <p className="text-xs font-mono text-subtle text-center">
                 Inspecting repository file tree, docs, and manifest...
               </p>
             </div>
@@ -415,20 +415,20 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
 
           {limitReached && !loading && (
             <div className="flex flex-col items-center text-center py-12 gap-4">
-              <div className="p-3 rounded-[4px] border border-[#F59E0B]/30 bg-[#F59E0B]/10 text-[#F59E0B]">
+              <div className="p-3 rounded-[10px] border border-warning/30 bg-warning/10 text-warning">
                 <Lock className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-semibold text-[#F4F4F0]">
+                <h3 className="text-base font-semibold text-ink">
                   Monthly free kit limit reached
                 </h3>
-                <p className="text-xs text-[#A8ADB6] max-w-sm leading-relaxed">
+                <p className="text-xs text-subtle max-w-sm leading-relaxed">
                   You&apos;ve used all {limit} free kits this month. Allowances reset on the 1st of each month, and any kit you already generated stays free to reopen.
                 </p>
               </div>
               <Link
                 to="/support"
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-action hover:bg-action-hover text-on-action rounded-[10px] text-xs font-semibold transition-colors"
               >
                 <Crown className="w-3.5 h-3.5" /> Supporter Plan — $9/mo
               </Link>
@@ -437,16 +437,16 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
 
           {error && !loading && (
             <div className="flex flex-col items-center text-center py-12 gap-4">
-              <div className="p-3 rounded-[4px] border border-[#F87171]/30 bg-[#F87171]/10 text-[#F87171]">
+              <div className="p-3 rounded-[10px] border border-danger/30 bg-danger/10 text-danger">
                 <AlertTriangle className="w-5 h-5" />
               </div>
-              <p className="text-xs text-[#A8ADB6] max-w-sm leading-relaxed">
+              <p className="text-xs text-subtle max-w-sm leading-relaxed">
                 {error}
               </p>
               <button
                 type="button"
                 onClick={load}
-                className="px-4 py-2 bg-[#141518] border border-[#2B2E36] hover:border-[#3A3E48] text-[#F4F4F0] rounded-[4px] text-xs font-semibold transition-colors cursor-pointer"
+                className="px-4 py-2 bg-surface border border-line hover:border-edge text-ink rounded-[10px] text-xs font-semibold transition-colors cursor-pointer"
               >
                 Retry
               </button>
@@ -456,10 +456,10 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
           {kit && !loading && (
             <>
               {showFreshnessWarning && (
-                <div className="flex items-start gap-2.5 p-3.5 rounded-[4px] bg-[#F59E0B]/10 border border-[#F59E0B]/35 text-xs text-[#F4F4F0]">
-                  <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2.5 p-3.5 rounded-[10px] bg-warning/10 border border-warning/35 text-xs text-ink">
+                  <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
                   <p className="leading-relaxed">
-                    <span className="font-semibold text-[#F59E0B]">Heads up:</span>{" "}
+                    <span className="font-semibold text-warning">Heads up:</span>{" "}
                     {issueMeta.state === "closed"
                       ? "This issue is now closed on GitHub."
                       : "This issue already has an assignee on GitHub."}{" "}
@@ -470,7 +470,7 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
 
               {kit.summary && (
                 <Section icon={FileText} title="Issue summary">
-                  <p className="text-xs text-[#F4F4F0] leading-relaxed">
+                  <p className="text-xs text-ink leading-relaxed">
                     {kit.summary}
                   </p>
                 </Section>
@@ -491,10 +491,10 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
                     {kit.setupSteps.map((step, i) => (
                       <li
                         key={i}
-                        className="flex items-start justify-between gap-2.5 text-xs text-[#F4F4F0] leading-relaxed bg-[#0B0C0E] border border-[#22242A] rounded-[4px] px-2.5 py-2"
+                        className="flex items-start justify-between gap-2.5 text-xs text-ink leading-relaxed bg-well border border-hairline rounded-[10px] px-2.5 py-2"
                       >
                         <div className="flex gap-2.5 min-w-0">
-                          <span className="shrink-0 w-5 h-5 rounded-[4px] bg-[#141518] border border-[#2B2E36] text-[11px] font-mono text-[#DAFA9C] flex items-center justify-center tabular-nums">
+                          <span className="shrink-0 w-5 h-5 rounded-[10px] bg-surface border border-line text-[11px] font-mono text-action flex items-center justify-center tabular-nums">
                             {i + 1}
                           </span>
                           <span className="font-mono break-all pt-0.5">{step}</span>
@@ -515,7 +515,7 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
                     title="Candidate files"
                     action={
                       kit.treeVerified ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#34D399]">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-mono text-positive">
                           <CheckCircle2 className="w-3 h-3" />
                           Tree-checked
                         </span>
@@ -546,23 +546,23 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
                                   href={fileUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#0B0C0E] border border-[#2B2E36] hover:border-[#DAFA9C]/60 rounded-[4px] text-xs text-[#DAFA9C] font-mono transition-colors break-all"
+                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-well border border-line hover:border-action/60 rounded-[10px] text-xs text-action font-mono transition-colors break-all"
                                 >
                                   <span>{f.path}</span>
                                   <ExternalLink className="w-3 h-3 shrink-0 opacity-75" />
                                 </a>
                               ) : (
-                                <code className="px-2 py-0.5 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-xs text-[#DAFA9C] font-mono break-all">
+                                <code className="px-2 py-0.5 bg-well border border-line rounded-[10px] text-xs text-action font-mono break-all">
                                   {f.path}
                                 </code>
                               )}
                               {f.verified && (
-                                <span className="text-[10px] font-mono text-[#34D399] bg-[#34D399]/10 border border-[#34D399]/30 px-1.5 py-0.5 rounded-[4px]">
+                                <span className="text-[10px] font-mono text-positive bg-positive/10 border border-positive/30 px-1.5 py-0.5 rounded-[10px]">
                                   Verified
                                 </span>
                               )}
                             </div>
-                            <p className="text-[#A8ADB6] mt-1 leading-relaxed">
+                            <p className="text-subtle mt-1 leading-relaxed">
                               {f.reason}
                             </p>
                           </li>
@@ -583,7 +583,7 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
                         <button
                           type="button"
                           onClick={handleCopyAndOpenIssue}
-                          className="inline-flex items-center gap-1 text-xs font-mono text-[#DAFA9C] hover:text-[#C7F275] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-mono text-action hover:text-action-hover transition-colors cursor-pointer"
                         >
                           <span>Copy &amp; Open</span>
                           <ExternalLink className="w-3 h-3" />
@@ -592,7 +592,7 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
                     </>
                   }
                 >
-                  <p className="text-xs text-[#F4F4F0] leading-relaxed whitespace-pre-wrap">
+                  <p className="text-xs text-ink leading-relaxed whitespace-pre-wrap">
                     {kit.claimComment}
                   </p>
                 </Section>
@@ -604,7 +604,7 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
                   title="PR description template"
                   action={<CopyButton text={kit.prDescription} />}
                 >
-                  <pre className="text-xs text-[#F4F4F0] bg-[#0B0C0E] border border-[#22242A] p-3 rounded-[4px] leading-relaxed whitespace-pre-wrap font-mono">
+                  <pre className="text-xs text-ink bg-well border border-hairline p-3 rounded-[10px] leading-relaxed whitespace-pre-wrap font-mono">
                     {kit.prDescription}
                   </pre>
                 </Section>
@@ -616,9 +616,9 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
                     {kit.gotchas.map((g, i) => (
                       <li
                         key={i}
-                        className="flex items-start gap-2 text-xs text-[#F4F4F0] leading-relaxed"
+                        className="flex items-start gap-2 text-xs text-ink leading-relaxed"
                       >
-                        <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B] mt-0.5 shrink-0" />
+                        <AlertTriangle className="w-3.5 h-3.5 text-warning mt-0.5 shrink-0" />
                         <span>{g}</span>
                       </li>
                     ))}
@@ -633,13 +633,13 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
 
         {/* Sticky Action Footer — direct handoff to GitHub & FirstMate */}
         {!loading && (kit || parsedIssue) && (
-          <div className="flex flex-wrap items-center justify-between gap-2.5 px-5 py-3.5 border-t border-[#22242A] bg-[#141518] shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 px-5 py-3.5 border-t border-hairline bg-surface shrink-0">
             {issue?.url ? (
               <a
                 href={issue.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] hover:border-[#3A3E48] text-xs font-medium text-[#A8ADB6] hover:text-[#F4F4F0] transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] bg-well border border-line hover:border-edge text-xs font-medium text-subtle hover:text-ink transition-colors"
               >
                 <span>Open on GitHub</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -651,7 +651,7 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
             <button
               type="button"
               onClick={handleAskFirstMate}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[4px] bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-action hover:bg-action-hover text-on-action text-xs font-semibold transition-colors cursor-pointer"
             >
               <BotMessageSquare className="w-3.5 h-3.5" />
               <span>Stuck on Git or setup? Ask FirstMate</span>

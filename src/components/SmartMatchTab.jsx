@@ -119,36 +119,36 @@ const SmartMatchLoadingScreen = ({ title = "Running Smart Match", subtitle = nul
 
   return (
     <div className="flex flex-col items-center justify-center py-16 min-h-[420px] px-4">
-      <div className="w-full max-w-md bg-[#141518] border border-[#2B2E36] rounded-[4px] p-6 sm:p-8 space-y-6">
-        <div className="flex items-center justify-between border-b border-[#22242A] pb-4">
+      <div className="w-full max-w-md bg-surface border border-line rounded-[10px] p-6 sm:p-8 space-y-6">
+        <div className="flex items-center justify-between border-b border-hairline pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] flex items-center justify-center text-[#DAFA9C]">
+            <div className="w-9 h-9 rounded-[10px] bg-well border border-hairline flex items-center justify-center text-action">
               <Loader2 className="w-4 h-4 animate-spin" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-[#F4F4F0]">{title}</h3>
+              <h3 className="text-sm font-semibold text-ink">{title}</h3>
             </div>
           </div>
-          <span className="text-xl font-bold font-mono tabular-nums text-[#DAFA9C]">
+          <span className="text-xl font-bold font-mono tabular-nums text-action">
             {progressPercent}%
           </span>
         </div>
 
-        <p className="text-xs text-[#A8ADB6] leading-relaxed">
+        <p className="text-xs text-subtle leading-relaxed">
           {subtitle ||
             "Matching your confirmed stack and goals against active unassigned issues, weighted by your GitHub history."}
         </p>
 
         <div className="space-y-3">
-          <div className="w-full h-1.5 rounded-[2px] bg-[#0B0C0E] border border-[#22242A] overflow-hidden">
+          <div className="w-full h-1.5 rounded-[5px] bg-well border border-hairline overflow-hidden">
             <div
-              className="h-full bg-[#DAFA9C] transition-all duration-300 ease-out"
+              className="h-full bg-action transition-all duration-300 ease-out"
               style={{ width: `${progress}%` }}
             />
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-mono text-[#A8ADB6]">
-            <CurrentIcon className="w-3.5 h-3.5 text-[#DAFA9C] shrink-0" />
+          <div className="flex items-center gap-2 text-xs font-mono text-subtle">
+            <CurrentIcon className="w-3.5 h-3.5 text-action shrink-0" />
             <span className="truncate">{LOADING_STATUSES[statusIndex].text}</span>
           </div>
         </div>
@@ -228,17 +228,17 @@ const SmartMatchSetupCard = ({
 
   return (
     <div className="max-w-2xl mx-auto py-4">
-      <div className="bg-[#141518] border border-[#2B2E36] rounded-[4px] p-5 sm:p-7 space-y-6">
-        <div className="flex items-start justify-between gap-4 border-b border-[#22242A] pb-4">
+      <div className="bg-surface border border-line rounded-[10px] p-5 sm:p-7 space-y-6">
+        <div className="flex items-start justify-between gap-4 border-b border-hairline pb-4">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] flex items-center justify-center shrink-0 text-[#DAFA9C]">
+            <div className="w-9 h-9 rounded-[10px] bg-well border border-hairline flex items-center justify-center shrink-0 text-action">
               <SlidersHorizontal className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-[#F4F4F0] tracking-tight">
+              <h3 className="text-base font-semibold text-ink tracking-tight">
                 {isEditing ? "Edit Smart Match Preferences" : "Confirm your Smart Match setup"}
               </h3>
-              <p className="text-xs text-[#A8ADB6] mt-0.5 leading-relaxed">
+              <p className="text-xs text-subtle mt-0.5 leading-relaxed">
                 {detectedProfile
                   ? `We detected ${detectedSummary} from your GitHub repos. Confirm or adjust in 10 seconds — saved across devices.`
                   : "Pick your stack and goal so Smart Match fetches the right open issues every time."}
@@ -250,7 +250,7 @@ const SmartMatchSetupCard = ({
               type="button"
               onClick={onCancel}
               aria-label="Close setup"
-              className="p-1.5 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] text-[#8C929C] hover:text-[#F4F4F0] hover:border-[#3A3E48] transition-colors cursor-pointer"
+              className="p-1.5 rounded-[10px] bg-well border border-hairline text-muted hover:text-ink hover:border-edge transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -260,10 +260,10 @@ const SmartMatchSetupCard = ({
         {/* Step 1: Stack (1-3 required, searchable catalog) */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <label className="text-xs font-mono uppercase tracking-wider text-[#F4F4F0]">
-              1. Your stack <span className="text-[#8C929C]">(pick 1–{MAX_STACK_ITEMS})</span>
+            <label className="text-xs font-mono uppercase tracking-wider text-ink">
+              1. Your stack <span className="text-muted">(pick 1–{MAX_STACK_ITEMS})</span>
             </label>
-            <span className="text-[11px] font-mono text-[#8C929C] tabular-nums">
+            <span className="text-[11px] font-mono text-muted tabular-nums">
               {selectedStack.length}/{MAX_STACK_ITEMS} selected
             </span>
           </div>
@@ -272,21 +272,21 @@ const SmartMatchSetupCard = ({
             {selectedStack.map((item) => (
               <span
                 key={item}
-                className="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-[4px] bg-[#17181B] text-[#DAFA9C] border border-[#DAFA9C]/50 font-medium"
+                className="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-[10px] bg-tint text-action border border-action/50 font-medium"
               >
                 {item}
                 <button
                   type="button"
                   onClick={() => handleRemoveStack(item)}
                   aria-label={`Remove ${item}`}
-                  className="text-[#DAFA9C]/70 hover:text-[#DAFA9C] cursor-pointer"
+                  className="text-action/70 hover:text-action cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
               </span>
             ))}
             {selectedStack.length === 0 && (
-              <span className="text-xs text-[#F59E0B] font-mono">
+              <span className="text-xs text-warning font-mono">
                 Select at least 1 language or framework below
               </span>
             )}
@@ -295,14 +295,14 @@ const SmartMatchSetupCard = ({
           {selectedStack.length < MAX_STACK_ITEMS && (
             <div className="space-y-2 pt-1">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-[#8C929C] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={stackQuery}
                   onChange={(e) => setStackQuery(e.target.value)}
                   placeholder="Search languages & frameworks (e.g. React, Python, Rust)..."
                   aria-label="Search stack"
-                  className="w-full pl-8 pr-3 py-2 text-xs bg-[#0B0C0E] border border-[#22242A] focus:border-[#DAFA9C]/60 rounded-[4px] text-[#F4F4F0] placeholder-[#6B7280] outline-none font-mono"
+                  className="w-full pl-8 pr-3 py-2 text-xs bg-well border border-hairline focus:border-action/60 rounded-[10px] text-ink placeholder-[#6B7280] outline-none font-mono"
                 />
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -311,13 +311,13 @@ const SmartMatchSetupCard = ({
                     key={item.id}
                     type="button"
                     onClick={() => handleAddStack(item.id)}
-                    className="text-xs font-mono px-2.5 py-1 rounded-[4px] bg-[#0B0C0E] text-[#A8ADB6] border border-[#22242A] hover:border-[#3A3E48] hover:text-[#F4F4F0] transition-colors cursor-pointer"
+                    className="text-xs font-mono px-2.5 py-1 rounded-[10px] bg-well text-subtle border border-hairline hover:border-edge hover:text-ink transition-colors cursor-pointer"
                   >
                     + {item.label}
                   </button>
                 ))}
                 {filteredCatalog.length === 0 && (
-                  <span className="text-xs text-[#8C929C] font-mono">
+                  <span className="text-xs text-muted font-mono">
                     No matching stack items found.
                   </span>
                 )}
@@ -328,7 +328,7 @@ const SmartMatchSetupCard = ({
 
         {/* Step 2: What kind of work do you want? */}
         <div className="space-y-2.5">
-          <label className="block text-xs font-mono uppercase tracking-wider text-[#F4F4F0]">
+          <label className="block text-xs font-mono uppercase tracking-wider text-ink">
             2. What kind of work do you want?
           </label>
           <div className="flex flex-wrap gap-2">
@@ -340,10 +340,10 @@ const SmartMatchSetupCard = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleToggleWorkType(opt.id)}
-                  className={`inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-[4px] border transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-[10px] border transition-colors cursor-pointer ${
                     active
-                      ? "bg-[#17181B] text-[#DAFA9C] border-[#DAFA9C]/55 font-medium"
-                      : "bg-[#0B0C0E] text-[#A8ADB6] border-[#22242A] hover:border-[#3A3E48] hover:text-[#F4F4F0]"
+                      ? "bg-tint text-action border-action/55 font-medium"
+                      : "bg-well text-subtle border-hairline hover:border-edge hover:text-ink"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -357,7 +357,7 @@ const SmartMatchSetupCard = ({
 
         {/* Step 3: How much time do you have? */}
         <div className="space-y-2.5">
-          <label className="block text-xs font-mono uppercase tracking-wider text-[#F4F4F0]">
+          <label className="block text-xs font-mono uppercase tracking-wider text-ink">
             3. How much time do you have?
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -369,17 +369,17 @@ const SmartMatchSetupCard = ({
                   key={opt.id}
                   type="button"
                   onClick={() => setTimeBudget(opt.id)}
-                  className={`flex flex-col items-start text-left p-3 rounded-[4px] border transition-colors cursor-pointer ${
+                  className={`flex flex-col items-start text-left p-3 rounded-[10px] border transition-colors cursor-pointer ${
                     active
-                      ? "bg-[#17181B] border-[#DAFA9C]/60 text-[#F4F4F0]"
-                      : "bg-[#0B0C0E] border-[#22242A] text-[#A8ADB6] hover:border-[#3A3E48]"
+                      ? "bg-tint border-action/60 text-ink"
+                      : "bg-well border-hairline text-subtle hover:border-edge"
                   }`}
                 >
                   <div className="flex items-center gap-1.5 mb-1">
-                    <Icon className={`w-3.5 h-3.5 ${active ? "text-[#DAFA9C]" : "text-[#8C929C]"}`} />
+                    <Icon className={`w-3.5 h-3.5 ${active ? "text-action" : "text-muted"}`} />
                     <span className="text-xs font-semibold">{opt.label}</span>
                   </div>
-                  <span className="text-[11px] font-mono text-[#8C929C]">{opt.sublabel}</span>
+                  <span className="text-[11px] font-mono text-muted">{opt.sublabel}</span>
                 </button>
               );
             })}
@@ -387,30 +387,30 @@ const SmartMatchSetupCard = ({
         </div>
 
         {/* Optional toggle: Fast-merging maintainers */}
-        <label className="flex items-start gap-3 p-3.5 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] hover:border-[#3A3E48] transition-colors cursor-pointer select-none">
+        <label className="flex items-start gap-3 p-3.5 rounded-[10px] bg-well border border-hairline hover:border-edge transition-colors cursor-pointer select-none">
           <input
             type="checkbox"
             checked={fastMergeOnly}
             onChange={(e) => setFastMergeOnly(e.target.checked)}
-            className="mt-0.5 accent-[#DAFA9C] w-4 h-4 cursor-pointer"
+            className="mt-0.5 accent-action w-4 h-4 cursor-pointer"
           />
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[#F4F4F0]">
-              <GitMerge className="w-3.5 h-3.5 text-[#34D399]" />
+            <div className="flex items-center gap-1.5 text-xs font-medium text-ink">
+              <GitMerge className="w-3.5 h-3.5 text-positive" />
               Prioritize maintainers who merge PRs quickly
             </div>
-            <p className="text-[11px] text-[#8C929C] mt-0.5 leading-relaxed">
+            <p className="text-[11px] text-muted mt-0.5 leading-relaxed">
               Boosts repositories with high PR merge rates and recent maintainer activity.
             </p>
           </div>
         </label>
 
-        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[#22242A]">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-hairline">
           {isEditing && onCancel && (
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 text-xs font-medium bg-[#0B0C0E] border border-[#2B2E36] hover:border-[#3A3E48] text-[#A8ADB6] hover:text-[#F4F4F0] rounded-[4px] transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs font-medium bg-well border border-line hover:border-edge text-subtle hover:text-ink rounded-[10px] transition-colors cursor-pointer"
             >
               Cancel
             </button>
@@ -426,7 +426,7 @@ const SmartMatchSetupCard = ({
                 fastMergeOnly,
               })
             }
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-action hover:bg-action-hover text-on-action rounded-[10px] transition-colors cursor-pointer disabled:opacity-50"
           >
             {saving ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -762,8 +762,8 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
   // Initial preferences check
   if (prefsLoading || supporterLoading) {
     return (
-      <div className="flex items-center justify-center py-20 text-xs font-mono text-[#8C929C] gap-2">
-        <Loader2 className="w-4 h-4 animate-spin text-[#DAFA9C]" />
+      <div className="flex items-center justify-center py-20 text-xs font-mono text-muted gap-2">
+        <Loader2 className="w-4 h-4 animate-spin text-action" />
         Loading Smart Match...
       </div>
     );
@@ -780,20 +780,20 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     if (isFreeQuotaExhausted) {
       return (
         <div className="py-8">
-          <div className="bg-[#141518] border border-[#DAFA9C]/35 rounded-[4px] p-6 sm:p-8 max-w-md mx-auto text-center">
-            <div className="w-11 h-11 mx-auto mb-4 rounded-[4px] bg-[#0B0C0E] flex items-center justify-center border border-[#2B2E36] text-[#DAFA9C]">
+          <div className="bg-surface border border-action/35 rounded-[10px] p-6 sm:p-8 max-w-md mx-auto text-center">
+            <div className="w-11 h-11 mx-auto mb-4 rounded-[10px] bg-well flex items-center justify-center border border-line text-action">
               <Lock className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-semibold text-[#F4F4F0] mb-2 tracking-tight">
+            <h3 className="text-lg font-semibold text-ink mb-2 tracking-tight">
               You&apos;ve used all {freeRunLimit} free full matches
             </h3>
-            <p className="text-xs sm:text-sm text-[#A8ADB6] mb-6 leading-relaxed">
+            <p className="text-xs sm:text-sm text-subtle mb-6 leading-relaxed">
               Upgrade to Supporter for unlimited AI Smart Match runs, fresh re-scans, unlimited Contribution Kits, and pre-submit PR diff reviews.
             </p>
             <button
               type="button"
               onClick={() => navigate("/support")}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold transition-colors cursor-pointer text-xs min-h-[44px]"
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-action hover:bg-action-hover text-on-action rounded-[10px] font-semibold transition-colors cursor-pointer text-xs min-h-[44px]"
             >
               <Crown className="w-4 h-4" />
               Become a Supporter — $9/mo
@@ -805,22 +805,22 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
 
     return (
       <div className="py-8">
-        <div className="bg-[#141518] border border-[#2B2E36] rounded-[4px] p-6 sm:p-8 max-w-md mx-auto">
+        <div className="bg-surface border border-line rounded-[10px] p-6 sm:p-8 max-w-md mx-auto">
           <div className="flex items-center justify-between mb-4">
-            <div className="w-11 h-11 rounded-[4px] bg-[#0B0C0E] flex items-center justify-center border border-[#2B2E36] text-[#DAFA9C]">
+            <div className="w-11 h-11 rounded-[10px] bg-well flex items-center justify-center border border-line text-action">
               <GitPullRequest className="w-5 h-5" />
             </div>
-            <span className="text-[11px] font-mono px-2.5 py-1 rounded-[4px] bg-[#0B0C0E] border border-[#DAFA9C]/35 text-[#DAFA9C] tabular-nums">
+            <span className="text-[11px] font-mono px-2.5 py-1 rounded-[10px] bg-well border border-action/35 text-action tabular-nums">
               {freeRunsRemaining} of {freeRunLimit || FREE_SMART_MATCH_RUNS} free full matches left
             </span>
           </div>
 
-          <h3 className="text-lg font-semibold text-[#F4F4F0] mb-2 tracking-tight">
+          <h3 className="text-lg font-semibold text-ink mb-2 tracking-tight">
             AI Smart Matching
           </h3>
-          <p className="text-xs sm:text-sm text-[#A8ADB6] mb-5 leading-relaxed">
+          <p className="text-xs sm:text-sm text-subtle mb-5 leading-relaxed">
             Analyze your GitHub repositories, confirm your stack & goal in 10 seconds, and get{" "}
-            <span className="text-[#F4F4F0] font-medium">
+            <span className="text-ink font-medium">
               {freeRunLimit || FREE_SMART_MATCH_RUNS} full ranked Smart Matches
             </span>{" "}
             free. Supporters unlock unlimited runs and instant re-scans.
@@ -832,20 +832,20 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
               "Pre-fills your stack from your actual GitHub repos",
               "Matches by work type, time budget & repo merge velocity",
             ].map((feature, i) => (
-              <li key={i} className="flex items-center gap-2 text-xs text-[#A8ADB6]">
-                <Zap className="w-3.5 h-3.5 text-[#DAFA9C] shrink-0" />
+              <li key={i} className="flex items-center gap-2 text-xs text-subtle">
+                <Zap className="w-3.5 h-3.5 text-action shrink-0" />
                 <span>{feature}</span>
               </li>
             ))}
           </ul>
 
           {preferences && (
-            <div className="mb-4 px-3 py-2 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] flex items-center justify-between gap-2 text-xs font-mono text-[#A8ADB6]">
+            <div className="mb-4 px-3 py-2 rounded-[10px] bg-well border border-hairline flex items-center justify-between gap-2 text-xs font-mono text-subtle">
               <span className="truncate">{formatPreferencesSummary(preferences)}</span>
               <button
                 type="button"
                 onClick={() => setEditingPrefs(true)}
-                className="text-[#DAFA9C] hover:underline shrink-0 cursor-pointer"
+                className="text-action hover:underline shrink-0 cursor-pointer"
               >
                 Edit
               </button>
@@ -853,7 +853,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
           )}
 
           {isRateLimited ? (
-            <div className="inline-flex items-center gap-2 text-[#F59E0B] text-xs font-mono mb-2">
+            <div className="inline-flex items-center gap-2 text-warning text-xs font-mono mb-2">
               <ShieldAlert className="w-4 h-4" />
               Try again in {remainingCooldown}s
             </div>
@@ -862,7 +862,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
               type="button"
               onClick={handleAnalyzeFreePreview}
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold transition-colors cursor-pointer disabled:opacity-50 text-xs min-h-[44px]"
+              className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-action hover:bg-action-hover text-on-action rounded-[10px] font-semibold transition-colors cursor-pointer disabled:opacity-50 text-xs min-h-[44px]"
             >
               <GitPullRequest className="w-4 h-4" />
               Run Full Smart Match ({freeRunsRemaining} left)
@@ -872,7 +872,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
           <button
             type="button"
             onClick={() => navigate("/support")}
-            className="mt-3 block w-full text-center text-xs text-[#8C929C] hover:text-[#F4F4F0] transition-colors cursor-pointer font-mono"
+            className="mt-3 block w-full text-center text-xs text-muted hover:text-ink transition-colors cursor-pointer font-mono"
           >
             or unlock unlimited runs — $9/mo
           </button>
@@ -912,20 +912,20 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
   if (quotaExceeded && !isSupporter) {
     return (
       <div className="py-8">
-        <div className="bg-[#141518] border border-[#DAFA9C]/35 rounded-[4px] p-6 sm:p-8 max-w-md mx-auto text-center">
-          <div className="w-11 h-11 mx-auto mb-4 rounded-[4px] bg-[#0B0C0E] flex items-center justify-center border border-[#2B2E36] text-[#DAFA9C]">
+        <div className="bg-surface border border-action/35 rounded-[10px] p-6 sm:p-8 max-w-md mx-auto text-center">
+          <div className="w-11 h-11 mx-auto mb-4 rounded-[10px] bg-well flex items-center justify-center border border-line text-action">
             <Lock className="w-5 h-5" />
           </div>
-          <h3 className="text-lg font-semibold text-[#F4F4F0] mb-2 tracking-tight">
+          <h3 className="text-lg font-semibold text-ink mb-2 tracking-tight">
             You&apos;ve used all {freeRunLimit} free full matches
           </h3>
-          <p className="text-xs sm:text-sm text-[#A8ADB6] mb-6 leading-relaxed">
+          <p className="text-xs sm:text-sm text-subtle mb-6 leading-relaxed">
             Upgrade to Supporter for unlimited AI Smart Match runs, instant re-scans, unlimited Contribution Kits, and pre-submit PR diff reviews.
           </p>
           <button
             type="button"
             onClick={() => navigate("/support")}
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold transition-colors cursor-pointer text-xs min-h-[44px]"
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-action hover:bg-action-hover text-on-action rounded-[10px] font-semibold transition-colors cursor-pointer text-xs min-h-[44px]"
           >
             <Crown className="w-4 h-4" />
             Become a Supporter — $9/mo
@@ -937,15 +937,15 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 bg-[#141518] border border-[#2B2E36] rounded-[4px] px-4">
-        <div className="w-12 h-12 rounded-[4px] bg-[#F87171]/10 flex items-center justify-center border border-[#F87171]/30 mb-4">
-          <AlertCircle className="w-6 h-6 text-[#F87171]" />
+      <div className="flex flex-col items-center justify-center py-12 bg-surface border border-line rounded-[10px] px-4">
+        <div className="w-12 h-12 rounded-[10px] bg-danger/10 flex items-center justify-center border border-danger/30 mb-4">
+          <AlertCircle className="w-6 h-6 text-danger" />
         </div>
-        <h3 className="text-base font-semibold text-[#F4F4F0] mb-1.5">Smart Match failed</h3>
-        <p className="text-xs text-[#A8ADB6] mb-5 text-center max-w-sm">{error}</p>
+        <h3 className="text-base font-semibold text-ink mb-1.5">Smart Match failed</h3>
+        <p className="text-xs text-subtle mb-5 text-center max-w-sm">{error}</p>
 
         {preferences && (
-          <div className="mb-5 px-3.5 py-2 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] text-xs font-mono text-[#A8ADB6]">
+          <div className="mb-5 px-3.5 py-2 rounded-[10px] bg-well border border-hairline text-xs font-mono text-subtle">
             {formatPreferencesSummary(preferences)}
           </div>
         )}
@@ -955,7 +955,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
             type="button"
             onClick={handleRefresh}
             disabled={loading || effectiveRateLimited}
-            className="flex items-center gap-2 px-4 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] transition-colors cursor-pointer text-xs font-semibold disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 bg-action hover:bg-action-hover text-on-action rounded-[10px] transition-colors cursor-pointer text-xs font-semibold disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             {effectiveRateLimited ? `Wait ${effectiveCooldownSeconds}s` : "Try Again"}
@@ -964,7 +964,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
             type="button"
             onClick={() => setEditingPrefs(true)}
             disabled={loading}
-            className="flex items-center gap-2 px-4 py-2 bg-[#17181B] border border-[#2B2E36] hover:border-[#3A3E48] text-[#F4F4F0] rounded-[4px] transition-colors cursor-pointer text-xs font-medium disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 bg-tint border border-line hover:border-edge text-ink rounded-[10px] transition-colors cursor-pointer text-xs font-medium disabled:opacity-50"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             Edit Preferences
@@ -978,21 +978,21 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     <div>
       {/* Compact Confirmed Summary Bar */}
       {preferences && (
-        <div className="bg-[#141518] border border-[#2B2E36] rounded-[4px] p-4 sm:p-5 mb-6">
+        <div className="bg-surface border border-line rounded-[10px] p-4 sm:p-5 mb-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start sm:items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] flex items-center justify-center shrink-0 text-[#DAFA9C]">
+              <div className="w-9 h-9 rounded-[10px] bg-well border border-hairline flex items-center justify-center shrink-0 text-action">
                 <Target className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs sm:text-sm font-medium text-[#F4F4F0] truncate">
+                  <span className="text-xs sm:text-sm font-medium text-ink truncate">
                     {formatPreferencesSummary(preferences)}
                   </span>
                   <button
                     type="button"
                     onClick={() => setEditingPrefs(true)}
-                    className="text-xs font-mono text-[#DAFA9C] hover:underline cursor-pointer shrink-0"
+                    className="text-xs font-mono text-action hover:underline cursor-pointer shrink-0"
                   >
                     (Edit)
                   </button>
@@ -1000,20 +1000,20 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
 
                 {userProfile && (
                   <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                    <span className="text-[11px] font-mono text-[#8C929C]">GitHub signals:</span>
-                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-[4px] bg-[#17181B] text-[#DAFA9C] border border-[#2B2E36]">
+                    <span className="text-[11px] font-mono text-muted">GitHub signals:</span>
+                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-[10px] bg-tint text-action border border-line">
                       {userProfile.experienceLevel}
                     </span>
                     {typeof userProfile.externalPRCount === "number" &&
                       userProfile.externalPRCount > 0 && (
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded-[4px] bg-[#0B0C0E] text-[#34D399] border border-[#34D399]/30 tabular-nums">
+                        <span className="text-[11px] font-mono px-2 py-0.5 rounded-[10px] bg-well text-positive border border-positive/30 tabular-nums">
                           {userProfile.externalPRCount} external PRs
                         </span>
                       )}
                     {(userProfile.detectedFrameworks || []).slice(0, 4).map((fw) => (
                       <span
                         key={fw}
-                        className="text-[11px] font-mono px-2 py-0.5 rounded-[4px] bg-[#0B0C0E] text-[#A8ADB6] border border-[#22242A]"
+                        className="text-[11px] font-mono px-2 py-0.5 rounded-[10px] bg-well text-subtle border border-hairline"
                       >
                         {fw}
                       </span>
@@ -1023,14 +1023,14 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
               </div>
             </div>
 
-            <div className="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t border-[#22242A] sm:border-0 shrink-0">
+            <div className="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t border-hairline sm:border-0 shrink-0">
               {!isSupporter && (
-                <span className="text-[11px] font-mono px-2.5 py-1 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] text-[#A8ADB6] tabular-nums">
+                <span className="text-[11px] font-mono px-2.5 py-1 rounded-[10px] bg-well border border-line text-subtle tabular-nums">
                   {freeRunsRemaining} of {freeRunLimit} free runs left
                 </span>
               )}
               {lastAnalyzedAt && (
-                <span className="flex items-center gap-1.5 text-xs font-mono text-[#8C929C] tabular-nums">
+                <span className="flex items-center gap-1.5 text-xs font-mono text-muted tabular-nums">
                   <Clock className="w-3.5 h-3.5" />
                   {getTimeAgo(lastAnalyzedAt)}
                 </span>
@@ -1039,13 +1039,13 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
                 <button
                   type="button"
                   onClick={() => navigate("/support")}
-                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-action hover:bg-action-hover text-on-action rounded-[10px] transition-colors cursor-pointer"
                 >
                   <Crown className="w-3.5 h-3.5" />
                   Upgrade for Unlimited
                 </button>
               ) : effectiveRateLimited ? (
-                <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-[#0B0C0E] text-[#F59E0B] border border-[#F59E0B]/30 rounded-[4px] tabular-nums">
+                <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-well text-warning border border-warning/30 rounded-[10px] tabular-nums">
                   <ShieldAlert className="w-3.5 h-3.5" />
                   Wait {effectiveCooldownSeconds}s
                 </div>
@@ -1054,7 +1054,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
                   type="button"
                   onClick={handleRefresh}
                   disabled={loading}
-                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] transition-colors cursor-pointer disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-action hover:bg-action-hover text-on-action rounded-[10px] transition-colors cursor-pointer disabled:opacity-50"
                   title="Fetch fresh issues and skip previously shown matches"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -1067,13 +1067,13 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
       )}
 
       {widened && matches && matches.length > 0 && (
-        <div className="mb-4 px-3.5 py-2.5 rounded-[4px] bg-[#141518] border border-[#2B2E36] text-xs text-[#A8ADB6] font-mono">
+        <div className="mb-4 px-3.5 py-2.5 rounded-[10px] bg-surface border border-line text-xs text-subtle font-mono">
           Few exact matches for that narrow combo — widened to include closely related beginner issues in your stack.
         </div>
       )}
 
       {fallbackUsed && matches && matches.length > 0 && (
-        <div className="mb-4 px-3.5 py-2.5 rounded-[4px] bg-[#141518] border border-[#F59E0B]/30 text-xs text-[#A8ADB6] font-mono">
+        <div className="mb-4 px-3.5 py-2.5 rounded-[10px] bg-surface border border-warning/30 text-xs text-subtle font-mono">
           AI explanation service timed out — showing deterministic ranking scored by stack fit, goal, repo health, clarity, and claim risk.
         </div>
       )}
@@ -1081,15 +1081,15 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
       {matches && matches.length > 0 ? (
         <div className="space-y-4">
           {lastDismissed && (
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[4px] bg-[#141518] border border-[#2B2E36] text-xs text-[#A8ADB6]">
-              <EyeOff className="w-3.5 h-3.5 text-[#8C929C] shrink-0" />
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[10px] bg-surface border border-line text-xs text-subtle">
+              <EyeOff className="w-3.5 h-3.5 text-muted shrink-0" />
               <span className="max-w-[260px] truncate">
                 Hidden &ldquo;{lastDismissed.title}&rdquo;
               </span>
               <button
                 type="button"
                 onClick={handleUndoMatchDismissal}
-                className="inline-flex items-center gap-1 text-[#DAFA9C] hover:underline font-medium cursor-pointer"
+                className="inline-flex items-center gap-1 text-action hover:underline font-medium cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 Undo
@@ -1111,15 +1111,15 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
               ))}
             </div>
           ) : (
-            <div className="text-center py-12 bg-[#141518] border border-[#2B2E36] rounded-[4px] px-4">
-              <p className="text-xs text-[#A8ADB6] mb-3">
+            <div className="text-center py-12 bg-surface border border-line rounded-[10px] px-4">
+              <p className="text-xs text-subtle mb-3">
                 All loaded matches are hidden from your feed.
               </p>
               <button
                 type="button"
                 onClick={handleRefresh}
                 disabled={loading || effectiveRateLimited}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] hover:border-[#3A3E48] text-xs text-[#F4F4F0] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-well border border-line hover:border-edge text-xs text-ink cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 Refresh matches
@@ -1128,14 +1128,14 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
           )}
         </div>
       ) : (
-        <div className="text-center py-16 bg-[#141518] border border-[#2B2E36] rounded-[4px] px-4">
-          <GitPullRequest className="w-10 h-10 text-[#DAFA9C] mx-auto mb-3" />
-          <h3 className="text-base font-semibold text-[#F4F4F0] mb-1.5">No matches generated yet</h3>
-          <p className="text-xs text-[#A8ADB6] mb-5">
+        <div className="text-center py-16 bg-surface border border-line rounded-[10px] px-4">
+          <GitPullRequest className="w-10 h-10 text-action mx-auto mb-3" />
+          <h3 className="text-base font-semibold text-ink mb-1.5">No matches generated yet</h3>
+          <p className="text-xs text-subtle mb-5">
             Run a quick scan to rank matching open issues for your confirmed stack and goal.
           </p>
           {effectiveRateLimited && (
-            <div className="inline-flex items-center gap-2 text-[#F59E0B] text-xs font-mono mb-4">
+            <div className="inline-flex items-center gap-2 text-warning text-xs font-mono mb-4">
               <ShieldAlert className="w-4 h-4" />
               Rate limited — try again in {effectiveCooldownSeconds}s
             </div>
@@ -1145,7 +1145,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
               type="button"
               onClick={handleRefresh}
               disabled={loading || effectiveRateLimited}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold transition-colors cursor-pointer disabled:opacity-50 text-xs"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-action hover:bg-action-hover text-on-action rounded-[10px] font-semibold transition-colors cursor-pointer disabled:opacity-50 text-xs"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -1177,9 +1177,9 @@ const SmartMatchCard = ({ issue, isBookmarked, onToggleBookmark, onDismiss, onOp
   const matchPercentage = Math.round((issue.matchScore || 0) * 100);
 
   const getScoreStyle = (pct) => {
-    if (pct >= 80) return "text-[#34D399] border-[#34D399]/35 bg-[#34D399]/10";
-    if (pct >= 50) return "text-[#F59E0B] border-[#F59E0B]/35 bg-[#F59E0B]/10";
-    return "text-[#A8ADB6] border-[#2B2E36] bg-[#0B0C0E]";
+    if (pct >= 80) return "text-positive border-positive/35 bg-positive/10";
+    if (pct >= 50) return "text-warning border-warning/35 bg-warning/10";
+    return "text-subtle border-line bg-well";
   };
 
   const getFreshness = () => {
@@ -1203,10 +1203,10 @@ const SmartMatchCard = ({ issue, isBookmarked, onToggleBookmark, onDismiss, onOp
   const starDisplay = formatCompactNumber(issue.repo_stars);
 
   return (
-    <div className="group flex flex-col h-full bg-[#141518] border border-[#2B2E36] hover:border-[#3A3E48] rounded-[4px] p-5 transition-colors">
+    <div className="group flex flex-col h-full bg-surface border border-line hover:border-edge rounded-[10px] p-5 transition-colors">
       <div className="flex items-start justify-between mb-4">
         <div
-          className={`flex items-center gap-2 px-2.5 py-1 rounded-[4px] border text-xs font-mono tabular-nums ${getScoreStyle(
+          className={`flex items-center gap-2 px-2.5 py-1 rounded-[10px] border text-xs font-mono tabular-nums ${getScoreStyle(
             matchPercentage
           )}`}
         >
@@ -1223,7 +1223,7 @@ const SmartMatchCard = ({ issue, isBookmarked, onToggleBookmark, onDismiss, onOp
               e.preventDefault();
               onDismiss?.();
             }}
-            className="p-1.5 rounded-[4px] border bg-[#0B0C0E] text-[#8C929C] hover:text-[#F4F4F0] border-[#22242A] hover:border-[#3A3E48] transition-colors cursor-pointer"
+            className="p-1.5 rounded-[10px] border bg-well text-muted hover:text-ink border-hairline hover:border-edge transition-colors cursor-pointer"
           >
             <EyeOff className="w-4 h-4" />
           </button>
@@ -1234,9 +1234,9 @@ const SmartMatchCard = ({ issue, isBookmarked, onToggleBookmark, onDismiss, onOp
               e.preventDefault();
               onToggleBookmark?.();
             }}
-            className={`p-1.5 rounded-[4px] border transition-colors cursor-pointer ${isBookmarked
-                ? "bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/40"
-                : "bg-[#0B0C0E] text-[#8C929C] hover:text-[#F4F4F0] border-[#22242A] hover:border-[#3A3E48]"
+            className={`p-1.5 rounded-[10px] border transition-colors cursor-pointer ${isBookmarked
+                ? "bg-warning/10 text-warning border-warning/40"
+                : "bg-well text-muted hover:text-ink border-hairline hover:border-edge"
               }`}
           >
             {isBookmarked ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
@@ -1244,8 +1244,8 @@ const SmartMatchCard = ({ issue, isBookmarked, onToggleBookmark, onDismiss, onOp
         </div>
       </div>
 
-      <div className="flex items-center gap-2 mb-2.5 text-xs font-mono text-[#8C929C]">
-        <div className="w-5 h-5 rounded-[2px] bg-[#0B0C0E] border border-[#22242A] overflow-hidden shrink-0">
+      <div className="flex items-center gap-2 mb-2.5 text-xs font-mono text-muted">
+        <div className="w-5 h-5 rounded-[5px] bg-well border border-hairline overflow-hidden shrink-0">
           <img
             src={`https://github.com/${issue.repo.split("/")[0]}.png`}
             alt=""
@@ -1255,18 +1255,18 @@ const SmartMatchCard = ({ issue, isBookmarked, onToggleBookmark, onDismiss, onOp
             }}
           />
         </div>
-        <span className="text-[#A8ADB6] truncate">{issue.repo}</span>
+        <span className="text-subtle truncate">{issue.repo}</span>
         {issue._from_community_index && (
           <span
             title="Indexed from a community-submitted repository"
-            className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[4px] bg-[#DAFA9C]/10 border border-[#DAFA9C]/35 text-[#DAFA9C] shrink-0"
+            className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[10px] bg-action/10 border border-action/35 text-action shrink-0"
           >
             Community
           </span>
         )}
         {starDisplay !== null && (
           <span className="flex items-center gap-1 ml-auto tabular-nums">
-            <Star className="w-3 h-3 text-[#DAFA9C]" />
+            <Star className="w-3 h-3 text-action" />
             {starDisplay}
           </span>
         )}
@@ -1278,7 +1278,7 @@ const SmartMatchCard = ({ issue, isBookmarked, onToggleBookmark, onDismiss, onOp
         )}
       </div>
 
-      <h3 className="text-[15px] font-semibold text-[#F4F4F0] mb-3 leading-snug line-clamp-2 min-h-[2.5rem] group-hover:text-[#DAFA9C] transition-colors">
+      <h3 className="text-[15px] font-semibold text-ink mb-3 leading-snug line-clamp-2 min-h-[2.5rem] group-hover:text-action transition-colors">
         <a
           href={withUTM(issue.url, { medium: "smart_match", content: "title_click" })}
           target="_blank"
@@ -1299,14 +1299,14 @@ const SmartMatchCard = ({ issue, isBookmarked, onToggleBookmark, onDismiss, onOp
       {issue.repo_health?.health_summary && (
         <div
           title={`Repo Health Score: ${issue.repo_health.health_score ?? "—"}/100`}
-          className="mb-3 px-2.5 py-1.5 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] flex items-center gap-2 text-xs font-mono text-[#A8ADB6] truncate"
+          className="mb-3 px-2.5 py-1.5 rounded-[10px] bg-well border border-hairline flex items-center gap-2 text-xs font-mono text-subtle truncate"
         >
           <span
             className={`w-1.5 h-1.5 rounded-full shrink-0 ${issue.repo_health.health_tier === "healthy"
-                ? "bg-[#34D399]"
+                ? "bg-positive"
                 : issue.repo_health.health_tier === "moderate"
-                  ? "bg-[#F59E0B]"
-                  : "bg-[#8C929C]"
+                  ? "bg-warning"
+                  : "bg-muted"
               }`}
             aria-hidden="true"
           />
@@ -1315,25 +1315,25 @@ const SmartMatchCard = ({ issue, isBookmarked, onToggleBookmark, onDismiss, onOp
       )}
 
       {issue.matchReason && (
-        <div className="mb-5 p-3.5 rounded-[4px] bg-[#0B0C0E] border border-[#22242A]">
-          <div className="text-xs font-mono text-[#DAFA9C] uppercase tracking-wider mb-1">
+        <div className="mb-5 p-3.5 rounded-[10px] bg-well border border-hairline">
+          <div className="text-xs font-mono text-action uppercase tracking-wider mb-1">
             {issue.isAIRanked ? "Why this matches your repos" : "Profile & repo match"}
           </div>
-          <p className="text-xs text-[#A8ADB6] leading-relaxed">{issue.matchReason}</p>
+          <p className="text-xs text-subtle leading-relaxed">{issue.matchReason}</p>
         </div>
       )}
 
-      <div className="flex items-center justify-between mt-auto pt-3.5 border-t border-[#22242A] gap-2">
+      <div className="flex items-center justify-between mt-auto pt-3.5 border-t border-hairline gap-2">
         <div className="flex flex-wrap gap-1.5">
           {issue.taskType && (
-            <span className="text-xs font-mono px-2 py-0.5 rounded-[4px] bg-[#0B0C0E] text-[#F4F4F0] border border-[#2B2E36]">
+            <span className="text-xs font-mono px-2 py-0.5 rounded-[10px] bg-well text-ink border border-line">
               {issue.taskType}
             </span>
           )}
           {issue.labels?.slice(0, issue.taskType ? 1 : 2).map((label, i) => (
             <span
               key={i}
-              className="text-xs font-mono px-2 py-0.5 rounded-[4px] bg-[#0B0C0E] text-[#A8ADB6] border border-[#22242A]"
+              className="text-xs font-mono px-2 py-0.5 rounded-[10px] bg-well text-subtle border border-hairline"
             >
               {label}
             </span>
@@ -1345,7 +1345,7 @@ const SmartMatchCard = ({ issue, isBookmarked, onToggleBookmark, onDismiss, onOp
             type="button"
             onClick={() => onOpenKit?.()}
             title="Generate a Contribution Kit for this issue"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] text-[#F4F4F0] hover:border-[#DAFA9C]/60 hover:text-[#DAFA9C] transition-colors text-xs font-medium cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] bg-well border border-line text-ink hover:border-action/60 hover:text-action transition-colors text-xs font-medium cursor-pointer"
           >
             <Wrench className="w-3 h-3" />
             Kit
@@ -1355,7 +1355,7 @@ const SmartMatchCard = ({ issue, isBookmarked, onToggleBookmark, onDismiss, onOp
             href={withUTM(issue.url, { medium: "smart_match", content: "view_issue_btn" })}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#DAFA9C] hover:underline shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-action hover:underline shrink-0"
             onClick={() =>
               trackIssueClick({
                 issueUrl: issue.url,

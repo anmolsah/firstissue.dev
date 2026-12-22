@@ -21,19 +21,19 @@ const ManualContributionModal = ({
       value: "planned",
       label: "Planned",
       icon: AlertCircle,
-      color: "text-[#A8ADB6]",
+      color: "text-subtle",
     },
     {
       value: "in_progress",
       label: "In Progress",
       icon: Plus,
-      color: "text-[#F59E0B]",
+      color: "text-warning",
     },
     {
       value: "completed",
       label: "Completed",
       icon: CheckCircle,
-      color: "text-[#34D399]",
+      color: "text-positive",
     },
   ];
 
@@ -99,11 +99,11 @@ const ManualContributionModal = ({
       aria-modal="true"
       aria-labelledby="manual-contribution-title"
     >
-      <div className="bg-[#141518] rounded-[4px] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto border border-[#2B2E36]">
-        <div className="flex items-center justify-between p-5 border-b border-[#22242A]">
+      <div className="bg-surface rounded-[10px] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto border border-line">
+        <div className="flex items-center justify-between p-5 border-b border-hairline">
           <h2
             id="manual-contribution-title"
-            className="text-sm font-semibold text-[#F4F4F0]"
+            className="text-sm font-semibold text-ink"
           >
             {editingContribution
               ? "Edit Manual Contribution"
@@ -113,7 +113,7 @@ const ManualContributionModal = ({
             type="button"
             onClick={handleClose}
             aria-label="Close modal"
-            className="p-1.5 text-[#A8ADB6] hover:text-[#F4F4F0] hover:bg-[#1C1E23] rounded-[4px] transition-colors"
+            className="p-1.5 text-subtle hover:text-ink hover:bg-wash rounded-[10px] transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -123,7 +123,7 @@ const ManualContributionModal = ({
           <div>
             <label
               htmlFor="manual-repo-name"
-              className="block text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+              className="block text-xs font-semibold text-subtle uppercase tracking-wider mb-1.5"
             >
               Repository Slug *
             </label>
@@ -133,12 +133,12 @@ const ManualContributionModal = ({
               value={formData.repository_name}
               onChange={(e) => handleChange("repository_name", e.target.value)}
               placeholder="e.g., facebook/react"
-              className={`w-full px-3 py-2 bg-[#0B0C0E] border rounded-[4px] text-xs font-mono text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] ${
-                errors.repository_name ? "border-[#F87171]" : "border-[#2B2E36]"
+              className={`w-full px-3 py-2 bg-well border rounded-[10px] text-xs font-mono text-ink placeholder-muted focus:outline-none focus:border-action ${
+                errors.repository_name ? "border-danger" : "border-line"
               }`}
             />
             {errors.repository_name && (
-              <p className="text-[#F87171] text-xs mt-1">
+              <p className="text-danger text-xs mt-1">
                 {errors.repository_name}
               </p>
             )}
@@ -147,7 +147,7 @@ const ManualContributionModal = ({
           <div>
             <label
               htmlFor="manual-contrib-link"
-              className="block text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+              className="block text-xs font-semibold text-subtle uppercase tracking-wider mb-1.5"
             >
               PR or Issue URL (Optional)
             </label>
@@ -160,14 +160,14 @@ const ManualContributionModal = ({
                   handleChange("contribution_link", e.target.value)
                 }
                 placeholder="https://github.com/owner/repo/pull/123"
-                className={`w-full px-3 py-2 pr-9 bg-[#0B0C0E] border rounded-[4px] text-xs font-mono text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] ${
-                  errors.contribution_link ? "border-[#F87171]" : "border-[#2B2E36]"
+                className={`w-full px-3 py-2 pr-9 bg-well border rounded-[10px] text-xs font-mono text-ink placeholder-muted focus:outline-none focus:border-action ${
+                  errors.contribution_link ? "border-danger" : "border-line"
                 }`}
               />
-              <ExternalLink className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#8C929C]" />
+              <ExternalLink className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted" />
             </div>
             {errors.contribution_link && (
-              <p className="text-[#F87171] text-xs mt-1">
+              <p className="text-danger text-xs mt-1">
                 {errors.contribution_link}
               </p>
             )}
@@ -176,7 +176,7 @@ const ManualContributionModal = ({
           <div>
             <label
               htmlFor="manual-description"
-              className="block text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+              className="block text-xs font-semibold text-subtle uppercase tracking-wider mb-1.5"
             >
               Notes (Optional)
             </label>
@@ -186,16 +186,16 @@ const ManualContributionModal = ({
               onChange={(e) => handleChange("description", e.target.value)}
               placeholder="Summary of the change or issue scope..."
               rows={3}
-              className="w-full px-3 py-2 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-xs text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] resize-none"
+              className="w-full px-3 py-2 bg-well border border-line rounded-[10px] text-xs text-ink placeholder-muted focus:outline-none focus:border-action resize-none"
               maxLength={200}
             />
-            <p className="text-[#8C929C] text-xs font-mono tabular-nums mt-1">
+            <p className="text-muted text-xs font-mono tabular-nums mt-1">
               {formData.description.length}/200
             </p>
           </div>
 
           <div>
-            <span className="block text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider mb-2">
+            <span className="block text-xs font-semibold text-subtle uppercase tracking-wider mb-2">
               Status *
             </span>
             <div className="grid grid-cols-1 gap-2">
@@ -204,10 +204,10 @@ const ManualContributionModal = ({
                 return (
                   <label
                     key={value}
-                    className={`flex items-center p-3 border rounded-[4px] cursor-pointer transition-colors ${
+                    className={`flex items-center p-3 border rounded-[10px] cursor-pointer transition-colors ${
                       formData.status === value
-                        ? "border-[#DAFA9C] bg-[#1C1E23]"
-                        : "border-[#2B2E36] bg-[#0B0C0E] hover:border-[#3A3E48]"
+                        ? "border-action bg-wash"
+                        : "border-line bg-well hover:border-edge"
                     }`}
                   >
                     <input
@@ -219,7 +219,7 @@ const ManualContributionModal = ({
                       className="sr-only"
                     />
                     <Icon className={`h-4 w-4 mr-2.5 ${color}`} />
-                    <span className="text-xs font-medium text-[#F4F4F0]">
+                    <span className="text-xs font-medium text-ink">
                       {label}
                     </span>
                   </label>
@@ -232,14 +232,14 @@ const ManualContributionModal = ({
             <button
               type="button"
               onClick={handleClose}
-              className="flex-1 px-4 py-2.5 bg-[#0B0C0E] border border-[#2B2E36] hover:border-[#3A3E48] text-[#A8ADB6] hover:text-[#F4F4F0] rounded-[4px] text-xs font-semibold transition-colors"
+              className="flex-1 px-4 py-2.5 bg-well border border-line hover:border-edge text-subtle hover:text-ink rounded-[10px] text-xs font-semibold transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 px-4 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors disabled:opacity-50"
+              className="flex-1 px-4 py-2.5 bg-action hover:bg-action-hover text-on-action rounded-[10px] text-xs font-semibold transition-colors disabled:opacity-50"
             >
               {loading ? "Saving..." : editingContribution ? "Update" : "Save Entry"}
             </button>

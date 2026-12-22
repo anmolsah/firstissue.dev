@@ -64,18 +64,18 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
   );
 
   return (
-    <div className="bg-[#141518] rounded-[4px] border border-[#22242A] overflow-hidden">
-      <div className={`p-5 ${!isCollapsed ? 'border-b border-[#22242A]' : ''}`}>
+    <div className="bg-surface rounded-[10px] border border-hairline overflow-hidden">
+      <div className={`p-5 ${!isCollapsed ? 'border-b border-hairline' : ''}`}>
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[4px] bg-[#17181B] border border-[#2B2E36] flex items-center justify-center">
-              <Award className="w-5 h-5 text-[#DAFA9C]" />
+            <div className="w-10 h-10 rounded-[10px] bg-tint border border-line flex items-center justify-center">
+              <Award className="w-5 h-5 text-action" />
             </div>
             <div>
-              <h3 className="text-xs font-mono font-semibold text-[#F4F4F0] uppercase tracking-wider">
+              <h3 className="text-xs font-mono font-semibold text-ink uppercase tracking-wider">
                 Achievements
               </h3>
-              <p className="text-xs text-[#A8ADB6] mt-0.5 font-mono tabular-nums">
+              <p className="text-xs text-subtle mt-0.5 font-mono tabular-nums">
                 {earnedCount} of {totalCount} badges earned
               </p>
             </div>
@@ -88,7 +88,7 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
                   cx="28"
                   cy="28"
                   r="24"
-                  stroke="#22242A"
+                  stroke="var(--border-default)"
                   strokeWidth="3.5"
                   fill="none"
                 />
@@ -96,7 +96,7 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
                   cx="28"
                   cy="28"
                   r="24"
-                  stroke="#DAFA9C"
+                  stroke="var(--accent)"
                   strokeWidth="3.5"
                   fill="none"
                   strokeDasharray={`${2 * Math.PI * 24}`}
@@ -106,7 +106,7 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
                 />
               </svg>
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-[11px] font-mono font-semibold text-[#F4F4F0] tabular-nums">
+                <span className="text-[11px] font-mono font-semibold text-ink tabular-nums">
                   {completionPercentage}%
                 </span>
               </div>
@@ -118,7 +118,7 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
               aria-expanded={!isCollapsed}
               aria-label={isCollapsed ? 'Expand achievements section' : 'Collapse achievements section'}
               title={isCollapsed ? 'Expand Achievements' : 'Collapse Achievements'}
-              className="p-2 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] hover:border-[#3A3E48] text-[#A8ADB6] hover:text-[#F4F4F0] transition-colors cursor-pointer"
+              className="p-2 rounded-[10px] bg-well border border-line hover:border-edge text-subtle hover:text-ink transition-colors cursor-pointer"
             >
               {isCollapsed ? (
                 <ChevronDown className="w-4 h-4" />
@@ -133,25 +133,25 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
           <button
             type="button"
             onClick={() => handleBadgeClick({ ...nextBadge, earned: false })}
-            className="mt-4 w-full flex items-center gap-3 p-3 bg-[#0B0C0E] rounded-[4px] border border-[#22242A] hover:border-[#2B2E36] transition-colors group cursor-pointer"
+            className="mt-4 w-full flex items-center gap-3 p-3 bg-well rounded-[10px] border border-hairline hover:border-line transition-colors group cursor-pointer"
           >
             <img src={nextBadge.image} width="48" height="48" alt="" />
             <div className="flex-1 text-left min-w-0">
-              <p className="text-[11px] text-[#8C929C] font-mono uppercase tracking-wider">
+              <p className="text-[11px] text-muted font-mono uppercase tracking-wider">
                 Next Milestone
               </p>
-              <p className="text-xs text-[#F4F4F0] font-semibold truncate mt-0.5">
+              <p className="text-xs text-ink font-semibold truncate mt-0.5">
                 {nextBadge.name}
               </p>
             </div>
-            <ChevronRight className="w-4 h-4 text-[#8C929C] group-hover:text-[#DAFA9C] transition-colors shrink-0" />
+            <ChevronRight className="w-4 h-4 text-muted group-hover:text-action transition-colors shrink-0" />
           </button>
         )}
       </div>
 
       {!isCollapsed && (
         <>
-          <div className="px-3 sm:px-5 pt-3 pb-1 flex flex-wrap gap-1.5 border-b border-[#22242A] bg-[#0F0F0F]">
+          <div className="px-3 sm:px-5 pt-3 pb-1 flex flex-wrap gap-1.5 border-b border-hairline bg-paper">
             {FILTER_TABS.map((tab) => {
               const count =
                 tab.key === 'all'
@@ -166,16 +166,16 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
                   key={tab.key}
                   type="button"
                   onClick={() => setActiveFilter(tab.key)}
-                  className={`px-3 py-1.5 rounded-[4px] text-xs font-mono transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-[10px] text-xs font-mono transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-[#17181B] text-[#F4F4F0] border border-[#2B2E36]'
-                      : 'text-[#8C929C] hover:text-[#F4F4F0] border border-transparent'
+                      ? 'bg-tint text-ink border border-line'
+                      : 'text-muted hover:text-ink border border-transparent'
                   }`}
                 >
                   {tab.label}
                   <span
                     className={`ml-1.5 tabular-nums ${
-                      isActive ? 'text-[#DAFA9C]' : 'text-[#8C929C]'
+                      isActive ? 'text-action' : 'text-muted'
                     }`}
                   >
                     {count}
@@ -199,14 +199,14 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
               </div>
             ) : (
               <div className="py-8 text-center">
-                <div className="w-10 h-10 mx-auto mb-3 rounded-[4px] bg-[#17181B] border border-[#2B2E36] flex items-center justify-center">
+                <div className="w-10 h-10 mx-auto mb-3 rounded-[10px] bg-tint border border-line flex items-center justify-center">
                   {activeFilter === 'earned' ? (
-                    <Award className="w-5 h-5 text-[#8C929C]" />
+                    <Award className="w-5 h-5 text-muted" />
                   ) : (
-                    <Lock className="w-5 h-5 text-[#8C929C]" />
+                    <Lock className="w-5 h-5 text-muted" />
                   )}
                 </div>
-                <p className="text-xs text-[#A8ADB6]">
+                <p className="text-xs text-subtle">
                   {activeFilter === 'earned'
                     ? 'No badges earned yet. Submit a pull request to unlock your first milestone.'
                     : 'All milestone badges unlocked.'}
@@ -217,12 +217,12 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
 
           {earnedCount === 0 && activeFilter === 'all' && (
             <div className="px-5 pb-5">
-              <div className="p-4 bg-[#0B0C0E] rounded-[4px] border border-[#22242A] text-center">
-                <Award className="w-5 h-5 text-[#DAFA9C] mx-auto mb-2" />
-                <h4 className="text-[#F4F4F0] font-semibold mb-1 text-xs uppercase tracking-wider">
+              <div className="p-4 bg-well rounded-[10px] border border-hairline text-center">
+                <Award className="w-5 h-5 text-action mx-auto mb-2" />
+                <h4 className="text-ink font-semibold mb-1 text-xs uppercase tracking-wider">
                   First Milestone Waiting
                 </h4>
-                <p className="text-xs text-[#A8ADB6]">
+                <p className="text-xs text-subtle">
                   Start logging contributions to track verified achievements.
                 </p>
               </div>
