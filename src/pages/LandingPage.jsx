@@ -1,4 +1,4 @@
-import { ValleyHero, Companion } from "../components/Valley";
+import { ValleyHero, Companion, Pixel } from "../components/Valley";
 import { lazy, Suspense, useRef, useState } from "react";
 import FeaturedIssues from "../components/FeaturedIssues";
 import { Link } from "react-router-dom";
@@ -17,6 +17,37 @@ const FEATURED_BADGES = ALL_BADGES.filter((badge) =>
   ["first-contribution", "first-merge", "contributor-100"].includes(badge.id)
 );
 
+// Maintainer-reported milestones. These are lower bounds, not live counters.
+const milestones = [
+  ["buddy", "3,000", "People using FirstIssue.dev"],
+  ["cabin", "25", "Community projects submitted"],
+  ["balloon", "100", "PRs merged by new users"],
+];
+
+function CommunityImpact() {
+  return (
+    <section className="community-impact" aria-label="FirstIssue.dev community milestones">
+      <div className="valley-wrap">
+        <dl>
+          {milestones.map(([sprite, value, label]) => (
+            <div key={label}>
+              <dt><Pixel name={sprite} />{label}</dt>
+              <dd>{value}<span>+</span></dd>
+            </div>
+          ))}
+        </dl>
+        <p>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 16 16" shapeRendering="crispEdges">
+            <path fill="currentColor" d="M7 15V9H4V8H2V6H1V3h4v1h2v2h1V4h2V2h2V1h4v4h-1v2h-2v1H9v7z" />
+            <path fill="#80c858" d="M2 4h3v1h1v1h1v2H6V7H4V6H2zm8 2V5h1V4h2V2h2v2h-1v1h-2v1z" />
+          </svg>
+          And still counting
+        </p>
+      </div>
+    </section>
+  );
+}
+
 const LandingPage = () => {
   const { user } = useAuth();
   const badges = useRef(null);
@@ -27,6 +58,7 @@ const LandingPage = () => {
   return (
     <main className="min-h-screen bg-paper text-ink overflow-x-hidden">
       <ValleyHero />
+      <CommunityImpact />
       <FeaturedIssues />
       {/* Trusted By Marquee */}
       <TrustedByMarquee />

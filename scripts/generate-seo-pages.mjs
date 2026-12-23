@@ -144,8 +144,12 @@ async function main() {
         `<script type="application/json" id="issue-snapshot">${payload}</script></body>`));
       console.log("[seo]", routePath, snapshot.issues?.length ?? "");
     }
-    // The home page reuses the public results. No additional GitHub requests.
-    await writeFile(path.join(OUT_DIR, "featured-issues.json"), JSON.stringify({ date: TODAY, featured }));
+    // Preserve the actual collection date when GitHub returns no starter issues.
+    const feed = featured.length
+      ? { date: TODAY, featured }
+      : JSON.parse(await readFile(path.join(ROOT, "src/data/featured-issues.json"), "utf8"));
+    if (!featured.length) console.warn("[seo] Using saved featured issues from", feed.date);
+    await writeFile(path.join(OUT_DIR, "featured-issues.json"), JSON.stringify(feed));
     await writeFile(path.join(OUT_DIR, "sitemap-good-first-issues.xml"), renderSitemap(LANGUAGES));
   } finally {
     await server.close();

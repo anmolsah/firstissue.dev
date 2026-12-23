@@ -13,9 +13,8 @@ export function prepareContributors(data) {
     const name = entry.name || entry.github;
     const cohort = entry.role === "Maintainer" || entry.branch === "root" || index === 0
       ? "genesis" : entry.branch === "left" ? "core" : entry.branch === "right" ? "milestones" : "sprouts";
-    const initials = name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
     const keywords = [name, "@" + entry.github, leaf, entry.message].join(" ").toLowerCase();
-    return { ...entry, id, leaf, name, cohort, initials, keywords };
+    return { ...entry, id, leaf, name, cohort, keywords };
   }).reverse();
 }
 

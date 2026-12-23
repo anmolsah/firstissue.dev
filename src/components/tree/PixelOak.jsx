@@ -5,30 +5,18 @@ import data from "../../data/contributors.json";
 import { cohorts, prepareContributors, sizes } from "./contributors";
 import TreeSearch from "./TreeSearch";
 import OakViewport from "./OakViewport";
+import ContributorAvatar from "./ContributorAvatar";
 import "./pixelOak.css";
 
 const people = prepareContributors(data);
 const compactQuery = "(max-width: 639px)";
 
-function Portrait({ person, preview }) {
-  const src = person.avatar || "https://github.com/" + person.github + ".png";
-  const sized = /^https:\/\/(github\.com|avatars\.githubusercontent\.com)\//.test(src)
-    ? src.split("?")[0] + "?size=120" : src;
-  return (
-    <span className="oak-portrait">
-      {person.initials}
-      {!preview && <img key={sized} src={sized} alt="" width="60" height="60"
-        loading="lazy" decoding="async" onError={e => { e.currentTarget.hidden = true; }} />}
-    </span>
-  );
-}
-
-function Contributor({ person, preview, onClose, applause, onApplaud }) {
+function Contributor({ person, onClose, applause, onApplaud }) {
   const pr = person.message?.match(/^PRs? #(\d+)/i);
   return (
     <>
       <div className="flex gap-3 items-center">
-        <Portrait person={person} preview={preview} />
+        <span className="oak-portrait"><ContributorAvatar person={person} /></span>
         <div className="min-w-0">
           <h3 className="text-2xl font-bold leading-tight">{person.name}</h3>
           <p className="text-sm text-subtle">@{person.github}</p>
@@ -141,7 +129,7 @@ export default function PixelOak({ focusSearch }) {
             {closed && !preview ? (
               <button className="text-action font-semibold" onClick={() => setClosed(false)}>Show selected contributor</button>
             ) : (
-              <Contributor person={person} preview={preview && preview !== current} onClose={close}
+              <Contributor person={person} onClose={close}
                 applause={applause[person.id] || 1}
                 onApplaud={() => setApplause(old => ({ ...old, [person.id]: (old[person.id] || 1) + 1 }))} />
             )}

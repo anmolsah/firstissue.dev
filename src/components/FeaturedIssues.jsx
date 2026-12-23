@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, MessageSquare, Layers } from "lucide-react";
 import { LANGUAGES } from "../../scripts/seo/languages.mjs";
+import fallback from "../data/featured-issues.json";
 import { issuePath } from "../utils/issueDeepLink";
 
 const colors = {
@@ -15,7 +16,7 @@ const popular = Object.keys(colors).map((slug) =>
   LANGUAGES.find((lang) => lang.slug === slug),
 );
 export default function FeaturedIssues() {
-  const [snapshot, setSnapshot] = useState(null);
+  const [snapshot, setSnapshot] = useState(fallback);
   const [slug, setSlug] = useState("");
   useEffect(() => {
     const abort = new AbortController();
@@ -28,14 +29,22 @@ export default function FeaturedIssues() {
           : null,
       )
       .then((data) => {
-        if (data?.featured?.length) setSnapshot(data);
+        if (!Array.isArray(data?.featured) || !data.date || data.date < fallback.date) return;
+        const featured = data.featured.filter(group =>
+          LANGUAGES.some(lang => lang.slug === group?.slug) &&
+          Array.isArray(group.issues) && group.issues.length &&
+          group.issues.every(issue => issue?.repo && issue.number && issue.title && Array.isArray(issue.labels))
+        );
+        if (featured.length) setSnapshot({ date: data.date, featured });
       })
       .catch(() => {
-        /* A local build without snapshots uses the language directory. */
+        /* The bundled snapshot keeps the cards usable if the build feed is unavailable. */
       });
     return () => abort.abort();
   }, []);
-  const results = (snapshot?.featured || [])
+  // A partial build may have fresh results for only some languages.
+  const source = slug && !snapshot.featured.some(group => group.slug === slug) ? fallback : snapshot;
+  const results = source.featured
     .flatMap((group) => {
       const language = LANGUAGES.find((lang) => lang.slug === group.slug);
       if (!language || (slug && slug !== group.slug)) return [];
@@ -71,7 +80,7 @@ export default function FeaturedIssues() {
               {lang.name}
             </>
           );
-          return snapshot ? (
+          return (
             <button
               key={lang.slug}
               type="button"
@@ -81,23 +90,9 @@ export default function FeaturedIssues() {
             >
               {content}
             </button>
-          ) : (
-            <a
-              key={lang.slug}
-              href={"/good-first-issues" + (lang.slug ? "/" + lang.slug : "")}
-              className={classes}
-            >
-              {content}
-            </a>
           );
         })}
       </div>
-      {snapshot && !results.length && (
-        <p role="status" className="my-6 text-subtle">
-          No featured issues match. Try another language or browse the full
-          directory.
-        </p>
-      )}
       <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {results.map((issue) => (
           <li key={issue.id} className="min-w-0">
@@ -169,11 +164,7 @@ export default function FeaturedIssues() {
         >
           Browse issues by language <ArrowRight size={17} />
         </a>
-        {snapshot && (
-          <span className="text-muted text-sm">
-            GitHub snapshot · {snapshot.date}
-          </span>
-        )}
+        <span className="text-muted text-sm">GitHub snapshot · {source.date}</span>
       </div>
     </section>
   );

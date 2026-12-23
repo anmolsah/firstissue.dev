@@ -167,6 +167,19 @@ textarea:focus-visible {
   border-color: var(--accent);
 }
 
+/* One focus indicator around the composer instead of a second box inside it. */
+.firstmate-composer input:focus-visible {
+  outline: none;
+  border-color: transparent;
+}
+.firstmate-composer:focus-within {
+  border-color: var(--text-muted);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-secondary) 12%, transparent);
+}
+@media (forced-colors: active) {
+  .firstmate-composer:focus-within { outline: 2px solid Highlight; }
+}
+
 /* Text truncation helpers */
 .line-clamp-2 {
   display: -webkit-box;
