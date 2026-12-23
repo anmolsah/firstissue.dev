@@ -130,11 +130,11 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
         <div className="p-5 flex flex-col flex-1 text-ink [overflow-wrap:anywhere]">
           {/* Header */}
           <div className="mb-4">
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <div className="size-6 shrink-0 rounded-lg bg-surface border border-line flex items-center justify-center">
                 <Code className="size-3.5 text-action" />
               </div>
-              <span className="min-w-0 [overflow-wrap:anywhere] text-sm font-mono font-medium text-ink">
+              <span className="min-w-0 [overflow-wrap:anywhere] text-sm font-mono font-medium text-ink" title={attestation.repo_name}>
                 {attestation.repo_name}
               </span>
               <CheckCircle className="size-3.5 shrink-0 text-positive" />
@@ -146,7 +146,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                   {formatNumber(attestation.repo_stars)}
                 </span>
               )}
-              <span className="ml-auto text-xs font-semibold text-action">FirstIssue.dev</span>
+              <span className="ml-auto shrink-0 text-xs font-semibold text-action">FirstIssue.dev</span>
             </div>
           </div>
 

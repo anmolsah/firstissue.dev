@@ -7,31 +7,32 @@ import LoginPage from "./pages/LoginPage";
 import Navbar from "./components/Navbar";
 import GitHubReconnectBanner from "./components/GitHubReconnectBanner";
 import LandingPage from "./pages/LandingPage";
-import BookmarksPage from "./pages/BookmarksPage";
-import StatusPage from "./pages/StatusPageNew";
-import ProfilePage from "./pages/ProfilePageNew";
-import SupportPage from "./pages/SupportPage";
-import SponsorshipPage from "./pages/SponsorshipPage";
-import ExplorePage from "./pages/ExplorePage";
-import GoodFirstIssuesPage from "./pages/GoodFirstIssuesPage";
-import TermsPage from "./pages/TermsPage";
-import PrivacyPage from "./pages/PrivacyPage";
-import DocsPage from "./pages/DocsPage";
-import DocsSectionPage from "./pages/DocsSectionPage";
-import DocsArticlePage from "./pages/DocsArticlePage";
-import TestGitHubPage from "./pages/TestGitHubPage";
-import BadgeShowcasePage from "./pages/BadgeShowcasePage";
-import BadgeVerificationPage from "./pages/BadgeVerificationPage";
-import NotFoundPage from "./pages/NotFoundPage";
-import PublicProfilePage from "./pages/PublicProfilePage";
 import Footer from "./components/Footer";
 import CookieConsent from "./components/CookieConsent";
 import { Toaster } from "react-hot-toast";
 import ScrollToTop from "./components/ScrollToTop";
 import RouteMetaManager from "./components/RouteMetaManager";
 import { consumePostLoginRedirect, isSafeInternalPath } from "./utils/postLoginRedirect";
-import AIPage from "./pages/AIPage";
-import ContributionBookPage from "./pages/ContributionBookPage";
+
+const BookmarksPage = React.lazy(() => import("./pages/BookmarksPage"));
+const StatusPage = React.lazy(() => import("./pages/StatusPageNew"));
+const ProfilePage = React.lazy(() => import("./pages/ProfilePageNew"));
+const SupportPage = React.lazy(() => import("./pages/SupportPage"));
+const SponsorshipPage = React.lazy(() => import("./pages/SponsorshipPage"));
+const ExplorePage = React.lazy(() => import("./pages/ExplorePage"));
+const GoodFirstIssuesPage = React.lazy(() => import("./pages/GoodFirstIssuesPage"));
+const TermsPage = React.lazy(() => import("./pages/TermsPage"));
+const PrivacyPage = React.lazy(() => import("./pages/PrivacyPage"));
+const DocsPage = React.lazy(() => import("./pages/DocsPage"));
+const DocsSectionPage = React.lazy(() => import("./pages/DocsSectionPage"));
+const DocsArticlePage = React.lazy(() => import("./pages/DocsArticlePage"));
+const TestGitHubPage = React.lazy(() => import("./pages/TestGitHubPage"));
+const BadgeShowcasePage = React.lazy(() => import("./pages/BadgeShowcasePage"));
+const BadgeVerificationPage = React.lazy(() => import("./pages/BadgeVerificationPage"));
+const NotFoundPage = React.lazy(() => import("./pages/NotFoundPage"));
+const PublicProfilePage = React.lazy(() => import("./pages/PublicProfilePage"));
+const AIPage = React.lazy(() => import("./pages/AIPage"));
+const ContributionBookPage = React.lazy(() => import("./pages/ContributionBookPage"));
 
 // Route guard: redirects authenticated users to /explore (or preserved ?next= deep link)
 // Used for landing page and login page — only accessible when logged out
@@ -114,33 +115,35 @@ const App = () => {
       <DataProvider>
         <SupporterProvider>
           <AppLayout>
-            <Routes>
-              <Route path="/" element={<PublicOnlyRoute><LandingPage /></PublicOnlyRoute>} />
-              <Route path="/getting-started" element={<DocsPage />} />
-              <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
-              <Route path="/bookmarks" element={<BookmarksPage />} />
-              <Route path="/contribution-book" element={<ContributionBookPage />} />
-              <Route path="/status" element={<StatusPage />} />
-              <Route path="/test-github" element={<TestGitHubPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/support" element={<SupportPage />} />
+            <React.Suspense fallback={<div role="status" className="valley-wrap min-h-[60vh] py-32 text-subtle">Loading…</div>}>
+              <Routes>
+                <Route path="/" element={<PublicOnlyRoute><LandingPage /></PublicOnlyRoute>} />
+                <Route path="/getting-started" element={<DocsPage />} />
+                <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
+                <Route path="/bookmarks" element={<BookmarksPage />} />
+                <Route path="/contribution-book" element={<ContributionBookPage />} />
+                <Route path="/status" element={<StatusPage />} />
+                <Route path="/test-github" element={<TestGitHubPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/support" element={<SupportPage />} />
                 <Route path="/sponsorship" element={<SponsorshipPage />} />
-              <Route path="/explore" element={<ExplorePage />} />
-              <Route path="/good-first-issues/:slug?" element={<GoodFirstIssuesPage />} />
-              <Route path="/terms" element={<TermsPage />} />
-              <Route path="/privacy" element={<PrivacyPage />} />
-              <Route path="/docs" element={<DocsPage />} />
-              <Route path="/firstmate" element={<AIPage />} />
-              <Route path="/docs/:section" element={<DocsSectionPage />} />
-              <Route
-                path="/docs/:section/:article"
-                element={<DocsArticlePage />}
-              />
-              <Route path="/badges/:badgeId?" element={<BadgeShowcasePage />} />
-              <Route path="/verify/:verificationId" element={<BadgeVerificationPage />} />
-              <Route path="/u/:username" element={<PublicProfilePage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
+                <Route path="/explore" element={<ExplorePage />} />
+                <Route path="/good-first-issues/:slug?" element={<GoodFirstIssuesPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/docs" element={<DocsPage />} />
+                <Route path="/firstmate" element={<AIPage />} />
+                <Route path="/docs/:section" element={<DocsSectionPage />} />
+                <Route
+                  path="/docs/:section/:article"
+                  element={<DocsArticlePage />}
+                />
+                <Route path="/badges/:badgeId?" element={<BadgeShowcasePage />} />
+                <Route path="/verify/:verificationId" element={<BadgeVerificationPage />} />
+                <Route path="/u/:username" element={<PublicProfilePage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </React.Suspense>
           </AppLayout>
         </SupporterProvider>
       </DataProvider>

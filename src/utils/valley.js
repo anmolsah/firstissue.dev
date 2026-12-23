@@ -766,7 +766,10 @@ export function valley(canvas, night, still, setting) {
   const io = new IntersectionObserver(([e]) => {
     clearInterval(timer);
     if (e.isIntersecting && !still)
-      timer = setInterval(() => frame(performance.now() / 1000), 100);
+      timer = setInterval(
+        () => frame(performance.now() / 1000),
+        canvas.clientWidth < 720 ? 160 : 100,
+      );
   });
   io.observe(canvas);
   return () => {

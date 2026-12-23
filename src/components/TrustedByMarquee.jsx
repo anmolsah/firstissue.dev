@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useInView } from "../hooks/useInView";
+import React, { useRef, useState } from "react";
 
 const COMPANIES = [
   {
@@ -64,7 +65,7 @@ const COMPANIES = [
 ];
 
 const universityLogo = (domain) =>
-  `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
+  `https://www.google.com/s2/favicons?domain=${domain}&sz=48`;
 
 const UNIVERSITIES = [
   {
@@ -163,7 +164,8 @@ const LogoCard = ({ item }) => {
           <img
             src={item.logo}
             alt={`${item.name} logo`}
-            loading="eager"
+            loading="lazy"
+            width="36" height="36"
             decoding="async"
             onError={() => setImageError(true)}
             className="w-full h-full object-contain"
@@ -190,8 +192,13 @@ const LogoCard = ({ item }) => {
 };
 
 const TrustedByMarquee = () => {
+  const section = useRef(null);
+  const nearby = useInView(section, { margin: "450px", once: true });
+  const visible = useInView(section);
   return (
     <section
+      ref={section}
+      data-marquee-active={visible}
       aria-label="Organizations and universities represented by contributors"
       className="py-10 border-y border-hairline bg-paper overflow-hidden"
     >
@@ -201,21 +208,21 @@ const TrustedByMarquee = () => {
         </p>
       </div>
 
-      <div className="relative w-full overflow-hidden marquee-mask py-1">
+      <div className="relative w-full overflow-hidden marquee-mask min-h-14 py-1">
         <div className="animate-marquee-left pause-hover">
           {[...COMPANIES, ...COMPANIES].map((company, idx) => (
             <div key={`comp-${idx}`} aria-hidden={idx >= COMPANIES.length}>
-              <LogoCard item={company} />
+              {nearby && <LogoCard item={company} />}
             </div>
           ))}
         </div>
       </div>
 
-      <div className="relative w-full overflow-hidden marquee-mask py-1 mt-2">
+      <div className="relative w-full overflow-hidden marquee-mask min-h-14 py-1 mt-2">
         <div className="animate-marquee-right pause-hover">
           {[...UNIVERSITIES, ...UNIVERSITIES].map((uni, idx) => (
             <div key={`uni-${idx}`} aria-hidden={idx >= UNIVERSITIES.length}>
-              <LogoCard item={uni} />
+              {nearby && <LogoCard item={uni} />}
             </div>
           ))}
         </div>

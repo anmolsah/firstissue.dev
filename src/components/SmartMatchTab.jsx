@@ -1246,8 +1246,8 @@ const SmartMatchCard = ({ issue, isBookmarked, onToggleBookmark, onDismiss, onOp
 
       <div className="flex items-center gap-2 mb-2.5 text-xs font-mono text-muted">
         <div className="w-5 h-5 rounded-[5px] bg-well border border-hairline overflow-hidden shrink-0">
-          <img
-            src={`https://github.com/${issue.repo.split("/")[0]}.png`}
+          <img loading="lazy" decoding="async"
+            src={`https://github.com/${issue.repo.split("/")[0]}.png?size=80`}
             alt=""
             className="w-full h-full object-cover"
             onError={(e) => {

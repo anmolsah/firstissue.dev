@@ -72,7 +72,8 @@ const MobileBottomNav = () => {
               onClick={() => {
                 setExpanded(false);
                 if (active && item.path === "/profile") {
-                  window.scrollTo({ top: 0, behavior: "smooth" });
+                  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                  window.scrollTo({ top: 0, behavior: reducedMotion ? "instant" : "smooth" });
                 } else {
                   navigate(item.path);
                 }

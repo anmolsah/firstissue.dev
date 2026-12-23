@@ -181,8 +181,8 @@ const PublicProfilePage = () => {
         <div className="flex flex-col md:flex-row gap-5 sm:gap-6 items-start md:items-center bg-surface border border-line rounded-[10px] p-5 sm:p-8 mb-6 sm:mb-8">
           <div className="flex items-center gap-4 md:block w-full md:w-auto">
             <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-[10px] overflow-hidden border border-line bg-well shrink-0">
-              <img
-                src={profile.github_avatar_url || `https://github.com/${profile.github_username}.png`}
+              <img loading="lazy" decoding="async"
+                src={profile.github_avatar_url || `https://github.com/${profile.github_username}.png?size=240`}
                 alt={profile.github_username}
                 className="w-full h-full object-cover"
               />

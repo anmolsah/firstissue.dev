@@ -1295,7 +1295,7 @@ const AIPage = () => {
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <img
+                                  <img loading="lazy" decoding="async"
                                     src={`https://github.com/${org.github_name}.png?size=40`}
                                     alt={org.display_name || org.github_name}
                                     className="w-7 h-7 rounded-[10px] border border-hairline bg-surface object-cover shrink-0"

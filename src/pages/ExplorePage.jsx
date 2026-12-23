@@ -2222,7 +2222,7 @@ const IssueCard = ({ issue, activeLanguage, isBookmarked, onToggleBookmark, onDi
       <div className="flex items-start justify-between mb-3.5 gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-9 h-9 rounded-[10px] bg-well flex items-center justify-center border border-hairline overflow-hidden shrink-0">
-            <img src={issue.user.avatar_url} alt="" className="w-6 h-6 rounded-[5px] object-cover" />
+            <img loading="lazy" decoding="async" src={issue.user.avatar_url} alt="" className="w-6 h-6 rounded-[5px] object-cover" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 min-w-0">
@@ -2641,7 +2641,7 @@ const TrustedRepoCard = ({ repo }) => {
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-9 h-9 rounded-[10px] bg-well flex items-center justify-center border border-hairline overflow-hidden shrink-0">
             {logoSrc && !imgError ? (
-              <img
+              <img loading="lazy" decoding="async"
                 src={logoSrc}
                 alt={repo.title}
                 className="w-full h-full object-cover"
@@ -2749,7 +2749,7 @@ const StartupOrgCard = ({ org }) => {
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-9 h-9 rounded-[10px] bg-well flex items-center justify-center border border-hairline overflow-hidden shrink-0">
             {!imgError ? (
-              <img
+              <img loading="lazy" decoding="async"
                 src={`https://github.com/${org.github_name}.png?size=40`}
                 alt={org.display_name || org.github_name}
                 className="w-full h-full object-cover"

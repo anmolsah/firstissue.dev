@@ -1,16 +1,17 @@
 import { ValleyHero, Companion } from "../components/Valley";
-import { useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import FeaturedIssues from "../components/FeaturedIssues";
 import { Link } from "react-router-dom";
-import { motion as Motion } from "framer-motion";
+import { useInView } from "../hooks/useInView";
 import { useAuth } from "../contexts/AuthContext";
 import TimelineFeatures from "../components/TimelineFeatures";
 import ContributionKitShowcase from "../components/ContributionKitShowcase";
 import ContributionTree from "../components/ContributionTree";
 import TrustedByMarquee from "../components/TrustedByMarquee";
-import AddProjectModal from "../components/AddProjectModal";
 import { ArrowRight, Plus } from "lucide-react";
 import { ALL_BADGES } from "../utils/badgeSystem";
+
+const AddProjectModal = lazy(() => import("../components/AddProjectModal"));
 
 const FEATURED_BADGES = ALL_BADGES.filter((badge) =>
   ["first-contribution", "first-merge", "contributor-100"].includes(badge.id)
@@ -18,7 +19,10 @@ const FEATURED_BADGES = ALL_BADGES.filter((badge) =>
 
 const LandingPage = () => {
   const { user } = useAuth();
-  const [addProjectOpen, setAddProjectOpen] = useState(false);
+  const badges = useRef(null);
+  const showBadges = useInView(badges, { once: true });
+  // Keep the form mounted after its first open so a draft survives closing.
+  const [addProjectOpen, setAddProjectOpen] = useState(null);
 
   return (
     <main className="min-h-screen bg-paper text-ink overflow-x-hidden">
@@ -57,21 +61,18 @@ const LandingPage = () => {
               Explore all {ALL_BADGES.length} badges <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
-          <Motion.div className="flex flex-wrap sm:flex-nowrap justify-center items-end gap-3"
-            initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.4 }}
-            variants={{visible:{transition:{staggerChildren:0.18}}}}>
-            {FEATURED_BADGES.map((badge) => (
-              <Motion.div key={badge.id} className="w-[30%] motion-reduce:!transform-none"
-                variants={{hidden:{y:16},visible:{y:0,transition:{type:"spring",stiffness:220,damping:10}}}}>
-              <Link to={`/badges/${badge.id}`}
-                className="group flex flex-col items-center gap-2 text-center text-xs text-subtle hover:text-action">
+          <div ref={badges} className="featured-badges flex flex-wrap sm:flex-nowrap justify-center items-end gap-3"
+            data-visible={showBadges}>
+            {FEATURED_BADGES.map((badge, index) => (
+              <Link key={badge.id} to={`/badges/${badge.id}`}
+                style={{ animationDelay: index * 180 + "ms" }}
+                className="group w-[30%] flex flex-col items-center gap-2 text-center text-xs text-subtle hover:text-action">
                 <img src={badge.image} alt="" width="136" height="136" loading="lazy"
                   className="motion-safe:transition-transform motion-safe:group-hover:-translate-y-1" />
                 {badge.name}
               </Link>
-              </Motion.div>
             ))}
-          </Motion.div>
+          </div>
         </div>
       </section>
 
@@ -210,11 +211,15 @@ const LandingPage = () => {
         </div>
       </section>
 
-      <AddProjectModal
-        isOpen={addProjectOpen}
-        onClose={() => setAddProjectOpen(false)}
-        user={user}
-      />
+      {addProjectOpen !== null && (
+        <Suspense fallback={<span role="status">Loading project form…</span>}>
+          <AddProjectModal
+            isOpen={addProjectOpen}
+            onClose={() => setAddProjectOpen(false)}
+            user={user}
+          />
+        </Suspense>
+      )}
     </main>
   );
 };

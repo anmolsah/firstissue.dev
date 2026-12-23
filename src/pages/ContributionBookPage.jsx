@@ -482,8 +482,8 @@ const ContributionBookPage = () => {
           <div className="bg-surface border border-line rounded-[10px] p-5 text-left max-w-sm w-full mx-auto">
             <div className="flex items-start gap-3 mb-3">
               <div className="relative">
-                <img
-                  src={`https://github.com/${cleanUsername}.png`}
+                <img loading="lazy" decoding="async"
+                  src={`https://github.com/${cleanUsername}.png?size=144`}
                   alt={fullName}
                   className="w-12 h-12 rounded-[10px] object-cover bg-well"
                   onError={(e) => {

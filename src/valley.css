@@ -468,6 +468,29 @@
     font-size: 19px;
   }
 }
+@keyframes badge-arrival {
+  from { transform: translateY(16px); }
+  65% { transform: translateY(-3px); }
+  to { transform: translateY(0); }
+}
+@media (min-width: 641px) and (prefers-reduced-motion: no-preference) {
+  .featured-badges[data-visible="true"] a {
+    animation: badge-arrival .48s ease-out backwards;
+  }
+}
+
+[data-marquee-active="false"] :is(.animate-marquee-left, .animate-marquee-right) {
+  animation-play-state: paused;
+}
+
+@media (max-width: 640px) {
+  .panorama .ornaments .pixel,
+  .panorama .ornaments > .pixel:first-child {
+    animation: none;
+    filter: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ornaments .pixel,
   .companion .pixel {

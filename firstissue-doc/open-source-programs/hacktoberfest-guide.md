@@ -15,6 +15,10 @@ Hacktoberfest is celebrated every October by DigitalOcean and community partners
 > [!WARNING] Avoid Spam Contributions
 > PRs that only fix typos in README files, reformat spaces, or submit automated changes are marked as spam by maintainers. Two spam flags lead to permanent disqualification across Hacktoberfest.
 
+![Hacktoberfest quality-first contribution workflow, from checking the rules to responding to review](/docs-images/open-source-programs/hacktoberfest-workflow.svg)
+
+*Hacktoberfest rules and qualifying contribution types can change; check the official guidance for the current year.*
+
 ## 2. Linux Foundation Mentorship (LFX)
 
 The Linux Foundation Mentorship Program (LFX) provides 12-week paid remote internships across high-impact cloud native and systems infrastructure projects (Kubernetes, Hyperledger, GraphQL, OpenSSF, RISC-V).
