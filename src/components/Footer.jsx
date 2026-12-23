@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Github, Star } from "lucide-react";
 import { BrandLogo } from "./BrandMark";
@@ -35,10 +35,11 @@ const groups = [
 function SeasonalMotion({ season }) {
   const layer = useRef(null);
   const inView = useInView(layer);
-  const [visible, setVisible] = useState(() => !document.hidden);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const update = () => setVisible(!document.hidden);
+    update();
     document.addEventListener("visibilitychange", update);
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
