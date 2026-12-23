@@ -78,6 +78,7 @@ Thank you to everyone who has contributed code, documentation, and ideas to Firs
   <a href="https://github.com/cxi09l"><img src="https://github.com/cxi09l.png?size=96" width="48" height="48" alt="@cxi09l" title="@cxi09l"></a>
   <a href="https://github.com/getdownandcode"><img src="https://github.com/getdownandcode.png?size=96" width="48" height="48" alt="@getdownandcode" title="@getdownandcode"></a>
   <a href="https://github.com/DavidVoitenko"><img src="https://github.com/DavidVoitenko.png?size=96" width="48" height="48" alt="@DavidVoitenko" title="@DavidVoitenko"></a>
+  <a href="https://github.com/AryanPatelx"><img src="https://github.com/AryanPatelx.png?size=96" width="48" height="48" alt="@AryanPatelx" title="@AryanPatelx"></a>
 </p>
 <!-- contributors:end -->
 
