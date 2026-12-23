@@ -372,5 +372,16 @@
     "diff": "+184 / -29 lines",
     "joinedAt": "2026-12-22",
     "branch": "left"
+  },
+  {
+    "id": "35",
+    "name": "Davyd Voitenko",
+    "github": "DavidVoitenko",
+    "avatar": "https://github.com/DavidVoitenko.png?size=150",
+    "role": "Contributor",
+    "message": "PR #111: Add Proxy Workbench to community projects",
+    "diff": "+2 / -1 lines",
+    "joinedAt": "2026-12-23",
+    "branch": "right"
   }
 ]
