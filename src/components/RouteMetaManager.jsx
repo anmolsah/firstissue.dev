@@ -48,7 +48,7 @@ const STATIC_ROUTE_META = {
   },
   "/sponsorship": {
     title: "Sponsor FirstIssue.dev | Support Open Source",
-    description: "Help keep FirstIssue.dev running and issue discovery free. Individuals, founders, and organizations of every size can support new open source contributors.",
+    description: "Sponsor hosting, AI credits for FirstMate and Smart Match, or contributor guides to keep FirstIssue.dev free for open source contributors.",
     canonicalPath: "/sponsorship",
   },
   "/support": {

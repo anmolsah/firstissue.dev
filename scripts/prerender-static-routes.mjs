@@ -219,11 +219,11 @@ ${sections
     {
       routePath: "/sponsorship",
       title: "Sponsor FirstIssue.dev | Support Open Source",
-      description: "Help keep FirstIssue.dev running and issue discovery free. Individuals, founders, and organizations of every size can support new open source contributors.",
+      description: "Sponsor hosting, AI credits for FirstMate and Smart Match, or contributor guides to keep FirstIssue.dev free for open source contributors.",
       changefreq: "monthly",
       priority: "0.7",
       bodyHtml: `<h1>Help keep FirstIssue running.</h1>
-<p>Help keep FirstIssue.dev running and issue discovery free. Individuals, founders, and organizations of every size can support new open source contributors.</p><a href="mailto:founder@firstissue.dev">Get in touch to sponsor</a>`,
+<p>Individuals, founders, and organizations of every size can help keep issue discovery free. Sponsor hosting, AI credits for FirstMate and Smart Match, or contribution guides.</p><a href="mailto:founder@firstissue.dev">Get in touch to sponsor</a>`,
     },
     {
       routePath: "/support",

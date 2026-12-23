@@ -89,19 +89,6 @@ const LoginPage = () => {
             {targetRepoSlug}{issue && ` #${issue.number}`}
           </div>
         )}
-        <div className="mb-6">
-          <h1 className="text-xl font-semibold tracking-tight text-ink mb-1 text-balance">
-            Sign in with GitHub
-          </h1>
-          <p className="text-sm text-subtle text-pretty">
-            {issue
-              ? "Sign in to open this issue in FirstIssue.dev and track your contribution."
-              : targetRepoSlug
-              ? `Sign in with GitHub to view open issues, setup commands & Contribution Kits for ${targetRepoSlug}.`
-              : "Authenticate your GitHub handle to match issues, track PR status, and verify merges."}
-          </p>
-        </div>
-
         {error && (
           <div
             role="alert"
@@ -164,7 +151,7 @@ const LoginPage = () => {
       </div>
 
       {/* Footer Links */}
-      <div className="mt-8 flex items-center gap-6 text-xs font-mono text-muted">
+      <div className="mt-6 flex items-center justify-center text-xs text-muted">
         <Link to="/docs" className="hover:text-ink transition-colors">
           Documentation
         </Link>

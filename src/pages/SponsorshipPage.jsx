@@ -1,4 +1,4 @@
-import { Mail, Server, BookOpen, Code, ArrowUpRight } from "lucide-react";
+import { Mail, Server, BookOpen, Code, Cpu, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Panorama } from "../components/Valley";
 
@@ -10,6 +10,11 @@ const expenses = [
     <Server size={23} />,
     "Keep the site online",
     "Help cover hosting, storage, and the daily work of keeping the issue directory up to date.",
+  ],
+  [
+    <Cpu size={23} />,
+    "Sponsor AI credits",
+    "We use AI credits to run FirstMate and Smart Match. You can donate credits directly or help cover the cost of answering questions and matching contributors with issues.",
   ],
   [
     <Code size={23} />,

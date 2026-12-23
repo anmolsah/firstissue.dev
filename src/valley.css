@@ -489,3 +489,11 @@ header.fixed + .reconnect-notice {
   .reconnect-notice:has(~ * [data-workspace-sidebar="expanded"]) {padding-left: 16rem;}
   .reconnect-notice:has(~ * [data-workspace-sidebar="compact"]) {padding-left: 4rem;}
 }
+
+/* The remote README SVG has a fixed dark palette. Adapt only the in-app preview. */
+.credential-preview {
+  outline: 1px solid var(--border-default);
+}
+:root:not([data-theme="night"]) .credential-preview {
+  filter: invert(1) hue-rotate(180deg) brightness(.77) contrast(1.95);
+}

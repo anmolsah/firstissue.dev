@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Search, MessageSquare, Layers } from "lucide-react";
+import { ArrowRight, MessageSquare, Layers } from "lucide-react";
 import { LANGUAGES } from "../../scripts/seo/languages.mjs";
 import { issuePath } from "../utils/issueDeepLink";
 
@@ -17,7 +17,6 @@ const popular = Object.keys(colors).map((slug) =>
 export default function FeaturedIssues() {
   const [snapshot, setSnapshot] = useState(null);
   const [slug, setSlug] = useState("");
-  const [query, setQuery] = useState("");
   useEffect(() => {
     const abort = new AbortController();
     // Vite serves the latest SEO build under /dist during development.
@@ -36,7 +35,6 @@ export default function FeaturedIssues() {
       });
     return () => abort.abort();
   }, []);
-  const term = query.trim().toLowerCase();
   const results = (snapshot?.featured || [])
     .flatMap((group) => {
       const language = LANGUAGES.find((lang) => lang.slug === group.slug);
@@ -44,11 +42,6 @@ export default function FeaturedIssues() {
       return group.issues.map((issue, i) => ({ ...issue, language, i }));
     })
     .sort((a, b) => a.i - b.i)
-    .filter((item) =>
-      [item.title, item.repo, item.language.name, ...item.labels].some((text) =>
-        text.toLowerCase().includes(term),
-      ),
-    )
     .filter(
       (issue, index, all) =>
         all.findIndex((other) => other.id === issue.id) === index,
@@ -57,22 +50,7 @@ export default function FeaturedIssues() {
   const directory = "/good-first-issues" + (slug ? "/" + slug : "");
   return (
     <section className="valley-wrap py-12 sm:py-14">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-3xl sm:text-[40px] font-bold">Good first issues</h2>
-        {snapshot && (
-          <label className="flex items-center gap-3 bg-surface border border-line px-4 py-3 rounded-xl w-full sm:w-72">
-            <Search size={18} className="text-muted" />
-            <input
-              type="search"
-              placeholder="Search issues or repos"
-              aria-label="Search featured issues or repositories"
-              className="w-full min-w-0 text-sm"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
-        )}
-      </div>
+      <h2 className="text-3xl sm:text-[40px] font-bold">Good first issues</h2>
       <div className="flex flex-wrap gap-2 my-6">
         {[{ slug: "", name: "All languages" }, ...popular].map((lang) => {
           const classes =
