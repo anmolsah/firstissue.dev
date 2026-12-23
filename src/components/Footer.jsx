@@ -1,7 +1,9 @@
-import React from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Github, Star } from "lucide-react";
 import { BrandLogo } from "./BrandMark";
+import { useSeason } from "../hooks/useSeason";
+import { useInView } from "../hooks/useInView";
 
 const groups = [
   {
@@ -30,7 +32,36 @@ const groups = [
   },
 ];
 
+function SeasonalMotion({ season }) {
+  const layer = useRef(null);
+  const inView = useInView(layer);
+  const [visible, setVisible] = useState(() => !document.hidden);
+
+  useEffect(() => {
+    const update = () => setVisible(!document.hidden);
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+
+  const count = season === "winter" ? 24 : 12;
+  return (
+    <div ref={layer} className={`footer-motion ${season}`}>
+      {inView && visible && Array.from({ length: count }, (_, i) => (
+        // Stagger the paths and start partway through each loop, without a frame timer.
+        <i key={i} style={{
+          left: `${(i * 38.2 + 4) % 100}%`,
+          "--wind": `${(i * 7) % 11 - 5}cqw`,
+          "--scale": 0.65 + (i % 5) * 0.1,
+          animationDuration: `${(season === "summer" ? 5 : 9) + (i * 3.7) % 6}s`,
+          animationDelay: `-${1 + i * 2.3}s`,
+        }} />
+      ))}
+    </div>
+  );
+}
+
 export default function Footer() {
+  const { season, year } = useSeason();
   return (
     <footer className="bg-surface border-t border-line">
       <div className="valley-wrap">
@@ -91,7 +122,7 @@ export default function Footer() {
           </nav>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-hairline py-5 text-sm text-muted">
-          <p>© {new Date().getFullYear()} FirstIssue.dev</p>
+          <p>© {year} FirstIssue.dev</p>
           <div className="flex gap-5">
             <Link to="/privacy" className="hover:text-action">
               Privacy
@@ -101,6 +132,17 @@ export default function Footer() {
             </Link>
           </div>
         </div>
+      </div>
+      <div className="footer-landscape" aria-hidden="true">
+        <img
+          src={`/seasons/${season}.webp`}
+          srcSet={`/seasons/${season}-small.webp 960w, /seasons/${season}.webp 2172w`}
+          sizes="100vw"
+          width="2172" height="724" alt=""
+          loading="lazy" decoding="async" fetchPriority="low"
+        />
+        <SeasonalMotion season={season} />
+        <span className="wordmark">FirstIssue.dev</span>
       </div>
     </footer>
   );
