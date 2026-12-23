@@ -5,7 +5,7 @@ const COMPANIES = [
   {
     name: "GitHub",
     type: "Company",
-    logo: "https://cdn.simpleicons.org/github/white",
+    logo: "/logos/github.svg",
   },
   {
     name: "Google",
@@ -30,7 +30,7 @@ const COMPANIES = [
   {
     name: "Vercel",
     type: "Company",
-    logo: "https://cdn.simpleicons.org/vercel/white",
+    logo: "/logos/vercel.svg",
   },
   {
     name: "Supabase",
@@ -40,12 +40,12 @@ const COMPANIES = [
   {
     name: "Stripe",
     type: "Company",
-    logo: "https://cdn.simpleicons.org/stripe/white",
+    logo: "/logos/stripe.svg",
   },
   {
     name: "Linear",
     type: "Company",
-    logo: "https://cdn.simpleicons.org/linear/white",
+    logo: "/logos/linear.svg",
   },
   {
     name: "Docker",
@@ -72,14 +72,15 @@ const UNIVERSITIES = [
     name: "IIT Bombay",
     subtitle: "Mumbai",
     type: "IIT",
-    logo: universityLogo("iitb.ac.in"),
+    logo: "/logos/iit-bombay.png",
+    emblem: "object-cover object-left scale-[1.5] translate-x-[11%] [clip-path:inset(0_17%_0_0)]",
     fallbackInitials: "IITB",
   },
   {
     name: "IIT Delhi",
     subtitle: "New Delhi",
     type: "IIT",
-    logo: universityLogo("iitd.ac.in"),
+    logo: "/logos/iit-delhi.png",
     fallbackInitials: "IITD",
   },
   {
@@ -93,7 +94,8 @@ const UNIVERSITIES = [
     name: "IIT Madras",
     subtitle: "Chennai",
     type: "IIT",
-    logo: universityLogo("iitm.ac.in"),
+    logo: "/logos/iit-madras.png",
+    emblem: "object-cover object-left",
     fallbackInitials: "IITM",
   },
   {
@@ -121,7 +123,8 @@ const UNIVERSITIES = [
     name: "IIT Roorkee",
     subtitle: "Roorkee",
     type: "IIT",
-    logo: universityLogo("iitr.ac.in"),
+    logo: "/logos/iit-roorkee.png",
+    emblem: "object-cover object-left",
     fallbackInitials: "IITR",
   },
   {
@@ -159,7 +162,7 @@ const LogoCard = ({ item }) => {
 
   return (
     <div className="flex items-center gap-3 px-4 py-2.5 mr-3 bg-surface border border-hairline hover:border-edge rounded-[10px] transition-colors select-none shrink-0">
-      <div className="w-6 h-6 rounded-[10px] bg-well border border-hairline flex items-center justify-center p-1 shrink-0 overflow-hidden">
+      <div className="size-9 rounded-lg bg-white text-slate-800 border border-hairline flex items-center justify-center p-1 shrink-0 overflow-hidden">
         {!imageError ? (
           <img
             src={item.logo}
@@ -168,10 +171,10 @@ const LogoCard = ({ item }) => {
             width="36" height="36"
             decoding="async"
             onError={() => setImageError(true)}
-            className="w-full h-full object-contain"
+            className={`w-full h-full ${item.emblem || "object-contain"}`}
           />
         ) : (
-          <span className="text-xs font-mono font-semibold text-subtle">
+          <span className="text-[10px] font-mono font-semibold">
             {item.fallbackInitials || item.name.slice(0, 2).toUpperCase()}
           </span>
         )}

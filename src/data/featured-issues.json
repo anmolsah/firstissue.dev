@@ -1,0 +1,358 @@
+{
+  "date": "2026-12-23",
+  "featured": [
+    {
+      "slug": "javascript",
+      "issues": [
+        {
+          "id": 6681315710,
+          "repo": "codepacct/codepact-action",
+          "number": 33,
+          "title": "Add a CRLF fixture to the action smoke tests",
+          "labels": [
+            "good first issue",
+            "tests"
+          ],
+          "comments": 3
+        },
+        {
+          "id": 7182946104,
+          "repo": "study8677/awesome-architecture",
+          "number": 112,
+          "title": "Keep mobile reader navigation usable when article loading fails",
+          "labels": [
+            "good first issue"
+          ],
+          "comments": 2
+        },
+        {
+          "id": 6262925714,
+          "repo": "blixvip/html-anime",
+          "number": 40,
+          "title": "Make the theater's still buttons announce what they do and which is active",
+          "labels": [
+            "good first issue",
+            "accessibility"
+          ],
+          "comments": 1
+        },
+        {
+          "id": 7207809794,
+          "repo": "konik-yt/downy",
+          "number": 41,
+          "title": "Let downy list filter by more than one status",
+          "labels": [
+            "good first issue",
+            "enhancement"
+          ],
+          "comments": 2
+        },
+        {
+          "id": 7126243791,
+          "repo": "mind-vault-1/mindvault",
+          "number": 1388,
+          "title": "server: expose build version and commit in /health",
+          "labels": [
+            "good first issue",
+            "Stellar Wave"
+          ],
+          "comments": 4
+        },
+        {
+          "id": 7159991850,
+          "repo": "XHToken/spark-ace-harness",
+          "number": 7,
+          "title": "HER Hack-Astron #10 | Spark × SparkACEHarness Local Agent Challenge｜端侧 Agent 实战挑战赛",
+          "labels": [
+            "good first issue",
+            "help wanted"
+          ],
+          "comments": 36
+        }
+      ]
+    },
+    {
+      "slug": "typescript",
+      "issues": [
+        {
+          "id": 7212078346,
+          "repo": "nazarli-shabnam/devkit",
+          "number": 112,
+          "title": "README quick start skips creating `.env` and does not wait for the database",
+          "labels": [
+            "good first issue",
+            "help wanted"
+          ],
+          "comments": 0
+        },
+        {
+          "id": 7211964418,
+          "repo": "TrustHire/hiresettle-frontend",
+          "number": 191,
+          "title": "Add PNG icons and an apple-touch-icon for PWA install",
+          "labels": [
+            "good first issue",
+            "enhancement"
+          ],
+          "comments": 0
+        },
+        {
+          "id": 7056200972,
+          "repo": "Raveu-lab/soroban-devkit-core",
+          "number": 89,
+          "title": "BindingGenerator: add a 'Common pitfalls' note to its JSDoc class comment",
+          "labels": [
+            "good first issue",
+            "complexity: trivial"
+          ],
+          "comments": 1
+        },
+        {
+          "id": 7065085352,
+          "repo": "stellar-compliance-kit/compliance-adapters",
+          "number": 1288,
+          "title": "logger: protect reserved fields in jsonLogger output",
+          "labels": [
+            "good first issue",
+            "bug"
+          ],
+          "comments": 4
+        },
+        {
+          "id": 6999486171,
+          "repo": "Vatix-Protocol/vatix-backend",
+          "number": 1720,
+          "title": "Hold newQueueCorrelationId in apps/oracle/submission-queue.ts to its documented behavior",
+          "labels": [
+            "good first issue",
+            "enhancement"
+          ],
+          "comments": 3
+        },
+        {
+          "id": 7211984316,
+          "repo": "cryptuon/njord",
+          "number": 72,
+          "title": "Document and test how repeated unstake requests reset the unbonding period",
+          "labels": [
+            "good first issue",
+            "bug"
+          ],
+          "comments": 0
+        }
+      ]
+    },
+    {
+      "slug": "python",
+      "issues": [
+        {
+          "id": 7140845425,
+          "repo": "Soroban-Cookbook/Soroban_Cookbook_online",
+          "number": 1676,
+          "title": "[Docs] Update the mobile performance guide now that Lighthouse CI is gone",
+          "labels": [
+            "good first issue",
+            "documentation"
+          ],
+          "comments": 2
+        },
+        {
+          "id": 7211924292,
+          "repo": "cryptuon/dgbit",
+          "number": 128,
+          "title": "Restore verified Docker pull commands in the README and installation guide",
+          "labels": [
+            "good first issue",
+            "docs"
+          ],
+          "comments": 0
+        },
+        {
+          "id": 7211984379,
+          "repo": "nazarli-shabnam/clevis",
+          "number": 2182,
+          "title": "chore: cap container log size in docker-compose.yml",
+          "labels": [
+            "good first issue",
+            "enhancement"
+          ],
+          "comments": 0
+        },
+        {
+          "id": 7118885902,
+          "repo": "Ephemeral6/OpenSciLang",
+          "number": 20,
+          "title": "[modeler] Check two parallel resistors with exact fractions · 给并联规则划定适用边界",
+          "labels": [
+            "good first issue",
+            "help wanted"
+          ],
+          "comments": 6
+        },
+        {
+          "id": 7212078497,
+          "repo": "cryptuon/solanalm",
+          "number": 86,
+          "title": "Accept max_completion_tokens and make the inference token cap configurable",
+          "labels": [
+            "good first issue",
+            "enhancement"
+          ],
+          "comments": 0
+        },
+        {
+          "id": 7212073875,
+          "repo": "cryptuon/polybot",
+          "number": 150,
+          "title": "Update Polymarket V2 wallet setup, pUSD guidance and README live-trading status",
+          "labels": [
+            "good first issue",
+            "bug"
+          ],
+          "comments": 0
+        }
+      ]
+    },
+    {
+      "slug": "rust",
+      "issues": [
+        {
+          "id": 7140789328,
+          "repo": "Soroban-Cookbook/Soroban-Cookbook-",
+          "number": 1662,
+          "title": "[Repo] Add a CODEOWNERS file",
+          "labels": [
+            "good first issue",
+            "enhancement"
+          ],
+          "comments": 2
+        },
+        {
+          "id": 7166618580,
+          "repo": "nazarli-shabnam/Cue",
+          "number": 179,
+          "title": "Contributor docs have drifted: missing pnpm test, and binary frames that do not exist",
+          "labels": [
+            "good first issue",
+            "bug"
+          ],
+          "comments": 0
+        },
+        {
+          "id": 7059326658,
+          "repo": "stellar-compliance-kit/compliance-primitives",
+          "number": 1035,
+          "title": "circuit-breaker: document that freeze_for never shortens an existing timed freeze",
+          "labels": [
+            "good first issue",
+            "documentation"
+          ],
+          "comments": 3
+        },
+        {
+          "id": 7212030584,
+          "repo": "cryptuon/nklave",
+          "number": 86,
+          "title": "Return HTTP 400 naming unsupported signing request types",
+          "labels": [
+            "good first issue",
+            "bug"
+          ],
+          "comments": 0
+        },
+        {
+          "id": 7210475823,
+          "repo": "OlexiyOdarchuk/monobank-rs",
+          "number": 177,
+          "title": "monobank-business: rejection logging and on_rejected, like the other receivers",
+          "labels": [
+            "good first issue",
+            "crate: business"
+          ],
+          "comments": 0
+        },
+        {
+          "id": 7211909148,
+          "repo": "cryptuon/dfpn",
+          "number": 82,
+          "title": "Marketplace: pin forfeited dispute stakes to the protocol treasury vault",
+          "labels": [
+            "good first issue",
+            "bug"
+          ],
+          "comments": 0
+        }
+      ]
+    },
+    {
+      "slug": "go",
+      "issues": [
+        {
+          "id": 7184975859,
+          "repo": "kunalgoesbyken/gostman",
+          "number": 156,
+          "title": "Translate the new welcome-screen and first-run messages",
+          "labels": [
+            "good first issue",
+            "enhancement"
+          ],
+          "comments": 2
+        },
+        {
+          "id": 7206044847,
+          "repo": "debrajrout/sutra",
+          "number": 20,
+          "title": "Show contributors how to test the MCP server",
+          "labels": [
+            "good first issue",
+            "documentation"
+          ],
+          "comments": 1
+        },
+        {
+          "id": 7208550068,
+          "repo": "wmentor/go-magnetar",
+          "number": 870,
+          "title": "`WebFetchEngine` has a typo in error message — \"enigine\" instead of \"engine\"",
+          "labels": [
+            "good first issue",
+            "bug"
+          ],
+          "comments": 1
+        },
+        {
+          "id": 7212101953,
+          "repo": "OlexiyOdarchuk/go-monobank-sdk",
+          "number": 277,
+          "title": "tests: a personal HTTP/2 test fails on Go 1.27",
+          "labels": [
+            "good first issue"
+          ],
+          "comments": 0
+        },
+        {
+          "id": 7211024220,
+          "repo": "OneBusAway/vehicle-positions",
+          "number": 1265,
+          "title": "Android: a trip with no schedule says riders still see you while there is no connection",
+          "labels": [
+            "good first issue",
+            "bug"
+          ],
+          "comments": 0
+        },
+        {
+          "id": 7211175072,
+          "repo": "Paca-AI/paca",
+          "number": 1139,
+          "title": "[Bug] Allowlist-dropped triggers leave conversations stuck running; ACP running conversations are never reaped",
+          "labels": [
+            "good first issue",
+            "bug"
+          ],
+          "comments": 1
+        }
+      ]
+    }
+  ]
+}

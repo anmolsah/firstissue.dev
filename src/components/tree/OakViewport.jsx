@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Maximize2, Minus, Plus } from "lucide-react";
 import { drawOak } from "./drawOak";
 import { leafPositions } from "./contributors";
+import ContributorAvatar from "./ContributorAvatar";
 
 function Landscape() {
   const canvas = useRef(null);
@@ -90,7 +91,7 @@ export default function OakViewport({ leaves, compact, grid, selected, onSelect,
               onPointerLeave={() => onPreview(null)}
               onFocus={e => { if (e.currentTarget.matches(":focus-visible")) fit(); }}
               onClick={e => { if (!e.detail || !moved.current) onSelect(p); }}>
-              {p.initials}
+              <ContributorAvatar person={p} />
             </button>
           ))}
         </div>

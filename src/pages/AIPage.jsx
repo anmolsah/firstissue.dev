@@ -1579,7 +1579,7 @@ const AIPage = () => {
             ) : (
               <form
                 onSubmit={handleSubmit}
-                className="relative flex items-center bg-surface border border-line focus-within:border-action rounded-[10px] p-1.5 pr-2 shadow-2xl transition-colors"
+                className="firstmate-composer relative flex items-center bg-surface border border-line rounded-2xl p-1.5 pr-2 shadow-sm transition-shadow"
               >
                 <input
                   type="text"
@@ -1592,7 +1592,7 @@ const AIPage = () => {
                       : "Ask FirstMate about git commands, PR workflow, or codebase structure..."
                   }
                   disabled={isLoading}
-                  className="flex-1 bg-transparent px-3 py-2 text-xs text-ink placeholder:text-muted focus:outline-none disabled:opacity-50"
+                  className="min-w-0 flex-1 bg-transparent px-3 py-2 text-base sm:text-sm text-ink placeholder:text-muted disabled:opacity-50"
                 />
                 <button
                   type="submit"

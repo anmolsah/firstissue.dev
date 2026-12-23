@@ -43,6 +43,73 @@
   width: min(84%, 1240px);
   margin-inline: auto;
 }
+.community-impact {
+  background: linear-gradient(0deg, var(--bg-ground), var(--bg-inset));
+  padding-top: clamp(28px, 3.4vw, 56px);
+}
+.community-impact dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.community-impact dl > div {
+  display: grid;
+  position: relative;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  justify-content: center;
+  align-items: center;
+  column-gap: clamp(12px, 1.6vw, 26px);
+  row-gap: 6px;
+  padding-inline: 12px;
+}
+.community-impact dl > div + div { border-left: 1px solid var(--border-default); }
+.community-impact dt {
+  display: contents;
+  font-size: clamp(14px, 1.1vw, 17px);
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.community-impact .pixel {
+  grid-area: 1 / 1 / 3;
+  width: clamp(46px, 5vw, 74px);
+  max-height: 78px;
+}
+.community-impact dd {
+  grid-area: 1 / 2;
+  font: 800 clamp(40px, 4vw, 64px)/1 Display, sans-serif;
+  letter-spacing: -.055em;
+}
+.community-impact dd span { color: var(--accent); }
+.community-impact p {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 30px;
+  color: var(--accent);
+  font: 500 12px "Plex Mono", monospace;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+.community-impact p::before, .community-impact p::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-default);
+}
+@media (max-width: 980px) {
+  .community-impact dl > div {
+    grid-template-columns: 1fr;
+    grid-template-rows: 52px auto 1fr;
+    text-align: center;
+    align-items: start;
+    padding-inline: 7px;
+  }
+  .community-impact .pixel { grid-area: 1 / 1; width: 44px; height: 48px; margin: auto; }
+  .community-impact dd { grid-area: 2 / 1; font-size: clamp(26px, 6.5vw, 40px); }
+  .community-impact dt { font-size: clamp(12px, 2vw, 14px); line-height: 1.35; }
+  .community-impact p { margin-top: 20px; }
+}
 .valley-nav {
   height: 76px;
   display: flex;
