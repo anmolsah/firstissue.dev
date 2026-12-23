@@ -1,52 +1,73 @@
 [
-  {
-    "repo": "anmolsah/firstissue.dev",
-    "category": "DevTools",
-    "language": "JavaScript",
-    "description": "Discover beginner-friendly open-source issues, track PRs, and build verified Proof of Work portfolios."
-  },
-  {
-    "repo": "fulminegit/glitchmuseum",
-    "category": "DevTools",
-    "language": "TypeScript",
-    "description": "Offline regression testing for recorded AI agent failures, with a browser lab, CLI, and GitHub Actions integration."
-  },
-  {
-    "repo": "escoffier-labs/brigadestack",
-    "category": "DevTools",
-    "language": "Python",
-    "description": "A Python CLI for sharing handoffs and searchable memory across coding agents."
-  },
-  {
-    "repo": "gaurjin/omna-plugin",
-    "category": "DevTools",
-    "language": "Python",
-    "description": "Privacy and proof layer for AI - a local Python proxy that masks secrets/PII before AI tools see them. 40 good first issues open."
-  },
-  {
-    "repo": "opethlike/reefglass-aquarium",
-    "category": "Frontend",
-    "language": "JavaScript",
-    "description": "Reefglass Aquarium: an MIT-licensed browser aquarium simulator with beginner-friendly JavaScript fixes and tests."
-  },
-  {
-    "repo": "agentrail-co/agentrail",
-    "category": "DevTools",
-    "language": "TypeScript",
-    "description": "Tests whether AI agents can discover and use a website, docs, APIs, and MCP servers. Beginner-labeled issues are open."
-  },
-  {
-    "repo": "agentrail-co/software-factory",
-    "category": "DevTools",
-    "language": "TypeScript",
-    "description": "Local-first orchestration for AI coding agents, with sandboxed runs, verification gates, and approvals on an exact commit."
-  },
-  {
-    "repo": "AIKitLLC/rul-sqlite",
-    "category": "DevTools",
-    "language": "Rust",
-    "description": "Frame-first columnar analytics engine with a SQLite-compatible surface, WASM builds and an MCP server. 20 good first issues open and a CONTRIBUTING guide for new contributors."
-  },
-  {"repo": "NAMAN-VERMA-02/wirecheck", "category": "DevTools", "language": "Python", "description": "Offline Python static analysis for missing members, bad calls, unwired modules and placeholder code. A beginner-friendly documentation issue is open."},
-  {"repo": "DavidVoitenko/proxy-workbench", "category": "DevTools", "language": "Python", "description": "Finds free proxies, checks them on the site you need and lets you use them right away."}
+    {
+        "value":  [
+                      {
+                          "repo":  "anmolsah/firstissue.dev",
+                          "category":  "DevTools",
+                          "language":  "JavaScript",
+                          "description":  "Discover beginner-friendly open-source issues, track PRs, and build verified Proof of Work portfolios."
+                      },
+                      {
+                          "repo":  "fulminegit/glitchmuseum",
+                          "category":  "DevTools",
+                          "language":  "TypeScript",
+                          "description":  "Offline regression testing for recorded AI agent failures, with a browser lab, CLI, and GitHub Actions integration."
+                      },
+                      {
+                          "repo":  "escoffier-labs/brigadestack",
+                          "category":  "DevTools",
+                          "language":  "Python",
+                          "description":  "A Python CLI for sharing handoffs and searchable memory across coding agents."
+                      },
+                      {
+                          "repo":  "gaurjin/omna-plugin",
+                          "category":  "DevTools",
+                          "language":  "Python",
+                          "description":  "Privacy and proof layer for AI - a local Python proxy that masks secrets/PII before AI tools see them. 40 good first issues open."
+                      },
+                      {
+                          "repo":  "opethlike/reefglass-aquarium",
+                          "category":  "Frontend",
+                          "language":  "JavaScript",
+                          "description":  "Reefglass Aquarium: an MIT-licensed browser aquarium simulator with beginner-friendly JavaScript fixes and tests."
+                      },
+                      {
+                          "repo":  "agentrail-co/agentrail",
+                          "category":  "DevTools",
+                          "language":  "TypeScript",
+                          "description":  "Tests whether AI agents can discover and use a website, docs, APIs, and MCP servers. Beginner-labeled issues are open."
+                      },
+                      {
+                          "repo":  "agentrail-co/software-factory",
+                          "category":  "DevTools",
+                          "language":  "TypeScript",
+                          "description":  "Local-first orchestration for AI coding agents, with sandboxed runs, verification gates, and approvals on an exact commit."
+                      },
+                      {
+                          "repo":  "AIKitLLC/rul-sqlite",
+                          "category":  "DevTools",
+                          "language":  "Rust",
+                          "description":  "Frame-first columnar analytics engine with a SQLite-compatible surface, WASM builds and an MCP server. 20 good first issues open and a CONTRIBUTING guide for new contributors."
+                      },
+                      {
+                          "repo":  "NAMAN-VERMA-02/wirecheck",
+                          "category":  "DevTools",
+                          "language":  "Python",
+                          "description":  "Offline Python static analysis for missing members, bad calls, unwired modules and placeholder code. A beginner-friendly documentation issue is open."
+                      },
+                      {
+                          "repo":  "DavidVoitenko/proxy-workbench",
+                          "category":  "DevTools",
+                          "language":  "Python",
+                          "description":  "Finds free proxies, checks them on the site you need and lets you use them right away."
+                      }
+                  ],
+        "Count":  10
+    },
+    {
+        "repo":  "AryanPatelx/free-model-aggregator",
+        "category":  "DevTools",
+        "language":  "TypeScript",
+        "description":  "MIT Node.js 24 toolkit for offline AI chat format conversion (OpenAI, Anthropic, Gemini) and live routing through Ollama or OpenRouter, with offline unit tests and 6 beginner-friendly issues."
+    }
 ]
