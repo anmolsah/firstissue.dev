@@ -58,5 +58,11 @@
     "category": "DevTools",
     "language": "Python",
     "description": "Finds free proxies, checks them on the site you need and lets you use them right away."
+  },
+  {
+    "repo": "AryanPatelx/free-model-aggregator",
+    "category": "DevTools",
+    "language": "TypeScript",
+    "description": "MIT Node.js 24 toolkit for offline AI chat format conversion (OpenAI, Anthropic, Gemini) and live routing through Ollama or OpenRouter, with offline unit tests and beginner-friendly issues."
   }
 ]
