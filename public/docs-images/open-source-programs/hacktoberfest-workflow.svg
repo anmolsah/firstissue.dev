@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-labelledby="title desc">
+  <title id="title">Hacktoberfest contribution workflow</title>
+  <desc id="desc">Six-step flow: check the current year's rules, choose an eligible project, understand an issue, make a meaningful change, open a pull request, and respond to review until accepted.</desc>
+  <defs><style>
+    .bg{fill:#fff8f1}.card{fill:#fff;stroke:#e9d8c8;stroke-width:2}.head{fill:#3c2417;font:700 22px Arial,sans-serif}.body{fill:#654735;font:400 17px Arial,sans-serif}.small{fill:#805b43;font:600 15px Arial,sans-serif}.arrow{stroke:#c46b2d;stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}.num{fill:#c46b2d}.white{fill:#fff;font:700 19px Arial,sans-serif}
+  </style></defs>
+  <rect class="bg" width="1200" height="520" rx="24"/>
+  <text x="60" y="65" class="head" style="font-size:30px">Hacktoberfest: a quality-first contribution flow</text>
+  <text x="60" y="98" class="small">Always verify the current year's official rules, dates, and eligible contribution types.</text>
+  <g transform="translate(55 150)"><rect class="card" width="325" height="112" rx="16"/><circle class="num" cx="42" cy="56" r="23"/><text class="white" x="42" y="63" text-anchor="middle">1</text><text class="head" x="80" y="45">Check the rules</text><text class="body" x="80" y="76">Confirm dates and eligibility.</text></g>
+  <path class="arrow" d="M385 206 H420 l-10 -9 m10 9 l-10 9"/>
+  <g transform="translate(435 150)"><rect class="card" width="325" height="112" rx="16"/><circle class="num" cx="42" cy="56" r="23"/><text class="white" x="42" y="63" text-anchor="middle">2</text><text class="head" x="80" y="45">Choose a project</text><text class="body" x="80" y="76">Check participation and activity.</text></g>
+  <path class="arrow" d="M765 206 H800 l-10 -9 m10 9 l-10 9"/>
+  <g transform="translate(815 150)"><rect class="card" width="325" height="112" rx="16"/><circle class="num" cx="42" cy="56" r="23"/><text class="white" x="42" y="63" text-anchor="middle">3</text><text class="head" x="80" y="45">Understand the issue</text><text class="body" x="80" y="76">Read guidance; ask before starting.</text></g>
+  <path class="arrow" d="M978 270 V310 l-10 -10 m10 10 l10 -10"/>
+  <g transform="translate(815 325)"><rect class="card" width="325" height="112" rx="16"/><circle class="num" cx="42" cy="56" r="23"/><text class="white" x="42" y="63" text-anchor="middle">4</text><text class="head" x="80" y="45">Make a real change</text><text class="body" x="80" y="76">Test it and explain the impact.</text></g>
+  <path class="arrow" d="M805 381 H770 l10 -9 m-10 9 l10 9"/>
+  <g transform="translate(435 325)"><rect class="card" width="325" height="112" rx="16"/><circle class="num" cx="42" cy="56" r="23"/><text class="white" x="42" y="63" text-anchor="middle">5</text><text class="head" x="80" y="45">Open a pull request</text><text class="body" x="80" y="76">Link the issue and add context.</text></g>
+  <path class="arrow" d="M425 381 H390 l10 -9 m-10 9 l10 9"/>
+  <g transform="translate(55 325)"><rect class="card" width="325" height="112" rx="16"/><circle class="num" cx="42" cy="56" r="23"/><text class="white" x="42" y="63" text-anchor="middle">6</text><text class="head" x="80" y="45">Respond to review</text><text class="body" x="80" y="76">Address feedback; await acceptance.</text></g>
+</svg>
