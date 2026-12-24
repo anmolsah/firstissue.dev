@@ -46,3 +46,17 @@ Choose how recently the issue was updated:
 - Last week - Recently active projects
 - Last month - Still maintained projects
 - Older - Might be stale, proceed with caution
+
+## How to Pick Your First Issue Without Getting Overwhelmed
+
+Before choosing your first open-source issue, use this quick checklist:
+
+1. **Check repository activity:** Look at the date of the latest commit to make sure the repository is actively maintained.
+
+2. **Check issue availability:** Make sure nobody is already assigned to the issue and there is no open pull request linked to it.
+
+3. **Read contribution guidelines:** Read the `CONTRIBUTING.md` file and project setup instructions before starting.
+
+4. **Communicate before starting:** Leave a polite comment on the issue expressing your interest before beginning work.
+
+5. **Start small:** Choose beginner-friendly tasks such as documentation improvements, typo fixes, or beginner-labeled UI and testing issues.
