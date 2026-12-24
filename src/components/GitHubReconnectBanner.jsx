@@ -12,6 +12,7 @@ const GitHubReconnectBanner = () => {
   const [checking, setChecking] = useState(true);
   const [dismissed, setDismissed] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
+  const [reconnectError, setReconnectError] = useState(false);
 
   useEffect(() => {
     const checkToken = async () => {
@@ -45,13 +46,16 @@ const GitHubReconnectBanner = () => {
   };
 
   const handleReconnect = async () => {
+    setReconnectError(false);
     setReconnecting(true);
     try {
       const { error } = await signInWithGitHub();
       if (error) {
+        setReconnectError(true);
         setReconnecting(false);
       }
     } catch {
+      setReconnectError(true);
       setReconnecting(false);
     }
   };
@@ -73,6 +77,11 @@ const GitHubReconnectBanner = () => {
               <p className="text-xs text-subtle mt-0.5">
                 Refresh your GitHub OAuth session so pull requests and attestations stay up to date.
               </p>
+              {reconnectError && (
+                <p role="alert" className="mt-2 text-xs font-medium text-ink">
+                  Could not reconnect to GitHub. Please try again.
+                </p>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
