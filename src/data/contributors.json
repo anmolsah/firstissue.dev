@@ -394,5 +394,16 @@
     "diff": "+7 / -1 lines",
     "joinedAt": "2026-12-23",
     "branch": "right"
+  },
+  {
+    "id": "37",
+    "name": "ssteffi2112",
+    "github": "ssteffi2112",
+    "avatar": "https://github.com/ssteffi2112.png?size=150",
+    "role": "Contributor",
+    "message": "PR #113: docs: add first issue selection checklist",
+    "diff": "+14 / -0 lines",
+    "joinedAt": "2026-12-24",
+    "branch": "right"
   }
 ]
