@@ -405,5 +405,16 @@
     "diff": "+14 / -0 lines",
     "joinedAt": "2026-12-24",
     "branch": "right"
+  },
+  {
+    "id": "38",
+    "name": "Alfred Mtambalika",
+    "github": "KaranDev316",
+    "avatar": "https://github.com/KaranDev316.png?size=150",
+    "role": "Contributor",
+    "message": "PR #114: fix: give the 404 back button a 44px tap target",
+    "diff": "+1 / -1 lines",
+    "joinedAt": "2026-12-24",
+    "branch": "left"
   }
 ]
