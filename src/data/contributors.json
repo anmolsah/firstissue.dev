@@ -416,5 +416,16 @@
     "diff": "+1 / -1 lines",
     "joinedAt": "2026-12-24",
     "branch": "left"
+  },
+  {
+    "id": "39",
+    "name": "Pedro Joaquim",
+    "github": "pedro-joaquim244",
+    "avatar": "https://github.com/pedro-joaquim244.png?size=150",
+    "role": "Contributor",
+    "message": "PR #115: fix: show GitHub reconnect error feedback",
+    "diff": "+9 / -0 lines",
+    "joinedAt": "2026-12-24",
+    "branch": "left"
   }
 ]
