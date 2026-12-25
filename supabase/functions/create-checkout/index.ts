@@ -100,16 +100,14 @@ serve(async (req: Request) => {
     });
 
     if (!dodoResponse.ok) {
-      const errorText = await dodoResponse.text();
-      console.error("Dodo API error:", dodoResponse.status, errorText);
+      console.error("Dodo API error:", dodoResponse.status);
       return new Response(
-        JSON.stringify({ error: "Failed to create checkout session", details: errorText }),
+        JSON.stringify({ error: "Failed to create checkout session" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     const dodoData = await dodoResponse.json();
-    console.log("Dodo checkout created:", JSON.stringify(dodoData));
 
     return new Response(
       JSON.stringify({

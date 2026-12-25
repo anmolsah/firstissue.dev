@@ -234,7 +234,8 @@ const StatusPage = () => {
   };
 
   const handleSync = async () => {
-    await sync();
+    // React Query renders the error with a retry action below.
+    await sync().catch(() => {});
   };
 
   const handleVerifyPR = async (contribution) => {
@@ -434,13 +435,13 @@ const StatusPage = () => {
                   <p className="text-xs text-ink/90 leading-relaxed">
                     {syncError}
                   </p>
-                  {syncError.includes("token") && (
+                  {/token|reconnect/i.test(syncError) && (
                     <p className="text-[11px] text-muted mt-1 leading-normal">
                       Your GitHub connection may have expired or lacks required permissions.
                     </p>
                   )}
                 </div>
-                {syncError.includes("token") && (
+                {/token|reconnect/i.test(syncError) && (
                   <button
                     type="button"
                     onClick={() => {

@@ -1,3 +1,4 @@
+import { AIUsage } from "../_shared/aiUsage.ts";
 import { storedGitHubToken } from "../_shared/githubConnection.ts";
 // Supabase Edge Function: kb-query (FirstMate Hybrid RAG Assistant)
 // Deploy: supabase functions deploy kb-query
@@ -426,7 +427,7 @@ async function fetchLiveGitHubIssues(
     });
 
     if (!res.ok) {
-      console.warn(`[kb-query] GitHub issue search HTTP ${res.status} for query: ${query}`);
+      console.warn(`[kb-query] GitHub issue search HTTP ${res.status}`);
       return [];
     }
 
@@ -725,6 +726,7 @@ function buildStartupOrgsPromptBlock(orgs: StartupOrgMatch[]): string {
 }
 
 serve(async (req: Request) => {
+  const usage = new AIUsage();
   const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -760,30 +762,26 @@ serve(async (req: Request) => {
       );
     }
 
+    // Get API Key for OpenRouter
+    const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY") || Deno.env.get("XAI_API_KEY");
+    if (!OPENROUTER_API_KEY) {
+      return new Response(
+        JSON.stringify({ error: "OpenRouter API key not configured in Edge Function" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // ── Daily quota: free accounts get FREE_DAILY_COPILOT_MESSAGES/day, ──
-    // supporters are unlimited. Consumed BEFORE any billable API call so a
+    // supporters are unlimited. Reserved BEFORE any billable API call so a
     // rejected request never costs us an embedding or a completion.
     const adminClient = createAdminClient();
-    const supporter = await isActiveSupporter(adminClient, user.id);
+    const supporter = await isActiveSupporter(adminClient, user.id, true);
     let quota: { limited: boolean; used?: number; limit?: number; remaining?: number } = {
       limited: false,
     };
 
     if (!supporter) {
-      const { data: quotaRows, error: quotaError } = await adminClient.rpc(
-        "consume_ai_copilot_quota",
-        { p_user_id: user.id, p_limit: FREE_DAILY_COPILOT_MESSAGES },
-      );
-
-      if (quotaError) {
-        console.error("[kb-query] Quota check failed:", quotaError);
-        return new Response(
-          JSON.stringify({ error: "Could not verify your daily message quota. Please try again." }),
-          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-        );
-      }
-
-      const result = Array.isArray(quotaRows) ? quotaRows[0] : quotaRows;
+      const result = await usage.reserve(adminClient, user.id, "chat", FREE_DAILY_COPILOT_MESSAGES);
       const used = result?.used ?? 0;
       const limit = result?.daily_limit ?? FREE_DAILY_COPILOT_MESSAGES;
 
@@ -803,17 +801,6 @@ serve(async (req: Request) => {
       quota = { limited: true, used, limit, remaining: Math.max(0, limit - used) };
     }
 
-    // Get API Key for OpenRouter
-    const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY") || Deno.env.get("XAI_API_KEY");
-    if (!OPENROUTER_API_KEY) {
-      return new Response(
-        JSON.stringify({ error: "OpenRouter API key not configured in Edge Function" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    console.log(`[kb-query] Processing query: "${message.substring(0, 60)}..." (Auth: User)`);
-
     // 1. Generate text embedding once via OpenRouter (reused across KB, learned solutions, and startup orgs)
     // Model used: openai/text-embedding-3-small (1536 dimensions)
     const embeddingResponse = await fetch("https://openrouter.ai/api/v1/embeddings", {
@@ -831,10 +818,9 @@ serve(async (req: Request) => {
     });
 
     if (!embeddingResponse.ok) {
-      const errText = await embeddingResponse.text();
-      console.error("[kb-query] Embedding generation failed:", errText);
+      console.error("[kb-query] Embedding generation failed:", embeddingResponse.status);
       return new Response(
-        JSON.stringify({ error: "Failed to generate question embedding", details: errText }),
+        JSON.stringify({ error: "Failed to generate question embedding" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -968,20 +954,21 @@ ${contextText ? `Reference Context:\n${contextText}` : ""}${issueContextBlock}${
     });
 
     if (!completionResponse.ok) {
-      const errText = await completionResponse.text();
-      console.error("[kb-query] Completion generation failed:", errText);
+      console.error("[kb-query] Completion generation failed:", completionResponse.status);
       return new Response(
-        JSON.stringify({ error: "Failed to generate AI response", details: errText }),
+        JSON.stringify({ error: "Failed to generate AI response" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     const completionJson = await completionResponse.json();
-    const answer = completionJson.choices?.[0]?.message?.content || "Sorry, I couldn't generate a response.";
+    const answer = completionJson.choices?.[0]?.message?.content;
+    if (typeof answer !== "string" || !answer.trim()) throw new Error("Empty response");
 
     // 6. Gather sources/citations for the frontend
     const sources = issueIntent.isIssueDiscovery ? [] : extractCitationSources(diversifiedChunks);
 
+    await usage.finish(true, quota);
     return new Response(
       JSON.stringify({
         answer,
@@ -997,10 +984,12 @@ ${contextText ? `Reference Context:\n${contextText}` : ""}${issueContextBlock}${
     );
 
   } catch (error) {
-    console.error("[kb-query] Internal error:", error);
+    console.error("[kb-query] Request failed");
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: "FirstMate is temporarily unavailable. Please retry." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
+  } finally {
+    await usage.finish(false);
   }
 });

@@ -106,18 +106,25 @@ serve(async (req: Request) => {
     const username = github.login;
 
     // 4. Fetch GitHub Data + FirstIssue discovery signals in parallel
-    const [assignedIssues, authored, discoverySignals] = await Promise.all([
-      fetchGitHub(`/search/issues?q=assignee:${username}+is:issue&per_page=100`, token).then(d => d.items || []),
-      fetchGitHub(`/search/issues?q=author:${username}+is:pr&per_page=100&sort=updated`, token).then(d => d.items || []),
+    const [assignments, authors, discoverySignals] = await Promise.all([
+      fetchGitHub(`/search/issues?q=assignee:${username}+is:issue&per_page=100`, token),
+      fetchGitHub(`/search/issues?q=author:${username}+is:pr&per_page=100&sort=updated`, token),
       loadUserDiscoverySignals(supabaseClient, user.id),
     ]);
 
-    const pullRequests = authored.filter((pr: any) => pr.user?.id === github.id);
+    if ([assignments, authors].some(page => page.incomplete_results || !Array.isArray(page.items))) {
+      throw new Error("GitHub returned incomplete results. Please retry sync.");
+    }
+    const assignedIssues: any[] = assignments.items;
+    const pullRequests: any[] = authors.items.filter((pr: any) => pr.user?.id === github.id);
     console.log(`Found ${assignedIssues.length} assigned issues and ${pullRequests.length} PRs`);
 
     // One PR can close multiple issues. Attach it to at most one assignment
     // and retain the exact discovered URL even for cross-repository fixes.
     const links = await linkedIssuesByPR(pullRequests, token);
+    if (pullRequests.some((pr: any) => !links.has(pr.node_id))) {
+      throw new Error("GitHub could not confirm linked issues. Your previous sync is intact. Please retry.");
+    }
     const assigned = new Set(assignedIssues.filter((issue: any) =>
       issue.assignees?.some((account: any) => account.id === github.id)
     ).map((issue: any) => normalizeGitHubUrl(issue.html_url)));
@@ -258,6 +265,7 @@ serve(async (req: Request) => {
         5 // Process 5 at a time to stay under GitHub's secondary rate limit
       );
 
+      if (detailResults.length !== prsNeedingDetails.length) throw new Error("Incomplete GitHub merge status. Please retry sync.");
       // Update contributions with detailed merge status
       for (const { index, value: detail } of detailResults) {
         const { contributionIndex } = prsNeedingDetails[index];
@@ -266,6 +274,20 @@ serve(async (req: Request) => {
           contributions[contributionIndex].pr_merged_at = detail.merged_at || null;
           contributions[contributionIndex].pr_closed_at = detail.closed_at || null;
         }
+      }
+    }
+
+    // A PR outside the capped search window may still belong to an assignment.
+    if (assigned.size && authors.total_count > authors.items.length) {
+      const { data, error } = await admin.from("contributions")
+        .select("issue_url,pr_url").eq("user_id", user.id).not("pr_url", "is", null)
+        .in("issue_url", contributions.filter(c => c.is_assigned).map(c => c.issue_url));
+      if (error) throw error;
+      const previous = new Map(data.map((c: any) => [c.issue_url, c.pr_url]));
+      const observed = new Set<unknown>(pullRequests.map((pr: any) => pr.html_url));
+      for (let i = contributions.length - 1; i >= 0; i--) {
+        const prior = previous.get(contributions[i].issue_url);
+        if (prior && !observed.has(prior)) contributions.splice(i, 1);
       }
     }
 

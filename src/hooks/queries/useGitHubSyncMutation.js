@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { syncGitHubContributions } from '../../services/githubSync';
 import { contributionKeys } from './useContributions';
 
@@ -38,7 +38,11 @@ export function useGitHubSyncMutation(userId) {
   }, [userId]);
 
   const mutation = useMutation({
-    mutationFn: () => syncGitHubContributions(userId),
+    mutationFn: async () => {
+      const result = await syncGitHubContributions(userId);
+      if (!result.success) throw new Error(result.error || "GitHub sync failed");
+      return result;
+    },
     onSuccess: (result) => {
       if (result.success) {
         const now = new Date().toISOString();
@@ -62,28 +66,29 @@ export function useGitHubSyncMutation(userId) {
  */
 export function useAutoGitHubSync(userId, enabled = true) {
   const syncMutation = useGitHubSyncMutation(userId);
-  const hasAutoSynced = useRef(false);
+  const { mutate, isPending } = syncMutation;
+  const lastOwner = useRef(null);
 
   useEffect(() => {
-    if (!userId || !enabled || hasAutoSynced.current || syncMutation.isPending) return;
+    if (!userId || !enabled || lastOwner.current === userId || isPending) return;
 
     // Auto-sync once on mount
-    hasAutoSynced.current = true;
-    syncMutation.mutate();
-  }, [userId, enabled]);
+    lastOwner.current = userId;
+    mutate();
+  }, [userId, enabled, isPending, mutate]);
 
   // Set up periodic sync every 2 minutes
   useEffect(() => {
     if (!userId || !enabled) return;
 
     const interval = setInterval(() => {
-      if (!syncMutation.isPending) {
-        syncMutation.mutate();
+      if (!isPending) {
+        mutate();
       }
     }, 2 * 60 * 1000);
 
     return () => clearInterval(interval);
-  }, [userId, enabled, syncMutation.isPending]);
+  }, [userId, enabled, isPending, mutate]);
 
   return syncMutation;
 }

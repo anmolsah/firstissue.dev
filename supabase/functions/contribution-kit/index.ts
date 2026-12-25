@@ -1,3 +1,4 @@
+import { AIUsage } from "../_shared/aiUsage.ts";
 // Supabase Edge Function: Contribution Kit
 // Deploy: supabase functions deploy contribution-kit
 //
@@ -535,6 +536,7 @@ async function callGrok(systemPrompt: string, userPrompt: string, maxTokens: num
 }
 
 serve(async (req: Request) => {
+  const usage = new AIUsage();
   const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -557,7 +559,7 @@ serve(async (req: Request) => {
     const body = await req.json();
     const action = body?.action;
     const admin = createAdminClient();
-    const supporter = await isActiveSupporter(admin, user.id);
+    const supporter = await isActiveSupporter(admin, user.id, true);
     const ghToken = Deno.env.get("GITHUB_API_TOKEN");
 
     // ─────────────────────────────────────────────────────────────
@@ -606,7 +608,7 @@ ${diff.slice(0, 12000)}
         const review = await callGrok(reviewSystem, reviewUser, 2000);
         return jsonResponse({ review }, 200, corsHeaders);
       } catch (e) {
-        console.error("[contribution-kit] review failed:", e);
+        console.error("[contribution-kit] Review failed");
         return jsonResponse({ error: "Pre-submit review failed. Please try again." }, 502, corsHeaders);
       }
     }
@@ -637,17 +639,7 @@ ${diff.slice(0, 12000)}
     // 2. Meter free accounts (supporters skip this entirely).
     let quota: { limited: boolean; used?: number; limit?: number; remaining?: number } = { limited: false };
     if (!supporter) {
-      const { data: quotaRows, error: quotaError } = await admin.rpc("consume_kit_quota", {
-        p_user_id: user.id,
-        p_limit: FREE_MONTHLY_KITS,
-      });
-
-      if (quotaError) {
-        console.error("[contribution-kit] quota check failed:", quotaError);
-        return jsonResponse({ error: "Could not verify your monthly quota. Please try again." }, 500, corsHeaders);
-      }
-
-      const result = Array.isArray(quotaRows) ? quotaRows[0] : quotaRows;
+      const result = await usage.reserve(admin, user.id, "kit", FREE_MONTHLY_KITS);
       const used = result?.used ?? 0;
       const limit = result?.monthly_limit ?? FREE_MONTHLY_KITS;
 
@@ -737,13 +729,9 @@ ${contributing || "(no CONTRIBUTING found)"}`;
     let kit;
     try {
       kit = await callGrok(kitSystem, kitUser, 3000);
+      if (typeof kit?.summary !== "string" || !kit.summary.trim()) throw new Error("Invalid kit");
     } catch (e) {
-      console.error("[contribution-kit] generate failed:", e);
-      // The AI call failed after we may have consumed a credit — refund it so
-      // the user isn't charged for a kit they never received.
-      if (!supporter) {
-        await admin.rpc("refund_kit_quota", { p_user_id: user.id }).catch(() => {});
-      }
+      console.error("[contribution-kit] Generation failed");
       return jsonResponse({ error: "Kit generation failed. Please try again." }, 502, corsHeaders);
     }
 
@@ -778,6 +766,7 @@ ${contributing || "(no CONTRIBUTING found)"}`;
     );
     if (cacheError) console.error("[contribution-kit] cache write failed:", cacheError);
 
+    await usage.finish(true, quota);
     return jsonResponse(
       { kit: enrichedKit, cached: false, supporter, quota, issueMeta },
       200,
@@ -786,5 +775,7 @@ ${contributing || "(no CONTRIBUTING found)"}`;
   } catch (error) {
     console.error("[contribution-kit] internal error:", error);
     return jsonResponse({ error: (error as Error).message }, 500, corsHeaders);
+  } finally {
+    await usage.finish(false);
   }
 });

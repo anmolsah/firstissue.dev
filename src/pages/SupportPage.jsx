@@ -39,49 +39,32 @@ const SupportPage = () => {
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
 
-  // Handle return from successful payment
+  // A checkout redirect alone is not evidence of an active subscription.
+  const [activationRetry, setActivationRetry] = useState(0);
+  const [checking, setChecking] = useState(false);
+  const awaitingActivation = searchParams.get("success") === "true" && !!user && !isSupporter;
   useEffect(() => {
-    const success = searchParams.get("success");
-    if (success === "true" && user && !isSupporter && !supporterLoading) {
-      const waitForWebhookActivation = async () => {
-        try {
-          const maxAttempts = 8;
-          const delayMs = 1000;
-
-          for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-            const { data: existing } = await supabase
-              .from("supporters")
-              .select("id, dodo_subscription_id")
-              .eq("user_id", user.id)
-              .eq("status", "active")
-              .single();
-
-            if (existing) {
-              console.log(`Supporter record found on attempt ${attempt}`, existing);
-              toast.success("Welcome, Supporter. Smart Match, unlimited Contribution Kits & Diff Review, unlimited FirstMate, and unlimited Proof of Work are unlocked.");
-              refreshStatus();
-              return;
-            }
-
-            if (attempt < maxAttempts) {
-              await new Promise((r) => setTimeout(r, delayMs));
-            }
-          }
-
-          console.warn("Webhook record not found after polling; awaiting webhook activation");
-          toast.success(
-            "Payment received. Activating Supporter benefits now — they will appear automatically.",
-            { duration: 8000 }
-          );
-          refreshStatus();
-        } catch (err) {
-          console.error("Error in post-payment activation:", err);
-        }
-      };
-
-      waitForWebhookActivation();
+    if (isSupporter && searchParams.get("success") === "true") {
+      toast.success("Welcome, Supporter. Your benefits are now active.", { id: "supporter-active" });
+      setChecking(false);
     }
-  }, [searchParams, user, isSupporter, supporterLoading, refreshStatus]);
+    if (!awaitingActivation || supporterLoading) return;
+    let stopped = false;
+    let timer;
+    let attempts = 0;
+    setChecking(true);
+    const poll = async () => {
+      await refreshStatus().catch(() => {});
+      if (stopped) return;
+      if (++attempts < 8) timer = setTimeout(poll, 1500);
+      else setChecking(false);
+    };
+    poll();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [awaitingActivation, isSupporter, searchParams, supporterLoading, refreshStatus, activationRetry]);
 
   const handleCheckout = async () => {
     if (!user) {
@@ -210,7 +193,19 @@ const SupportPage = () => {
               <li>Pre-submit diff reviews</li>
               <li>Unlimited FirstMate messages</li>
             </ul>
-          {isSupporter ? (
+          {awaitingActivation ? (
+            <div role="status" className="text-sm space-y-3">
+              {checking ? "Checking your Supporter access…" : (
+                <>
+                  <p>We haven’t confirmed your subscription yet. If you’ve paid, please don’t pay again.</p>
+                  <button type="button" className="valley-button" onClick={() => setActivationRetry(n => n + 1)}>
+                    Check again
+                  </button>
+                  <a className="block underline" href="mailto:founder@firstissue.dev?subject=Supporter%20activation">Contact support</a>
+                </>
+              )}
+            </div>
+          ) : isSupporter ? (
             <div className="inline-flex flex-col items-center gap-4 bg-surface border border-line rounded-[10px] p-6 max-w-md w-full">
               {supporterData?.status === "cancelled" ? (
                 <>

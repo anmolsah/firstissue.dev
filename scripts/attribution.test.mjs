@@ -100,7 +100,7 @@ test("sync uses linked issues, the authenticated author and a single PR credit",
       html_url: repo + "/issues/" + number, number, assignees: [{ id: 123 }], created_at: "2024-02-01",
     })) });
     if (url.includes("author:")) return Response.json({ items: [pr, { ...pr, user: { id: 987 }, number: 100 }] });
-    if (url.endsWith("graphql")) return graph(linked);
+    if (url.endsWith("graphql")) return linked ? graph(linked) : Response.json({ errors: [{ message: "unavailable" }] });
     throw new Error("Unexpected endpoint");
   });
   const run = async () => (await sync(new Request("https://example.test"))).json();
@@ -112,6 +112,14 @@ test("sync uses linked issues, the authenticated author and a single PR credit",
   assert.equal(writes.contributions[0].attributed_issue_url, issue);
   assert.equal(writes.contributions.filter(row => row.pr_url).length, 1);
   assert.equal(writes.badge_activity.filter(row => row.pr_status === "merged").length, 1);
+  const previous = writes.contributions;
+  linked = null;
+  assert.equal((await run()).success, false);
+  assert.equal(writes.contributions, previous, "an incomplete lookup must not overwrite valid evidence");
+  linked = [];
+  assert.equal((await run()).attributedCount, 0);
+  assert.notEqual(writes.contributions, previous);
+
 });
 
 test("the exact issue proxy uses only the authenticated account and preserves rate limits", async t => {
@@ -145,16 +153,17 @@ test("Proof of Work checks the author, actual linked issue and PR opening date",
     createUserClient: () => ({ auth: { getUser: async () => ({ data: { user } }) } }),
     createAdminClient: () => ({
       from: name => name === "user_attestations"
-        ? { insert: row => { writes.push(row); return {}; } } : signals.from(name),
+        ? { select() { return this; }, eq() { return this; }, maybeSingle() { return { data: null }; }, insert: row => { writes.push(row); return {}; } } : signals.from(name),
     }),
     storedGitHubToken: async () => "fixture",
     isActiveSupporter: async () => true,
   });
+  let linksAvailable = true;
   const data = { ...pr, merged: true, merged_at: pr.pull_request.merged_at,
     base: { repo: { full_name: "example/project" } } };
   t.mock.method(globalThis, "fetch", async url => {
     if (url.endsWith("/pulls/99")) return Response.json(data);
-    if (url.endsWith("/graphql")) return graph([issue]);
+    if (url.endsWith("/graphql")) return linksAvailable ? graph([issue]) : Response.json({ errors: [{}] });
     return Response.json({});
   });
   const run = () => verify(new Request("https://example.test", { method: "POST",
@@ -166,7 +175,23 @@ test("Proof of Work checks the author, actual linked issue and PR opening date",
   data.created_at = "2026-02-01";
   assert.equal((await run()).status, 200);
   assert.equal(writes[1].discovered_on_firstissue, false);
+  linksAvailable = false;
+  assert.equal((await run()).status, 503);
   data.user = { id: 999 };
   assert.equal((await run()).status, 403);
   assert.equal(writes.length, 2);
+});
+
+test("closing issues on later pages count only after all pages succeeded", async t => {
+  const call = t.mock.method(globalThis, "fetch", async (_, options) => {
+    const { after } = JSON.parse(options.body).variables;
+    if (after === "page2") return graph([issue]);
+    return Response.json({data:{nodes:[{
+      id:pr.node_id, url:pr.html_url, closingIssuesReferences:{
+        nodes:[{url:other}], pageInfo:{hasNextPage:true,endCursor:"page2"},
+      },
+    }]}});
+  });
+  assert.deepEqual((await linkedIssuesByPR([pr], "fixture")).get(pr.node_id), [other, issue]);
+  assert.equal(call.mock.callCount(), 2);
 });

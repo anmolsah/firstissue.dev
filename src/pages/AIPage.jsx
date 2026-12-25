@@ -301,21 +301,22 @@ function parseIssueContextFromSearch(search) {
   });
 }
 
-function loadStoredIssueContext() {
+function loadStoredIssueContext(userId) {
   try {
-    const raw = sessionStorage.getItem(ISSUE_CONTEXT_STORAGE_KEY);
+    const raw = sessionStorage.getItem(ISSUE_CONTEXT_STORAGE_KEY + ":" + userId);
     return raw ? normalizeIssueContext(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
 }
 
-function saveStoredIssueContext(ctx) {
+function saveStoredIssueContext(userId, ctx) {
+  if (!userId) return;
   try {
     if (ctx) {
-      sessionStorage.setItem(ISSUE_CONTEXT_STORAGE_KEY, JSON.stringify(ctx));
+      sessionStorage.setItem(ISSUE_CONTEXT_STORAGE_KEY + ":" + userId, JSON.stringify(ctx));
     } else {
-      sessionStorage.removeItem(ISSUE_CONTEXT_STORAGE_KEY);
+      sessionStorage.removeItem(ISSUE_CONTEXT_STORAGE_KEY + ":" + userId);
     }
   } catch {
     /* ignore storage write errors */
@@ -341,6 +342,11 @@ function buildWelcomeMessage(ctx) {
 }
 
 const AIPage = () => {
+  const { user } = useAuth();
+  return <ChatWorkspace key={user?.id || "signed-out"} />;
+};
+
+const ChatWorkspace = () => {
   const { user, loading: authLoading } = useAuth();
   const { isSupporter } = useSupporter();
   const navigate = useNavigate();
@@ -357,15 +363,23 @@ const AIPage = () => {
     if (fromNav) return fromNav;
     const fromUrl = parseIssueContextFromSearch(location.search);
     if (fromUrl) return fromUrl;
-    return loadStoredIssueContext();
+    return loadStoredIssueContext(user?.id);
   });
 
   const [chatHistory, setChatHistory] = useState([]);
   const [currentChatId, setCurrentChatId] = useState(null);
   const [messages, setMessages] = useState(() => [buildWelcomeMessage(activeIssueContext)]);
   const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [loadingStatus, setLoadingStatus] = useState("Thinking...");
+  // A new conversation needs its own identity even before the insert returns.
+  const active = useRef(null);
+  const pending = useRef(new Map());
+  const [loadingStatus, setLoadingStatus] = useState("");
+  const isLoading = Boolean(loadingStatus);
+  const switchChat = (id) => {
+    active.current = id;
+    setCurrentChatId(id);
+    setLoadingStatus(pending.current.get(id) || "");
+  };
   const [renamingChatId, setRenamingChatId] = useState(null);
   const [renameInput, setRenameInput] = useState("");
   const [feedbackMap, setFeedbackMap] = useState({});
@@ -383,8 +397,7 @@ const AIPage = () => {
 
     if (incoming) {
       setActiveIssueContext(incoming);
-      saveStoredIssueContext(incoming);
-      setCurrentChatId(null);
+      switchChat(null);
       setMessages([buildWelcomeMessage(incoming)]);
       setFeedbackMap({});
       setActiveCorrectionIdx(null);
@@ -397,22 +410,26 @@ const AIPage = () => {
   }, [location.state, location.search, location.pathname, navigate]);
 
   useEffect(() => {
-    saveStoredIssueContext(activeIssueContext);
-  }, [activeIssueContext]);
+    saveStoredIssueContext(user?.id, activeIssueContext);
+  }, [user?.id, activeIssueContext]);
 
   useEffect(() => {
-    if (!user) return;
-    const loadHistory = async () => {
-      const data = await fetchChatHistory(user.id);
-      setChatHistory(data);
-    };
-    loadHistory();
-  }, [user]);
+    const userId = user?.id;
+    if (!userId) return;
+    let cancelled = false;
+    fetchChatHistory(userId).then(data => {
+      if (!cancelled) setChatHistory(prev => {
+        const seen = new Set(prev.map(chat => chat.id));
+        return [...prev, ...data.filter(chat => !seen.has(chat.id))];
+      });
+    });
+    return () => { cancelled = true; };
+  }, [user?.id]);
 
   const loadChat = (id) => {
     const chat = chatHistory.find((c) => c.id === id);
     if (chat) {
-      setCurrentChatId(id);
+      switchChat(id);
       setMessages(chat.messages);
       const savedCtx = normalizeIssueContext(chat.messages?.[0]?.issueContext);
       setActiveIssueContext(savedCtx);
@@ -423,6 +440,7 @@ const AIPage = () => {
 
   const handleDeleteChat = async (id, e) => {
     e.stopPropagation();
+    pending.current.delete(id);
     setChatHistory((prev) => prev.filter((c) => c.id !== id));
     if (currentChatId === id) {
       handleNewChat();
@@ -508,7 +526,7 @@ const AIPage = () => {
 
   const handleClearIssueContext = () => {
     setActiveIssueContext(null);
-    saveStoredIssueContext(null);
+    saveStoredIssueContext(user?.id, null);
     if (messages.length <= 1) {
       setMessages([buildWelcomeMessage(null)]);
     }
@@ -603,9 +621,9 @@ const AIPage = () => {
   };
 
   const handleNewChat = () => {
-    setCurrentChatId(null);
+    switchChat(null);
     setActiveIssueContext(null);
-    saveStoredIssueContext(null);
+    saveStoredIssueContext(user?.id, null);
     setMessages([buildWelcomeMessage(null)]);
     setFeedbackMap({});
     setActiveCorrectionIdx(null);
@@ -619,15 +637,20 @@ const AIPage = () => {
   };
 
   const sendMessage = async (text) => {
-    setIsLoading(true);
+    if (pending.current.has(active.current)) return;
+    let key = currentChatId || Symbol("draft");
+    active.current = key;
+    let status;
     if (/\b(good first issue|beginner|find.*issue|community issue|trending issue|open[- ]source issue|issues? in|issues? for)\b/i.test(text)) {
-      setLoadingStatus("Finding matching open-source issues...");
+      status = "Finding matching open-source issues...";
     } else if (/\b(startup|startups|startup org)\b/i.test(text)) {
-      setLoadingStatus("Finding matching open-source startups...");
+      status = "Finding matching open-source startups...";
     } else {
-      setLoadingStatus("Thinking...");
+      status = "Thinking...";
     }
 
+    pending.current.set(key, status);
+    setLoadingStatus(status);
     const userMessage = { role: "user", content: text };
     const baseMessages =
       activeIssueContext && messages.length > 0 && !messages[0]?.issueContext
@@ -644,10 +667,13 @@ const AIPage = () => {
     const title = rawTitle.slice(0, 56) + (rawTitle.length > 56 ? "..." : "");
 
     if (!chatId) {
-      const created = await createChatDB(user.id, title, newMessages);
+      const created = await createChatDB(user.id, title, newMessages).catch(() => null);
       if (created) {
         chatId = created.id;
-        setCurrentChatId(chatId);
+        pending.current.delete(key);
+        pending.current.set(chatId, status);
+        if (active.current === key) switchChat(chatId);
+        key = chatId;
         setChatHistory((prev) => [created, ...prev]);
       }
     } else {
@@ -658,13 +684,25 @@ const AIPage = () => {
             : c,
         ),
       );
-      updateChatMessages(chatId, newMessages);
+      await updateChatMessages(chatId, newMessages).catch(() => toast.error("Could not save your message."));
     }
+
+    const finish = async (reply) => {
+      if (!pending.current.has(key)) return; // Deleted while waiting.
+      const finalMessages = [...newMessages, reply];
+      if (active.current === key) setMessages(finalMessages);
+      if (!chatId) return;
+      setChatHistory(prev => prev.map(chat => chat.id === chatId
+        ? { ...chat, messages: finalMessages, updated_at: new Date().toISOString() }
+        : chat));
+      await updateChatMessages(chatId, finalMessages).catch(() => toast.error("Could not save this answer."));
+    };
 
     try {
       const {
         data: { session },
       } = await supabase.auth.getSession();
+      if (session?.user?.id !== user.id) return;
       const headers = {
         "Content-Type": "application/json",
       };
@@ -699,18 +737,7 @@ const AIPage = () => {
             role: "assistant",
             content: `**You've used all ${errorJson.limit || limit} free FirstMate messages for today.**\n\nYour allowance resets at midnight UTC. Supporters get **unlimited** FirstMate chat — along with AI Smart Match and unlimited Proof of Work — for $9/mo.`,
           };
-          const finalMessages = [...newMessages, limitMessage];
-          setMessages(finalMessages);
-          if (chatId) {
-            setChatHistory((prev) =>
-              prev.map((c) =>
-                c.id === chatId
-                  ? { ...c, messages: finalMessages, updated_at: new Date().toISOString() }
-                  : c,
-              ),
-            );
-            updateChatMessages(chatId, finalMessages);
-          }
+          await finish(limitMessage);
           return;
         }
 
@@ -732,37 +759,16 @@ const AIPage = () => {
         learnedApplied: data.learned_applied || learned.length > 0,
       };
 
-      const finalMessages = [...newMessages, assistantMessage];
-      setMessages(finalMessages);
-      if (chatId) {
-        setChatHistory((prev) =>
-          prev.map((c) =>
-            c.id === chatId
-              ? { ...c, messages: finalMessages, updated_at: new Date().toISOString() }
-              : c,
-          ),
-        );
-        updateChatMessages(chatId, finalMessages);
-      }
+      await finish(assistantMessage);
     } catch (error) {
       const errorMessage = {
         role: "assistant",
         content: `**Error querying AI Copilot:** ${error.message || "Failed to reach server. Please check your connection."}`,
       };
-      const finalMessages = [...newMessages, errorMessage];
-      setMessages(finalMessages);
-      if (chatId) {
-        setChatHistory((prev) =>
-          prev.map((c) =>
-            c.id === chatId
-              ? { ...c, messages: finalMessages, updated_at: new Date().toISOString() }
-              : c,
-          ),
-        );
-        updateChatMessages(chatId, finalMessages);
-      }
+      await finish(errorMessage);
     } finally {
-      setIsLoading(false);
+      pending.current.delete(key);
+      if (active.current === key) setLoadingStatus("");
     }
   };
 

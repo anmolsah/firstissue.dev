@@ -33,35 +33,51 @@ export async function linkedIssuesByPR(prs: PullRequest[], token?: string) {
   const expected = new Map(prs.filter(pr => pr.node_id)
     .map(pr => [pr.node_id, normalizeGitHubUrl(pr.html_url)]));
   const ids = [...expected.keys()];
-  const query = `query ClosingIssues($ids: [ID!]!) {
+  const query = `query ClosingIssues($ids: [ID!]!, $after: String) {
     nodes(ids: $ids) {
-      ... on PullRequest { id url closingIssuesReferences(first: 100) { nodes { url } } }
+      ... on PullRequest { id url closingIssuesReferences(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { url } } }
     }
   }`;
+  async function fetchPage(batch: string[], after?: string) {
+    const response = await fetch("https://api.github.com/graphql", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ query, variables: { ids: batch, after } }),
+    });
+    if (!response.ok) throw new Error("GitHub lookup unavailable");
+    const payload = await response.json();
+    if (payload.errors?.length || !Array.isArray(payload.data?.nodes)) throw new Error("Missing PR nodes");
+    return payload.data.nodes;
+  }
   for (let start = 0; start < ids.length; start += 25) {
     const batch = ids.slice(start, start + 25);
     try {
-      const response = await fetch("https://api.github.com/graphql", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ query, variables: { ids: batch } }),
-      });
-      if (!response.ok) throw new Error("GitHub lookup unavailable");
-      const payload = await response.json();
-      if (!Array.isArray(payload.data?.nodes)) throw new Error("Missing PR nodes");
-      for (const node of payload.data.nodes) {
-        const url = normalizeGitHubUrl(node?.url);
-        if (!node || !batch.includes(node.id) || !/\/pull\/\d+$/.test(url) ||
-            expected.get(node.id) !== url || !Array.isArray(node.closingIssuesReferences?.nodes)) continue;
+      for (const first of await fetchPage(batch)) {
+        if (!first || !batch.includes(first.id)) continue;
+        let node = first;
         const targets = new Set<string>();
-        for (const issue of node.closingIssuesReferences.nodes) {
-          const target = issueUrl(issue?.url);
-          if (target) targets.add(target);
+        const seen = new Set<string>();
+        while (node) {
+          const url = normalizeGitHubUrl(node.url);
+          const page = node.closingIssuesReferences;
+          if (node.id !== first.id || !/\/pull\/\d+$/.test(url) ||
+              expected.get(node.id) !== url || !Array.isArray(page?.nodes)) break;
+          for (const issue of page.nodes) {
+            if (!issue?.url) throw new Error("Incomplete issue reference");
+            const target = issueUrl(issue.url);
+            if (target) targets.add(target);
+          }
+          if (!page.pageInfo?.hasNextPage) {
+            links.set(node.id, [...targets]);
+            break;
+          }
+          const cursor = page.pageInfo.endCursor;
+          if (!cursor || seen.has(cursor)) break;
+          seen.add(cursor);
+          [node] = await fetchPage([first.id], cursor);
         }
-        links.set(node.id, [...targets]);
       }
     } catch {
-      // Do not substitute keyword guesses on API failures.
       console.warn("Could not confirm linked issues for a batch of pull requests.");
     }
   }
@@ -89,12 +105,9 @@ export async function loadUserDiscoverySignals(client: any, userId: string): Pro
       if (!data || data.length < size) return signals;
     }
   }
-  const results = await Promise.allSettled([read("click"), read("bookmark")]);
-  return results.flatMap(result => {
-    if (result.status === "fulfilled") return result.value;
-    console.warn("Discovery history temporarily unavailable.");
-    return [];
-  });
+  // Missing history is unknown, never proof of no prior discovery.
+  const [clicks, bookmarks] = await Promise.all([read("click"), read("bookmark")]);
+  return clicks.concat(bookmarks);
 }
 
 export function resolveFirstIssueAttribution(signals: DiscoverySignal[], links: string[], createdAt?: string) {

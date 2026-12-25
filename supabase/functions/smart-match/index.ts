@@ -1,3 +1,4 @@
+import { AIUsage } from "../_shared/aiUsage.ts";
 // Supabase Edge Function: Smart Match via xAI Grok
 // Deploy: supabase functions deploy smart-match
 
@@ -11,6 +12,7 @@ import { isActiveSupporter, FREE_SMART_MATCH_RUNS } from "../_shared/supporter.t
 const MAX_CANDIDATES = 20;
 
 serve(async (req: Request) => {
+  const usage = new AIUsage();
   const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -39,7 +41,7 @@ serve(async (req: Request) => {
     }
 
     const admin = createAdminClient();
-    const supporter = await isActiveSupporter(admin, user.id);
+    const supporter = await isActiveSupporter(admin, user.id, true);
 
     const { userProfile, candidateIssues } = await req.json();
 
@@ -54,63 +56,38 @@ serve(async (req: Request) => {
     let quotaInfo: { limited: boolean; used?: number; limit?: number; remaining?: number } = {
       limited: false,
     };
-    let meteredFreeRun = false;
-
     if (!supporter) {
-      const { data: quotaRows, error: quotaErr } = await admin.rpc(
-        "consume_smart_match_quota",
-        {
-          p_user_id: user.id,
-          p_limit: FREE_SMART_MATCH_RUNS,
-        }
-      );
-
-      if (!quotaErr && Array.isArray(quotaRows) && quotaRows.length > 0) {
-        const row = quotaRows[0];
-        if (!row.allowed) {
-          return new Response(
-            JSON.stringify({
-              error: `You have used all ${FREE_SMART_MATCH_RUNS} free full Smart Matches. Upgrade to Supporter for unlimited Smart Match runs.`,
-              code: "SMART_MATCH_QUOTA_EXCEEDED",
-              quota: {
-                limited: true,
-                used: row.used ?? FREE_SMART_MATCH_RUNS,
-                limit: row.run_limit ?? FREE_SMART_MATCH_RUNS,
-                remaining: 0,
-              },
-            }),
-            { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-          );
-        }
-        meteredFreeRun = true;
-        const used = Number(row.used ?? 1);
-        const limit = Number(row.run_limit ?? FREE_SMART_MATCH_RUNS);
-        quotaInfo = {
-          limited: true,
-          used,
-          limit,
-          remaining: Math.max(0, limit - used),
-        };
-      } else if (quotaErr) {
-        console.warn("[SmartMatch] Quota RPC unavailable (pre-migration?):", quotaErr.message);
+      const row = await usage.reserve(admin, user.id, "match", FREE_SMART_MATCH_RUNS);
+      if (!row.allowed) {
+        return new Response(
+          JSON.stringify({
+            error: `You have used all ${FREE_SMART_MATCH_RUNS} free full Smart Matches. Upgrade to Supporter for unlimited Smart Match runs.`,
+            code: "SMART_MATCH_QUOTA_EXCEEDED",
+            quota: {
+              limited: true,
+              used: row.used ?? FREE_SMART_MATCH_RUNS,
+              limit: row.run_limit ?? FREE_SMART_MATCH_RUNS,
+              remaining: 0,
+            },
+          }),
+          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
       }
+      const used = Number(row.used ?? 1);
+      const limit = Number(row.run_limit ?? FREE_SMART_MATCH_RUNS);
+      quotaInfo = {
+        limited: true,
+        used,
+        limit,
+        remaining: Math.max(0, limit - used),
+      };
     }
-
-    const refundIfMetered = async () => {
-      if (!meteredFreeRun) return;
-      try {
-        await admin.rpc("refund_smart_match_quota", { p_user_id: user.id });
-      } catch (refundErr) {
-        console.warn("[SmartMatch] Failed to refund free quota:", refundErr);
-      }
-    };
 
     // Score the full candidate pool (up to 20) for both Supporters and free full runs.
     const scoredCandidates = candidateIssues.slice(0, MAX_CANDIDATES);
 
     const XAI_API_KEY = Deno.env.get("XAI_API_KEY");
     if (!XAI_API_KEY) {
-      await refundIfMetered();
       return new Response(
         JSON.stringify({ error: "xAI API key not configured" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -199,7 +176,6 @@ ${scoredCandidates.map((issue: any, i: number) => {
 }).join("\n")}`;
 
     console.log("[SmartMatch] Sending", scoredCandidates.length, "issues to AI (supporter:", supporter, ")");
-    console.log("[SmartMatch] User tech stack:", userProfile.techStack || "not set");
 
     // Call xAI
     const aiResponse = await fetch("https://api.x.ai/v1/chat/completions", {
@@ -220,11 +196,9 @@ ${scoredCandidates.map((issue: any, i: number) => {
     });
 
     if (!aiResponse.ok) {
-      await refundIfMetered();
-      const errorText = await aiResponse.text();
-      console.error("xAI error status:", aiResponse.status, "body:", errorText);
+      console.error("xAI error status:", aiResponse.status);
       return new Response(
-        JSON.stringify({ error: "AI matching failed", details: errorText, status: aiResponse.status }),
+        JSON.stringify({ error: "AI matching failed", status: aiResponse.status }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -235,7 +209,6 @@ ${scoredCandidates.map((issue: any, i: number) => {
     console.log("AI raw response length:", content?.length);
 
     if (!content) {
-      await refundIfMetered();
       return new Response(
         JSON.stringify({ error: "No AI response content" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -249,10 +222,9 @@ ${scoredCandidates.map((issue: any, i: number) => {
       const cleaned = content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
       parsed = JSON.parse(cleaned);
     } catch (e) {
-      await refundIfMetered();
-      console.error("Failed to parse AI response:", content);
+      console.error("Failed to parse AI response");
       return new Response(
-        JSON.stringify({ error: "Failed to parse AI response", raw: content }),
+        JSON.stringify({ error: "Failed to parse AI response" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -295,6 +267,11 @@ ${scoredCandidates.map((issue: any, i: number) => {
       parsed.matches = [...parsed.matches].sort((a: any, b: any) => b.matchScore - a.matchScore);
       parsed.totalAvailable = parsed.matches.length;
     }
+    const candidateIds = new Set(scoredCandidates.map((c: any) => String(c.id)));
+    if (!Array.isArray(parsed.matches) || !parsed.matches.some((m: any) => candidateIds.has(String(m.issueId)))) {
+      throw new Error("No usable AI matches");
+    }
+    await usage.finish(true, quotaInfo);
     parsed.limited = false;
     parsed.quota = quotaInfo;
 
@@ -308,5 +285,7 @@ ${scoredCandidates.map((issue: any, i: number) => {
       JSON.stringify({ error: error.message }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
+  } finally {
+    await usage.finish(false);
   }
 });

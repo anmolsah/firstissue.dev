@@ -176,7 +176,7 @@ serve(async (req: Request) => {
     }
 
     // ── Enforce the freemium limit server-side ──
-    if (!(await isActiveSupporter(supabaseAdmin, userId))) {
+    if (!(await isActiveSupporter(supabaseAdmin, userId, true))) {
       const { count, error: countError } = await supabaseAdmin
         .from("user_attestations")
         .select("id", { count: "exact", head: true })
@@ -237,6 +237,15 @@ serve(async (req: Request) => {
       });
     }
 
+    const { data: duplicate, error: lookupError } = await supabaseAdmin.from("user_attestations")
+      .select("id").eq("user_id", userId).eq("repo_name", repoName)
+      .eq("pr_number", Number(pullNumber)).maybeSingle();
+    if (lookupError) throw lookupError;
+    if (duplicate) {
+      return Response.json({ error: "You have already minted a proof for this Pull Request" },
+        { status: 400, headers: corsHeaders });
+    }
+
     const additions = prData.additions || 0;
     const deletions = prData.deletions || 0;
     const changed_files = prData.changed_files || 0;
@@ -271,13 +280,17 @@ serve(async (req: Request) => {
     const txHash = '0x' + hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
     const attestationIdStr = 'att_' + txHash.substring(2, 18);
 
-    // AI Generation + FirstIssue.dev discovery attribution in parallel
-    const [links, aiImpact, discoverySignals] = await Promise.all([
+    // Confirm attribution before spending AI credits or writing a permanent proof.
+    const [links, discoverySignals] = await Promise.all([
       linkedIssuesByPR([prData], ghToken),
-      generateQuantifiedImpact(prData, repoData),
       loadUserDiscoverySignals(supabaseAdmin, userId),
     ]);
 
+    if (!links.has(prData.node_id)) {
+      return new Response(JSON.stringify({ error: "Could not confirm linked issues. Please retry verification." }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const aiImpact = await generateQuantifiedImpact(prData, repoData);
     const attribution = resolveFirstIssueAttribution(
       discoverySignals, links.get(prData.node_id) ?? [], prData.created_at
     );
@@ -313,6 +326,9 @@ serve(async (req: Request) => {
       .insert(attestationData);
 
     if (insertError) {
+      if (insertError.code === "P1001") {
+        return Response.json({ error: "Free Proof of Work limit reached." }, { status: 403, headers: corsHeaders });
+      }
       if (insertError.code === '23505') {
         return new Response(JSON.stringify({ error: "You have already minted a proof for this Pull Request" }), {
           status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" }
