@@ -427,5 +427,16 @@
     "diff": "+9 / -0 lines",
     "joinedAt": "2026-12-24",
     "branch": "left"
+  },
+  {
+    "id": "40",
+    "name": "Jay",
+    "github": "jay23606",
+    "avatar": "https://github.com/jay23606.png?size=150",
+    "role": "Contributor",
+    "message": "PR #116: feat: add Clear diff button to pre-submit diff review",
+    "diff": "+52 / -2 lines",
+    "joinedAt": "2026-12-25",
+    "branch": "left"
   }
 ]
