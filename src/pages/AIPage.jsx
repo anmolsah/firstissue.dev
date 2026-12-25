@@ -384,6 +384,7 @@ const ChatWorkspace = () => {
   const [renameInput, setRenameInput] = useState("");
   const [feedbackMap, setFeedbackMap] = useState({});
   const [activeCorrectionIdx, setActiveCorrectionIdx] = useState(null);
+  const correctionTriggerRef = useRef(null);
   const [correctionText, setCorrectionText] = useState("");
   const [copiedMsgIdx, setCopiedMsgIdx] = useState(null);
 
@@ -1458,6 +1459,7 @@ const ChatWorkspace = () => {
                               setActiveCorrectionIdx(activeCorrectionIdx === idx ? null : idx);
                               setCorrectionText("");
                             }}
+                            ref={activeCorrectionIdx === idx ? correctionTriggerRef : null}
                             aria-expanded={activeCorrectionIdx === idx}
                             title="Teach FirstMate a better solution or note"
                             className="flex items-center gap-1 px-2 py-1 rounded-[10px] text-[11px] text-warning hover:bg-warning/10 transition-colors border border-warning/30 hover:border-warning/50 cursor-pointer"
@@ -1502,7 +1504,10 @@ const ChatWorkspace = () => {
                           </span>
                           <button
                             type="button"
-                            onClick={() => setActiveCorrectionIdx(null)}
+                            onClick={() => {
+                              correctionTriggerRef.current?.focus();
+                              setActiveCorrectionIdx(null);
+                            }}
                             className="text-[11px] text-muted hover:text-ink cursor-pointer"
                           >
                             Cancel
@@ -1513,6 +1518,7 @@ const ChatWorkspace = () => {
                         </p>
                         <textarea
                           rows={2}
+                          autoFocus
                           aria-label="Correction or improved solution note"
                           value={correctionText}
                           onChange={(e) => setCorrectionText(e.target.value)}
