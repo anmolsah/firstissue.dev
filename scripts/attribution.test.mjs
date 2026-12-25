@@ -53,7 +53,9 @@ test("pagination reaches later events, ignoring repo links and PR URLs", async (
 
 function graph(links, url = pr.html_url) {
   return Response.json({ data: { nodes: [{
-    id: pr.node_id, url, closingIssuesReferences: { nodes: links.map(url => ({ url })) },
+    id: pr.node_id, url, closingIssuesReferences: {
+      nodes: links.map(url => ({ url })), pageInfo: { hasNextPage: false, endCursor: null },
+    },
   }] } });
 }
 
@@ -70,7 +72,7 @@ test("only the requested GitHub PR can provide closing links", async t => {
 });
 
 // Capture the Edge handler without starting a server or importing Deno modules.
-async function handler(name, mocks) {
+async function handler(name, mocks, env = {}) {
   const path = new URL("../supabase/functions/" + name + "/index.ts", import.meta.url);
   const { code } = await transform(await readFile(path, "utf8"), { loader: "ts", format: "cjs" });
   const attribution = await import("../supabase/functions/_shared/attribution.ts");
@@ -80,7 +82,7 @@ async function handler(name, mocks) {
     if (id.endsWith("attribution.ts")) return attribution;
     return mocks;
   };
-  new Function("require", "Deno", code)(imports, { env: { get: () => undefined } });
+  new Function("require", "Deno", code)(imports, { env: { get: key => env[key] } });
   return handle;
 }
 
@@ -144,6 +146,42 @@ test("the exact issue proxy uses only the authenticated account and preserves ra
   assert.doesNotMatch(JSON.stringify(payload), /stored-fixture/);
 });
 
+test("Explore reaches the last ten search results and rejects incomplete GitHub pages", async t => {
+  const proxy = await handler("github-data", { getCorsHeaders: () => ({}) });
+  let partial = false;
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async url => {
+    requests.push(new URL(url));
+    return Response.json({ items: [], incomplete_results: partial, total_count: 1000 });
+  });
+  const run = () => proxy(new Request("https://example.test", { method: "POST",
+    body: JSON.stringify({ action: "exploreSearch", language: "python", page: 34 }) }));
+  const page = await run();
+  assert.equal(page.status, 200);
+  assert.equal(requests[0].searchParams.get("page"), "34");
+  assert.ok(requests[0].searchParams.get("q").includes("language:python"));
+  partial = true;
+  assert.ok((await run()).status >= 400);
+});
+
+test("Smart Match separates failed searches from empty results and keeps cached widening", async t => {
+  const proxy = await handler("github-data", { getCorsHeaders: () => ({}) },
+    { UPSTASH_REDIS_REST_URL: "https://cache.invalid", UPSTASH_REDIS_REST_TOKEN: "mock" });
+  let partial = true;
+  let cached = null;
+  t.mock.method(globalThis, "fetch", async url => {
+    if (url === "https://cache.invalid") return Response.json({ result: JSON.stringify(cached) });
+    return Response.json({ items: [], incomplete_results: partial });
+  });
+  const run = () => proxy(new Request("https://example.test", { method: "POST",
+    body: JSON.stringify({ action: "fetchIssues", languages: ["Python"] }) }));
+  assert.ok((await run()).status >= 400);
+  partial = false;
+  assert.deepEqual(await (await run()).json(), { issues: [], widened: true });
+  cached = { issues: [{ id: 12 }], widened: true };
+  assert.deepEqual(await (await run()).json(), cached);
+});
+
 test("Proof of Work checks the author, actual linked issue and PR opening date", async t => {
   const user = { id: "owner", identities: [{ provider: "github", id: "123" }] };
   const writes = [];
@@ -175,6 +213,12 @@ test("Proof of Work checks the author, actual linked issue and PR opening date",
   data.created_at = "2026-02-01";
   assert.equal((await run()).status, 200);
   assert.equal(writes[1].discovered_on_firstissue, false);
+  data.merged_at = null;
+  assert.equal((await run()).status, 400);
+  data.merged_at = pr.pull_request.merged_at;
+  data.created_at = undefined;
+  assert.equal((await run()).status, 503);
+  data.created_at = opened;
   linksAvailable = false;
   assert.equal((await run()).status, 503);
   data.user = { id: 999 };
@@ -194,4 +238,66 @@ test("closing issues on later pages count only after all pages succeeded", async
   });
   assert.deepEqual((await linkedIssuesByPR([pr], "fixture")).get(pr.node_id), [other, issue]);
   assert.equal(call.mock.callCount(), 2);
+});
+
+test("a missing final page or malformed reference cannot erase previous discovery", async t => {
+  let page;
+  t.mock.method(globalThis, "fetch", async () => Response.json({ data: { nodes: [
+    { id: pr.node_id, url: pr.html_url, closingIssuesReferences: page },
+  ] } }));
+  for (page of [
+    { nodes: [] },
+    { nodes: [{ url: issue }], pageInfo: { hasNextPage: true, endCursor: null } },
+    { nodes: [{ url: "invalid" }], pageInfo: { hasNextPage: false } },
+    { nodes: [], pageInfo: { hasNextPage: true, endCursor: "repeated" } },
+  ]) {
+    assert.equal((await linkedIssuesByPR([pr], "fixture")).size, 0);
+  }
+  await assert.rejects(loadUserDiscoverySignals(signalsClient({ slice: () => null }), "owner"), /Incomplete discovery/);
+});
+
+test("proof summary refresh checks ownership and preserves metrics on partial GitHub data", async t => {
+  const existing = { id: "card", user_id: "owner", repo_name: "example/project", pr_number: 99,
+    verified_github_id: "123", repo_stars: 22, additions: 8, changed_files: 2 };
+  const user = { id: "owner", identities: [{ provider: "github", id: "123" }] };
+  let updated;
+  let summary;
+  let modelCalls = 0;
+  const filters = [];
+  const db = {
+    from() { return this; }, select() { return this; },
+    eq(k, v) { filters.push([k, v]); return this; },
+    single() { return { data: existing }; },
+    update(row) { updated = row; return this; },
+  };
+  const verify = await handler("verify-contribution", {
+    createAdminClient: () => db, getCorsHeaders: () => ({}),
+    createUserClient: () => ({ auth: { getUser: async () => ({ data: { user } }) } }),
+  }, { OPENROUTER_API_KEY: "fixture", GITHUB_API_TOKEN: "fixture" });
+  const github = { ...pr, user: { id: 987 }, merged: true, merged_at: pr.pull_request.merged_at,
+    base: { repo: { full_name: "example/project" } } };
+  t.mock.method(globalThis, "fetch", async url => {
+    if (url.endsWith("/pulls/99")) return Response.json(github);
+    if (url.endsWith("/chat/completions")) {
+      modelCalls++;
+      return Response.json({ choices: [{ message: { content: JSON.stringify(summary) } }] });
+    }
+    return new Response(null, { status: 503 });
+  });
+  const run = () => verify(new Request("https://example.test", { method: "POST",
+    body: JSON.stringify({ action: "summarize-existing", attestationId: "card" }) }));
+  assert.equal((await run()).status, 403);
+  assert.equal(modelCalls, 0);
+  github.user = pr.user;
+  summary = { headline: {} };
+  assert.equal((await run()).status, 500);
+  assert.equal(updated, undefined);
+  summary = { headline: "Fix", impact_summary: "Fixed issue", tech_stack: "invalid",
+    technical_highlights: [null, "Valid", {}] };
+  assert.equal((await run()).status, 200);
+  assert.deepEqual(filters.slice(-2), [["id", "card"], ["user_id", "owner"]]);
+  assert.equal(updated.repo_stars, 22);
+  assert.equal(updated.additions, 8);
+  assert.deepEqual(updated.tech_stack, []);
+  assert.deepEqual(updated.technical_highlights, ["Valid"]);
 });

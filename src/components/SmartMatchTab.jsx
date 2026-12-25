@@ -45,11 +45,6 @@ import { withUTM } from "../utils/utm";
 import { trackIssueClick, trackSmartMatchEvent } from "../utils/analytics";
 import { formatCompactNumber } from "../utils/issueQualityFilter";
 import {
-  getLocalDismissedUrls,
-  recordDismissal,
-  undoDismissal,
-} from "../services/userSignals";
-import {
   extractUserProfile,
   fetchSmartMatchPreferences,
   fetchUserTechStack,
@@ -441,7 +436,10 @@ const SmartMatchSetupCard = ({
   );
 };
 
-const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBookmark }) => {
+const SmartMatchTab = ({
+  username, token, userId, bookmarkedIssues, onToggleBookmark,
+  hiddenUrls, lastDismissed, onDismiss, onUndoDismissal,
+}) => {
   const navigate = useNavigate();
   const { isSupporter, loading: supporterLoading } = useSupporter();
 
@@ -454,8 +452,6 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
   const [detectingProfile, setDetectingProfile] = useState(false);
   const [freeSetupStarted, setFreeSetupStarted] = useState(false);
 
-  const [hiddenUrls, setHiddenUrls] = useState(() => getLocalDismissedUrls());
-  const [lastDismissed, setLastDismissed] = useState(null);
   const [kitIssue, setKitIssue] = useState(null);
 
   // Short anti-spam cooldown for Supporters (5s) instead of 2-per-5m lockout
@@ -493,13 +489,13 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     if (serverQuota?.limited) {
       applyServerQuota(serverQuota);
     }
-  }, [serverQuota]);
+  }, [serverQuota, applyServerQuota]);
 
   useEffect(() => {
     if (quotaExceeded) {
       markExhausted(freeRunLimit);
     }
-  }, [quotaExceeded, freeRunLimit]);
+  }, [quotaExceeded, freeRunLimit, markExhausted]);
 
   const { isRateLimited, remainingCooldown, checkRateLimit, recordAttempt } = useRateLimiter({
     maxAttempts: 2,
@@ -602,11 +598,12 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
       isSupporter &&
       username &&
       !isCached &&
+      !error &&
       !loading
     ) {
       fetchMatches(false, { preferencesOverride: preferences });
     }
-  }, [prefsLoading, preferences, editingPrefs, isSupporter, username]);
+  }, [prefsLoading, preferences, editingPrefs, isSupporter, username, isCached, loading, error, fetchMatches]);
 
   // 4. Log `matches_shown` funnel event once per Smart Match run
   useEffect(() => {
@@ -697,9 +694,8 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     refresh({ preferencesOverride: preferences });
   };
 
-  const handleDismissMatch = async (issue) => {
+  const handleDismissMatch = (issue) => {
     const issueUrl = issue.url;
-    setLastDismissed({ url: issueUrl, title: issue.title });
     trackSmartMatchEvent({
       eventType: "issue_dismissed",
       runId,
@@ -708,22 +704,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
       userId,
       metadata: { matchScore: issue.matchScore ?? null },
     });
-    const nextSet = await recordDismissal({
-      userId,
-      issue,
-      language: issue.language || null,
-    });
-    setHiddenUrls(new Set(nextSet));
-  };
-
-  const handleUndoMatchDismissal = async () => {
-    if (!lastDismissed?.url) return;
-    const nextSet = await undoDismissal({
-      userId,
-      issueUrl: lastDismissed.url,
-    });
-    setHiddenUrls(new Set(nextSet));
-    setLastDismissed(null);
+    onDismiss(issue);
   };
 
   const handleOpenKit = (issue) => {
@@ -774,6 +755,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     !isSupporter &&
     !freeSetupStarted &&
     (!matches || matches.length === 0) &&
+    !error &&
     !loading &&
     !editingPrefs
   ) {
@@ -909,7 +891,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     return <SmartMatchLoadingScreen />;
   }
 
-  if (quotaExceeded && !isSupporter) {
+  if (quotaExceeded && !isSupporter && !matches?.length) {
     return (
       <div className="py-8">
         <div className="bg-surface border border-action/35 rounded-[10px] p-6 sm:p-8 max-w-md mx-auto text-center">
@@ -935,7 +917,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
     );
   }
 
-  if (error) {
+  if (error && !matches?.length) {
     return (
       <div className="flex flex-col items-center justify-center py-12 bg-surface border border-line rounded-[10px] px-4">
         <div className="w-12 h-12 rounded-[10px] bg-danger/10 flex items-center justify-center border border-danger/30 mb-4">
@@ -1072,6 +1054,11 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
         </div>
       )}
 
+      {error && matches?.length > 0 && (
+        <p role="alert" className="text-sm text-subtle mb-4">
+          {error} Showing your previous matches.
+        </p>
+      )}
       {fallbackUsed && matches && matches.length > 0 && (
         <div className="mb-4 px-3.5 py-2.5 rounded-[10px] bg-surface border border-warning/30 text-xs text-subtle font-mono">
           AI explanation service timed out — showing deterministic ranking scored by stack fit, goal, repo health, clarity, and claim risk.
@@ -1088,7 +1075,7 @@ const SmartMatchTab = ({ username, token, userId, bookmarkedIssues, onToggleBook
               </span>
               <button
                 type="button"
-                onClick={handleUndoMatchDismissal}
+                onClick={onUndoDismissal}
                 className="inline-flex items-center gap-1 text-action hover:underline font-medium cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />

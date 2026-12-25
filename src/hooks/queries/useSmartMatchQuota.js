@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { FREE_SMART_MATCH_RUNS } from '../../lib/limits';
@@ -53,7 +54,7 @@ export function useSmartMatchQuota(userId, { enabled = true } = {}) {
     refetchOnWindowFocus: true,
   });
 
-  const applyServerQuota = (quota) => {
+  const applyServerQuota = useCallback((quota) => {
     if (!userId || !quota?.limited) return;
     const limit = quota.limit ?? FREE_SMART_MATCH_RUNS;
     const used = quota.used ?? 0;
@@ -62,16 +63,16 @@ export function useSmartMatchQuota(userId, { enabled = true } = {}) {
       limit,
       remaining: quota.remaining ?? Math.max(0, limit - used),
     });
-  };
+  }, [queryClient, userId]);
 
-  const markExhausted = (limit = FREE_SMART_MATCH_RUNS) => {
+  const markExhausted = useCallback((limit = FREE_SMART_MATCH_RUNS) => {
     if (!userId) return;
     queryClient.setQueryData(smartMatchQuotaKeys.usage(userId), {
       used: limit,
       limit,
       remaining: 0,
     });
-  };
+  }, [queryClient, userId]);
 
   return {
     used: query.data?.used ?? 0,

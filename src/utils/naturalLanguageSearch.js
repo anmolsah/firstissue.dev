@@ -59,7 +59,7 @@ const LANGUAGE_PATTERNS = [
   { canonical: "typescript", patterns: [/\btypescript\b/i, /\bts\b/i, /\btsx\b/i] },
   { canonical: "javascript", patterns: [/\bjavascript\b/i, /\bjs\b/i] },
   { canonical: "python", patterns: [/\bpython\b/i, /\bpy\b/i, /\bdjango\b/i, /\bfastapi\b/i, /\bflask\b/i] },
-  { canonical: "go", patterns: [/\bgolang\b/i, /\bin\s+go\b/i, /\bgo\s+(?:issue|bug|docs|test|cli|api)\b/i] },
+  { canonical: "go", patterns: [/\bgolang\b/i, /\bin\s+go\b/i, /\bgo(?=\s+(?:issues?|bugs?|docs?|tests?|cli|api)\b)/i] },
   { canonical: "rust", patterns: [/\brust\b/i, /\bcargo\b/i, /\btokio\b/i] },
   { canonical: "java", patterns: [/\bjava\b/i, /\bspring\b/i] },
   { canonical: "c++", patterns: [/(?:^|\s)c\+\+(?:\s|$|[,.])/i, /\bcpp\b/i] },
@@ -69,6 +69,9 @@ const LANGUAGE_PATTERNS = [
   { canonical: "ruby", patterns: [/\bruby\b/i, /\brails\b/i] },
   { canonical: "kotlin", patterns: [/\bkotlin\b/i] },
   { canonical: "dart", patterns: [/\bdart\b/i, /\bflutter\b/i] },
+  { canonical: "scala", patterns: [/\bscala\b/i] },
+  { canonical: "elixir", patterns: [/\belixir\b/i] },
+  { canonical: "c", patterns: [/\bin\s+c(?![+#])\b/i, /\bC(?=\s+(?:issues?|bugs?|docs?|tests?)\b)/] },
 ];
 
 const TOPIC_KEYWORDS = [
@@ -210,9 +213,9 @@ export function parseNaturalLanguageQuery(input, currentFilters = {}) {
   }
 
   // 4. Preserve known framework/topic keywords cleanly
-  const lowerRaw = raw.toLowerCase();
+  const lowerRaw = working.toLowerCase();
   for (const topic of TOPIC_KEYWORDS) {
-    if (lowerRaw.includes(topic)) {
+    if (new RegExp("\\b" + topic.replaceAll(".", "\\.") + "\\b").test(lowerRaw)) {
       keywordTerms.add(topic);
       if (!matchedSummary.includes(topic)) matchedSummary.push(topic);
     }
@@ -220,6 +223,7 @@ export function parseNaturalLanguageQuery(input, currentFilters = {}) {
 
   // 5. Keep specific leftover nouns/identifiers not in STOP_WORDS
   const leftover = working
+    .replace(/\b(docs?|documentation|tests?|bugs?|under\s+\d+\s+hours?|first\s+pr)\b/gi, " ")
     .replace(/[^\w\s./+-]/g, " ")
     .split(/\s+/)
     .map((t) => t.trim())
@@ -249,5 +253,16 @@ export function parseNaturalLanguageQuery(input, currentFilters = {}) {
     matchedTokens: matchedSummary,
     summary: matchedSummary.slice(0, 4).join(" · ") || "Structured intent query",
   };
+}
+
+// Presets use OR for alternatives. A repository scope is applied separately.
+export function matchesIndexedKeywords(issue, keywords) {
+  const query = keywords.replace(/^repo:\S+\s*/i, "").trim();
+  if (!query) return true;
+  const haystack = [issue.title, issue.body, issue.repository_url, "#" + issue.number]
+    .join(" ").toLowerCase();
+  return query.split(/\s+OR\s+/i).some(group =>
+    group.toLowerCase().split(/\s+/).every(term => haystack.includes(term))
+  );
 }
 

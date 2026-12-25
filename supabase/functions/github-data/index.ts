@@ -547,14 +547,14 @@ async function fetchIssues(
     .slice(0, 3)
     .map((l: any) => String(typeof l === "string" ? l : l?.language || "").trim().toLowerCase())
     .filter(Boolean);
-  const cacheKey = `issues:v6:${langList.join('_') || 'any'}:${[...labels].sort().join('_')}`;
+  const cacheKey = `issues:v7:${langList.join('_') || 'any'}:${[...labels].sort().join('_')}`;
 
   // 1. Check Cache (skip when user explicitly requested a fresh re-scan)
   if (!forceRefresh) {
     const cached = await redisGet(cacheKey);
-    if (Array.isArray(cached) && cached.length > 0) {
+    if (Array.isArray(cached?.issues) && cached.issues.length > 0) {
       console.log(`[Cache Hit] Issues for ${langList.join(', ')} with labels ${labels.join(', ')}`);
-      return { issues: cached, widened: false };
+      return { issues: cached.issues, widened: Boolean(cached.widened) };
     }
   }
 
@@ -571,6 +571,7 @@ async function fetchIssues(
   const topLangs = langList.slice(0, 2);
   const seenIds = new Set<number>();
   const labelBuckets: any[][] = [];
+  let incomplete = false;
 
   const runSearch = async (query: string, perPage = 25): Promise<any[]> => {
     try {
@@ -579,12 +580,14 @@ async function fetchIssues(
         { headers: ghHeaders }
       );
       if (!response.ok) {
-        console.error(`GitHub search error (${response.status}) for query:`, query);
-        return [];
+        throw new Error(`GitHub search error (${response.status})`);
       }
       const data = await response.json();
-      return Array.isArray(data?.items) ? data.items : [];
+      if (!Array.isArray(data?.items)) throw new Error("Missing GitHub search items");
+      if (data.incomplete_results) incomplete = true;
+      return data.items;
     } catch (e) {
+      incomplete = true;
       console.error(`Error fetching issues for query "${query}":`, e);
       return [];
     }
@@ -678,6 +681,7 @@ async function fetchIssues(
   console.log(`[fetchIssues] Total unique issues fetched: ${allIssues.length} (widened=${widened})`);
 
   if (allIssues.length === 0) {
+    if (incomplete) throw new Error("GitHub search is temporarily unavailable.");
     // NEVER cache empty arrays in Redis
     return { issues: [], widened };
   }
@@ -734,9 +738,10 @@ async function fetchIssues(
 
   console.log(`[fetchIssues] After filters: ${filtered.length} quality, ${diverseIssues.length} pool`);
 
-  // 6. Only cache non-empty results (2h for exact matches, 15m for widened fallback)
-  if (diverseIssues.length > 0) {
-    await redisSet(cacheKey, diverseIssues, widened ? 900 : 7200);
+  // Partial searches can still supply candidates, but should never replace a healthy cache.
+  if (incomplete && !diverseIssues.length) throw new Error("GitHub search is temporarily unavailable.");
+  if (!incomplete && diverseIssues.length > 0) {
+    await redisSet(cacheKey, { issues: diverseIssues, widened }, widened ? 900 : 7200);
   }
 
   return { issues: diverseIssues, widened };
@@ -946,7 +951,8 @@ async function exploreSearch({
 }) {
   const ghToken = token || Deno.env.get("GITHUB_API_TOKEN");
   const minStarsInt = Math.max(0, parseInt(String(minStars || 0), 10) || 0);
-  const safePage = Math.max(1, Math.min(33, parseInt(String(page || 1), 10) || 1));
+  // At 30 per page the final ten of GitHub's 1,000 results are on page 34.
+  const safePage = Math.max(1, Math.min(Math.ceil(1000 / 30), parseInt(String(page || 1), 10) || 1));
 
   let repoQualifiers: string[] = [];
   if (minStarsInt > 0 && !(keywords || "").trim()) {
@@ -1025,7 +1031,10 @@ async function exploreSearch({
   }
 
   const data = await response.json();
-  const rawItems: any[] = data.items || [];
+  if (data.incomplete_results || !Array.isArray(data.items)) {
+    throw new Error("Incomplete GitHub search response");
+  }
+  const rawItems: any[] = data.items;
 
   const repoNames = rawItems
     .map((issue: any) => issue.repository_url?.split("/").slice(-2).join("/"))
@@ -1191,9 +1200,9 @@ async function getContributionStats(username: string, token?: string) {
 
 async function parseNaturalQuery(queryText: string) {
   const clean = String(queryText || "").trim();
-  if (!clean) return { fallback: true };
+  if (!clean || clean.length > 512) return { fallback: true };
 
-  const cacheKey = `nlq:v1:${clean.toLowerCase().slice(0, 120)}`;
+  const cacheKey = `nlq:v2:${clean.toLowerCase()}`;
   const cached = await redisGet(cacheKey);
   if (cached) return cached;
 

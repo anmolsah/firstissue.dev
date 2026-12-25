@@ -45,7 +45,7 @@ serve(async (req: Request) => {
 
     const { userProfile, candidateIssues } = await req.json();
 
-    if (!userProfile || !candidateIssues?.length) {
+    if (!userProfile || !Array.isArray(candidateIssues) || !candidateIssues.length) {
       return new Response(
         JSON.stringify({ error: "Missing userProfile or candidateIssues" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -229,54 +229,34 @@ ${scoredCandidates.map((issue: any, i: number) => {
       );
     }
 
-    // Normalize and blend AI score with deterministic preMatchScore when supplied
-    const candidatePreScoreMap = new Map<string, number>();
-    for (const c of scoredCandidates) {
-      if (typeof c?.preMatchScore === "number") {
-        candidatePreScoreMap.set(String(c.id), c.preMatchScore);
-      }
-    }
-
-    if (parsed.matches && Array.isArray(parsed.matches)) {
-      parsed.matches = parsed.matches.map((m: any) => {
-        const aiScore = Math.max(0, Math.min(1, parseFloat(m.matchScore) || 0));
-        const preScore = candidatePreScoreMap.get(String(m.issueId));
-        const blendedScore =
-          typeof preScore === "number"
-            ? Number(Math.max(0.05, Math.min(0.99, aiScore * 0.65 + preScore * 0.35)).toFixed(2))
-            : aiScore;
-        return {
-          ...m,
-          issueId: Number(m.issueId) || m.issueId,
-          matchScore: blendedScore,
-        };
+    // Only settle a run for usable scores tied to the submitted candidates.
+    const candidates = new Map(scoredCandidates.map(c => [String(c.id), c] as const));
+    const matches = [];
+    for (const result of Array.isArray(parsed?.matches) ? parsed.matches : []) {
+      if (typeof result?.issueId !== "string" && typeof result?.issueId !== "number") continue;
+      const id = String(result.issueId);
+      const candidate = candidates.get(id);
+      if (!candidate) continue;
+      const score = typeof result.matchScore === "string" && result.matchScore.trim()
+        ? Number(result.matchScore) : result.matchScore;
+      if (!Number.isFinite(score) || score < 0 || score > 1) continue;
+      candidates.delete(id);
+      const preScore = candidate.preMatchScore;
+      const matchScore = Number.isFinite(preScore)
+        ? Number(Math.max(0.05, Math.min(0.99, score * 0.65 + preScore * 0.35)).toFixed(2))
+        : score;
+      matches.push({
+        issueId: candidate.id,
+        matchScore,
+        reason: typeof result.reason === "string" ? result.reason.trim() : "",
       });
     }
-
-    console.log("Parsed matches count:", parsed.matches?.length);
-    if (parsed.matches?.length > 0) {
-      console.log("Score range:",
-        Math.min(...parsed.matches.map((m: any) => m.matchScore)),
-        "to",
-        Math.max(...parsed.matches.map((m: any) => m.matchScore))
-      );
-    }
-
-    // Return the full ranked list (no 2-issue truncation) along with free-tier run quota
-    if (Array.isArray(parsed.matches)) {
-      parsed.matches = [...parsed.matches].sort((a: any, b: any) => b.matchScore - a.matchScore);
-      parsed.totalAvailable = parsed.matches.length;
-    }
-    const candidateIds = new Set(scoredCandidates.map((c: any) => String(c.id)));
-    if (!Array.isArray(parsed.matches) || !parsed.matches.some((m: any) => candidateIds.has(String(m.issueId)))) {
-      throw new Error("No usable AI matches");
-    }
+    if (!matches.length) throw new Error("No usable AI matches");
+    matches.sort((a, b) => b.matchScore - a.matchScore);
     await usage.finish(true, quotaInfo);
-    parsed.limited = false;
-    parsed.quota = quotaInfo;
 
     return new Response(
-      JSON.stringify(parsed),
+      JSON.stringify({ matches, totalAvailable: matches.length, limited: false, quota: quotaInfo }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {

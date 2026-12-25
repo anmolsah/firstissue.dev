@@ -34,6 +34,7 @@ import {
 import {
   EXPLORE_PRESETS,
   looksLikeNaturalLanguage,
+  matchesIndexedKeywords,
   parseNaturalLanguageQuery,
 } from "../utils/naturalLanguageSearch";
 import { applyUserAffinity } from "../utils/userAffinity";
@@ -135,14 +136,32 @@ const DEFAULT_EXPLORE_FILTERS = {
   minStars: "0",
 };
 
+function refineSearchFilters(local, suggestion) {
+  const labels = Array.isArray(suggestion.labels)
+    ? suggestion.labels.filter(id => LABEL_OPTIONS.some(label => label.id === id))
+    : [];
+  const stars = Number(suggestion.minStars);
+  return {
+    language: local.language || LANGUAGES.find(lang =>
+      lang.name.toLowerCase() === suggestion.language
+    )?.name.toLowerCase() || "",
+    labels: labels.length ? [...new Set([...local.labels, ...labels])] : local.labels,
+    keywords: typeof suggestion.keywords === "string" && suggestion.keywords.trim() || local.keywords,
+    minStars: Number.isInteger(stars) && stars > 0 && stars <= 10000 && local.minStars === "0"
+      ? String(stars) : local.minStars,
+    sort: ["health", "updated", "created"].includes(suggestion.sort) ? suggestion.sort : local.sort,
+  };
+}
+
 // Preserves active tab & filter state across intra-session sidebar navigation
-let cachedExploreSessionState = {
+const defaultSession = {
   selectedTab: "all",
   filters: DEFAULT_EXPLORE_FILTERS,
   searchDraft: "",
   activePresetId: null,
   nlSummary: "",
 };
+let lastSession = defaultSession;
 
 // Shared GitHub credentials stay in github-data. Only the current OAuth
 // session may authenticate direct requests to GitHub during an outage.
@@ -299,6 +318,7 @@ const findClientReposByStars = async (language, minStarsInt) => {
 };
 
 const fetchExploreIssuesPage = async ({
+  signal,
   pageParam = 1,
   labels,
   language,
@@ -316,6 +336,7 @@ const fetchExploreIssuesPage = async ({
   // 1. Try Supabase Edge Function (`exploreSearch`) for server-token GraphQL stars + Redis caching
   try {
     const { data: edgeData, error: edgeError } = await supabase.functions.invoke("github-data", {
+      signal,
       body: {
         action: "exploreSearch",
         labels,
@@ -327,7 +348,7 @@ const fetchExploreIssuesPage = async ({
         page: pageParam,
       },
     });
-    if (!edgeError && edgeData && Array.isArray(edgeData.items)) {
+    if (!edgeError && !edgeData?.incomplete_results && Array.isArray(edgeData?.items)) {
       rawItems = edgeData.items;
       rawCount = Number(edgeData.raw_count ?? edgeData.items.length);
       rawTotalCount = Number(edgeData.total_count ?? edgeData.items.length);
@@ -339,6 +360,7 @@ const fetchExploreIssuesPage = async ({
 
   // 2. Direct GitHub Search API fallback
   if (!loadedViaEdge) {
+    signal.throwIfAborted();
     let extraRepoQualifiers = [];
     if (minStarsInt > 0 && !keywords.trim()) {
       extraRepoQualifiers = await findClientReposByStars(language, minStarsInt);
@@ -363,16 +385,23 @@ const fetchExploreIssuesPage = async ({
       `https://api.github.com/search/issues?q=${encodeURIComponent(
         query
       )}&sort=${githubSort}&order=desc&per_page=30&page=${pageParam}`,
-      { headers: await getClientGithubHeaders() }
+      { headers: await getClientGithubHeaders(), signal }
     );
 
-    if (response.ok) {
-      const data = await response.json();
-      const fetchedItems = data.items || [];
-      rawCount = fetchedItems.length;
-      rawTotalCount = Number(data.total_count ?? fetchedItems.length);
-      rawItems = await enrichClientIssuesWithRepoMeta(fetchedItems, minStarsInt, trustedReposList);
+    if (!response.ok) {
+      if (response.status === 403 || response.status === 429) {
+        throw new Error("GitHub limited this search. Please try again in a few minutes.");
+      }
+      if (response.status === 422) throw new Error("GitHub could not run this search. Try fewer filters.");
+      throw new Error("GitHub search is temporarily unavailable.");
     }
+    const data = await response.json();
+    if (!Array.isArray(data.items) || data.incomplete_results) {
+      throw new Error("GitHub returned incomplete results. Please try again.");
+    }
+    rawCount = data.items.length;
+    rawTotalCount = Number(data.total_count ?? rawCount);
+    rawItems = await enrichClientIssuesWithRepoMeta(data.items, minStarsInt, trustedReposList);
   }
 
   const hasResolvedStars = rawItems.some((item) => typeof item.repo_stars === "number");
@@ -409,11 +438,12 @@ const ExplorePage = () => {
   if (cleanSearch !== search) return <Navigate to={pathname + cleanSearch} replace />;
   const target = parseIssueTarget(search);
   if (target) return <IssueDetailPage key={target.url} target={target} userId={user.id} />;
-  return <ExploreResults user={user} />;
+  return <ExploreResults key={user.id} user={user} />;
 };
 
 const ExploreResults = ({ user }) => {
   const userId = user.id;
+  const cachedExploreSessionState = lastSession.userId === userId ? lastSession : defaultSession;
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -433,7 +463,8 @@ const ExploreResults = ({ user }) => {
     const params = new URLSearchParams(location.search);
     const rawRepo = (params.get("repo") || "").trim();
     const repo = /^[\w.-]+\/[\w.-]+$/.test(rawRepo) ? rawRepo : "";
-    const linkFilters = exploreLinkFilters(params, repo, DEFAULT_EXPLORE_FILTERS, cachedExploreSessionState.filters);
+    const prior = lastSession.userId === userId ? lastSession.filters : DEFAULT_EXPLORE_FILTERS;
+    const linkFilters = exploreLinkFilters(params, repo, DEFAULT_EXPLORE_FILTERS, prior);
     const issueNum = parseInt(params.get("issue") || "", 10);
     const pinnedIssue = Number.isFinite(issueNum) && issueNum > 0 ? issueNum : null;
     const tabParam = params.get("tab");
@@ -443,7 +474,7 @@ const ExploreResults = ({ user }) => {
         : null;
     const addProject = params.get("addProject") === "1";
     return { repo, linkFilters, pinnedIssue, tab, addProject };
-  }, [location.search]);
+  }, [location.search, userId]);
 
   useEffect(() => {
     document.title = urlIntent.repo
@@ -472,7 +503,19 @@ const ExploreResults = ({ user }) => {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [orgSearchQuery, setOrgSearchQuery] = useState("");
 
-  const [filters, setFilters] = useState(() => urlIntent.linkFilters ?? cachedExploreSessionState.filters);
+  const [filters, updateFilters] = useState(() => urlIntent.linkFilters ?? cachedExploreSessionState.filters);
+  const intentRequest = useRef(null);
+  const [parsingIntent, setParsingIntent] = useState(false);
+  const cancelIntent = React.useCallback(() => {
+    intentRequest.current?.abort();
+    intentRequest.current = null;
+    setParsingIntent(false);
+  }, []);
+  const setFilters = React.useCallback((next) => {
+    cancelIntent();
+    updateFilters(next);
+  }, [cancelIntent]);
+  useEffect(() => () => intentRequest.current?.abort(), []);
   const [debouncedInput, setDebouncedInput] = useState(() => ({
     keywords: filters.keywords,
     minStars: filters.minStars,
@@ -499,15 +542,12 @@ const ExploreResults = ({ user }) => {
       setActivePresetId(null);
       setNlSummary("");
     }
-  }, [urlIntent]);
+  }, [urlIntent, setFilters]);
   const [activePresetId, setActivePresetId] = useState(
     () => cachedExploreSessionState.activePresetId
   );
   const [nlSummary, setNlSummary] = useState(() => cachedExploreSessionState.nlSummary);
-  const [parsingIntent, setParsingIntent] = useState(false);
 
-  const [affinityProfile, setAffinityProfile] = useState(null);
-  const [dismissedUrls, setDismissedUrls] = useState(() => new Set());
   const [lastDismissed, setLastDismissed] = useState(null);
 
   const [similarSource, setSimilarSource] = useState(null);
@@ -520,14 +560,15 @@ const ExploreResults = ({ user }) => {
 
   // Sync session state so navigating to another sidebar page and returning restores exact context
   useEffect(() => {
-    cachedExploreSessionState = {
+    lastSession = {
+      userId,
       selectedTab,
       filters,
       searchDraft,
       activePresetId,
       nlSummary,
     };
-  }, [selectedTab, filters, searchDraft, activePresetId, nlSummary]);
+  }, [userId, selectedTab, filters, searchDraft, activePresetId, nlSummary]);
 
   // Only debounce continuous inputs (typing keywords or dragging minStars); skip on mount & tab return
   useEffect(() => {
@@ -555,11 +596,8 @@ const ExploreResults = ({ user }) => {
     refetchOnWindowFocus: false,
   });
 
-  useEffect(() => {
-    if (!affinityData) return;
-    setAffinityProfile(affinityData.affinityProfile);
-    setDismissedUrls(new Set(affinityData.dismissedUrls || []));
-  }, [affinityData]);
+  const affinityProfile = affinityData?.affinityProfile ?? null;
+  const dismissedUrls = useMemo(() => new Set(affinityData?.dismissedUrls || []), [affinityData]);
 
   // Keyboard shortcut Cmd/Ctrl + K focuses search input
   useEffect(() => {
@@ -679,6 +717,9 @@ const ExploreResults = ({ user }) => {
     isFetching: isIssuesFetching,
     isPlaceholderData: isIssuesPlaceholder,
     isFetchingNextPage: loadingMore,
+    error: liveError,
+    isFetchNextPageError,
+    refetch: retryLive,
     hasNextPage,
     fetchNextPage,
   } = useInfiniteQuery({
@@ -694,8 +735,9 @@ const ExploreResults = ({ user }) => {
         minStars: effectiveMinStarsInt,
       },
     ],
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       fetchExploreIssuesPage({
+        signal,
         pageParam,
         labels: filters.labels,
         language: filters.language,
@@ -706,6 +748,7 @@ const ExploreResults = ({ user }) => {
         trustedReposList: queryClient.getQueryData(["explore", "trusted_repos"]) || [],
       }),
     initialPageParam: 1,
+    retry: false,
     getNextPageParam: (lastPage) => {
       const more = lastPage.rawCount === 30 && lastPage.page * 30 < lastPage.cappedTotal;
       return more ? lastPage.page + 1 : undefined;
@@ -718,7 +761,12 @@ const ExploreResults = ({ user }) => {
   });
 
   // Indexed community issues stored in public.indexed_issues (per-repo diverse via Postgres RPC)
-  const { data: indexedCommunityIssues = [] } = useQuery({
+  const {
+    data: indexedCommunityIssues = [],
+    isFetching: fetchingCommunity,
+    error: communityError,
+    refetch: retryCommunity,
+  } = useQuery({
     queryKey: [
       "explore",
       "indexed_community_issues",
@@ -729,7 +777,6 @@ const ExploreResults = ({ user }) => {
       filters.labels.join("|"),
     ],
     queryFn: async () => {
-      try {
         const minStarsInt = Math.max(0, parseInt(String(debouncedInput.minStars || 0), 10) || 0);
         const kw = String(debouncedInput.keywords || "").trim().toLowerCase();
         const repoFromKw = kw.match(/^repo:([\w.-]+\/[\w.-]+)/i)?.[1] || "";
@@ -774,7 +821,7 @@ const ExploreResults = ({ user }) => {
           }
 
           const { data, error } = await query;
-          if (error || !Array.isArray(data)) return [];
+          if (error || !Array.isArray(data)) throw new Error("Community issues are temporarily unavailable.");
           rows = data;
         }
 
@@ -809,12 +856,7 @@ const ExploreResults = ({ user }) => {
             _from_community_index: true,
           }))
           .filter((item) => {
-            if (kw) {
-              const normalizedKw = kw.replace(/^repo:/i, "").trim();
-              const hay = `${item.title} ${item.body} ${item.repository_url} #${item.number}`.toLowerCase();
-              const tokens = normalizedKw.split(/\s+/).filter(Boolean);
-              if (tokens.some((tok) => !hay.includes(tok))) return false;
-            }
+            if (kw && !matchesIndexedKeywords(item, kw)) return false;
             // On the default Explore view, include all vetted community issues (including
             // bug/docs/enhancement or unlabeled issues from community repos). Only apply
             // strict label filtering when the user explicitly changes label filters.
@@ -840,11 +882,9 @@ const ExploreResults = ({ user }) => {
           return mapped;
         }
         return diversifyByRepo(mapped);
-      } catch {
-        return [];
-      }
     },
     enabled: selectedTab === "all",
+    retry: false,
     staleTime: EXPLORE_STALE_TIME,
     gcTime: EXPLORE_GC_TIME,
     placeholderData: keepPreviousData,
@@ -900,6 +940,15 @@ const ExploreResults = ({ user }) => {
 
   const totalCount = issuesInfiniteData?.pages?.[0]?.cappedTotal ?? 0;
   const hasMore = Boolean(hasNextPage);
+  const indexFailed = selectedTab === "all" && communityError;
+  const searching = isIssuesFetching || (selectedTab === "all" && fetchingCommunity);
+  const retrySearch = () => {
+    if (liveError) {
+      if (isFetchNextPageError) fetchNextPage();
+      else retryLive();
+    }
+    if (indexFailed) retryCommunity();
+  };
 
   const loadMore = () => {
     if (!loadingMore && hasNextPage) {
@@ -927,6 +976,8 @@ const ExploreResults = ({ user }) => {
     if (!looksLikeNaturalLanguage(val)) {
       setNlSummary("");
       setFilters((prev) => ({ ...prev, keywords: val }));
+    } else {
+      cancelIntent();
     }
   };
 
@@ -958,34 +1009,27 @@ const ExploreResults = ({ user }) => {
 
     // Optional AI enhancement if server Edge Function supports parseNaturalQuery
     if (localParsed.matchedTokens.length <= 1) {
+      const request = new AbortController();
+      intentRequest.current = request;
       setParsingIntent(true);
       try {
         const { data, error } = await supabase.functions.invoke("github-data", {
+          signal: request.signal,
           body: { action: "parseNaturalQuery", query: raw },
         });
-        if (!error && data && !data.fallback) {
-          setNlSummary(data.summary || localParsed.summary || "");
-          setFilters((prev) => {
-            const nextKeywords = typeof data.keywords === "string" ? data.keywords : prev.keywords;
-            const nextMinStars = data.minStars || prev.minStars;
-            setDebouncedInput({
-              keywords: nextKeywords,
-              minStars: nextMinStars,
-            });
-            return {
-              ...prev,
-              language: data.language ?? prev.language,
-              labels: Array.isArray(data.labels) && data.labels.length > 0 ? data.labels : prev.labels,
-              keywords: nextKeywords,
-              minStars: nextMinStars,
-              sort: data.sort || prev.sort,
-            };
-          });
+        if (!request.signal.aborted && !error && data && !data.fallback && !data.error) {
+          const next = refineSearchFilters(localParsed.filters, data);
+          setNlSummary(typeof data.summary === "string" && data.summary.trim() || localParsed.summary);
+          updateFilters(next);
+          setDebouncedInput({ keywords: next.keywords, minStars: next.minStars });
         }
       } catch {
         // Keep fast deterministic parse result silently
       } finally {
-        setParsingIntent(false);
+        if (intentRequest.current === request) {
+          intentRequest.current = null;
+          setParsingIntent(false);
+        }
       }
     }
   };
@@ -1031,30 +1075,24 @@ const ExploreResults = ({ user }) => {
   };
 
   const syncAffinityCache = (updatedSet) => {
-    setDismissedUrls(updatedSet);
-    setAffinityProfile((prev) => {
-      const nextProf = prev ? { ...prev, dismissedUrls: updatedSet } : prev;
-      queryClient.setQueryData(["explore", "affinity", userId], {
-        affinityProfile: nextProf,
-        dismissedUrls: updatedSet,
-      });
-      return nextProf;
-    });
+    queryClient.setQueryData(["explore", "affinity", userId], prev => ({
+      affinityProfile: prev?.affinityProfile ? { ...prev.affinityProfile, dismissedUrls: updatedSet } : null,
+      dismissedUrls: updatedSet,
+    }));
   };
 
   const handleDismissIssue = async (issue) => {
-    const issueUrl = issue.html_url;
+    const issueUrl = issue.html_url || issue.url;
     const optimisticSet = new Set(dismissedUrls);
     optimisticSet.add(issueUrl);
     syncAffinityCache(optimisticSet);
     setLastDismissed({ url: issueUrl, title: issue.title });
 
-    const nextSet = await recordDismissal({
+    await recordDismissal({
       userId,
       issue,
-      language: filters.language || null,
+      language: issue.language || filters.language || null,
     });
-    syncAffinityCache(new Set(nextSet));
   };
 
   const handleUndoDismissal = async () => {
@@ -1066,19 +1104,17 @@ const ExploreResults = ({ user }) => {
     optimisticSet.delete(targetUrl);
     syncAffinityCache(optimisticSet);
 
-    const nextSet = await undoDismissal({
+    await undoDismissal({
       userId,
       issueUrl: targetUrl,
     });
-    syncAffinityCache(new Set(nextSet));
   };
 
   const handleResetDismissals = async () => {
     setLastDismissed(null);
     syncAffinityCache(new Set());
 
-    const cleared = await clearAllDismissals({ userId });
-    syncAffinityCache(new Set(cleared));
+    await clearAllDismissals({ userId });
   };
 
   const handleOpenSimilar = async (sourceIssue) => {
@@ -1723,6 +1759,10 @@ const ExploreResults = ({ user }) => {
           {/* Tab Body */}
           {selectedTab === "smart" ? (
             <SmartMatchTab
+              hiddenUrls={dismissedUrls}
+              lastDismissed={lastDismissed}
+              onDismiss={handleDismissIssue}
+              onUndoDismissal={handleUndoDismissal}
               username={user?.user_metadata?.user_name || user?.user_metadata?.preferred_username}
               token={null}
               userId={user?.id}
@@ -2066,7 +2106,18 @@ const ExploreResults = ({ user }) => {
             </div>
           ) : (
             <>
-              {loading && visibleIssues.length === 0 ? (
+              {(liveError || indexFailed) && (
+                <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-line bg-surface p-4 text-sm text-ink">
+                  <span>
+                    {liveError && (liveError.message?.startsWith("GitHub") ? liveError.message : "Live issue search is unavailable.")}
+                    {indexFailed && " Community issues are temporarily unavailable."}
+                  </span>
+                  <button type="button" disabled={searching} onClick={retrySearch} className="font-semibold text-action disabled:opacity-50">
+                    Retry search
+                  </button>
+                </div>
+              )}
+              {(loading || searching) && visibleIssues.length === 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                   {[1, 2, 3, 4, 5, 6].map((i) => (
                     <IssueSkeleton key={i} />
@@ -2092,7 +2143,7 @@ const ExploreResults = ({ user }) => {
                     ))}
                   </div>
 
-                  {visibleIssues.length === 0 && !loading && !isIssuesFetching && (
+                  {visibleIssues.length === 0 && !searching && !liveError && !indexFailed && !hasMore && (
                     <div className="text-center py-16 bg-surface border border-line rounded-[10px]">
                       <Search className="w-8 h-8 text-muted mx-auto mb-3" />
                       <h3 className="text-lg font-medium text-ink mb-1.5">
@@ -2111,12 +2162,12 @@ const ExploreResults = ({ user }) => {
                     </div>
                   )}
 
-                  {hasMore && visibleIssues.length > 0 && (
+                  {hasMore && !liveError && (
                     <div className="flex justify-center mt-10 pb-8">
                       <button
                         type="button"
                         onClick={loadMore}
-                        disabled={loadingMore || isIssuesPlaceholder}
+                        disabled={isIssuesFetching || isIssuesPlaceholder}
                         className="flex items-center gap-2 px-5 py-2.5 bg-surface border border-line hover:border-edge text-ink rounded-[10px] transition-colors disabled:opacity-50 text-xs font-semibold cursor-pointer min-h-[40px]"
                       >
                         {loadingMore ? (

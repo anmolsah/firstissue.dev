@@ -44,6 +44,7 @@ FirstIssue.dev helps beginners, students, and developers find active, unclaimed,
 - [Evaluating Projects](https://firstissue.dev/docs/finding-issues/project-evaluation) — How to assess if a project is right for your first contribution
 - [Using FirstIssue.dev Filters](https://firstissue.dev/docs/finding-issues/using-filters) — Master our filtering system to find the perfect issues for your skill level
 - [Your First Open Source Contribution](https://firstissue.dev/docs/getting-started/first-steps) — Learn how to find and contribute to your first open source issue using FirstIssue.dev
+- [Open-Source Glossary for Beginners](https://firstissue.dev/docs/getting-started/open-source-glossary) — Plain-English definitions of common Git, GitHub, and open-source contribution terms.
 - [Using FirstIssue.dev Platform](https://firstissue.dev/docs/getting-started/platform-guide) — Complete guide to navigating and using all features of FirstIssue.dev
 - [Understanding GitHub Labels](https://firstissue.dev/docs/getting-started/understanding-labels) — Learn what different GitHub labels mean and which ones are perfect for beginners
 - [Advanced & History Management](https://firstissue.dev/docs/git-commands/advanced-history) — Powerful tools for rewriting history, undoing changes, and managing work
