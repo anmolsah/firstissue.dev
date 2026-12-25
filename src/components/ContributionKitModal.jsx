@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -73,6 +73,14 @@ const PreSubmitReview = ({ issue }) => {
   const [diff, setDiff] = useState("");
   const [loading, setLoading] = useState(false);
   const [review, setReview] = useState(null);
+  const textareaRef = useRef(null);
+
+  const clearDiff = () => {
+    if (loading) return;
+    setDiff("");
+    setReview(null);
+    textareaRef.current?.focus();
+  };
 
   const runReview = async () => {
     if (!diff.trim()) return;
@@ -144,6 +152,7 @@ const PreSubmitReview = ({ issue }) => {
   return (
     <Section icon={ScanLine} title="Pre-submit diff review">
       <textarea
+        ref={textareaRef}
         value={diff}
         onChange={(e) => setDiff(e.target.value)}
         placeholder="Paste your `git diff` output here..."
@@ -151,7 +160,18 @@ const PreSubmitReview = ({ issue }) => {
         rows={5}
         className="w-full bg-well border border-line focus:border-action rounded-[10px] px-3 py-2.5 text-xs font-mono text-ink placeholder-muted focus:outline-none resize-y"
       />
-      <div className="flex justify-end mt-2.5">
+      <div className="flex items-center justify-end gap-2 mt-2.5">
+        {diff && (
+          <button
+            type="button"
+            onClick={clearDiff}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-surface border border-line hover:border-edge text-ink rounded-[10px] text-xs font-semibold transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+            Clear diff
+          </button>
+        )}
         <button
           type="button"
           onClick={runReview}

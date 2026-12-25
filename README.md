@@ -79,6 +79,10 @@ Thank you to everyone who has contributed code, documentation, and ideas to Firs
   <a href="https://github.com/getdownandcode"><img src="https://github.com/getdownandcode.png?size=96" width="48" height="48" alt="@getdownandcode" title="@getdownandcode"></a>
   <a href="https://github.com/DavidVoitenko"><img src="https://github.com/DavidVoitenko.png?size=96" width="48" height="48" alt="@DavidVoitenko" title="@DavidVoitenko"></a>
   <a href="https://github.com/AryanPatelx"><img src="https://github.com/AryanPatelx.png?size=96" width="48" height="48" alt="@AryanPatelx" title="@AryanPatelx"></a>
+  <a href="https://github.com/ssteffi2112"><img src="https://github.com/ssteffi2112.png?size=96" width="48" height="48" alt="@ssteffi2112" title="@ssteffi2112"></a>
+  <a href="https://github.com/KaranDev316"><img src="https://github.com/KaranDev316.png?size=96" width="48" height="48" alt="@KaranDev316" title="@KaranDev316"></a>
+  <a href="https://github.com/pedro-joaquim244"><img src="https://github.com/pedro-joaquim244.png?size=96" width="48" height="48" alt="@pedro-joaquim244" title="@pedro-joaquim244"></a>
+  <a href="https://github.com/jay23606"><img src="https://github.com/jay23606.png?size=96" width="48" height="48" alt="@jay23606" title="@jay23606"></a>
 </p>
 <!-- contributors:end -->
 

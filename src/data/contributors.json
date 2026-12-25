@@ -394,5 +394,49 @@
     "diff": "+7 / -1 lines",
     "joinedAt": "2026-12-23",
     "branch": "right"
+  },
+  {
+    "id": "37",
+    "name": "ssteffi2112",
+    "github": "ssteffi2112",
+    "avatar": "https://github.com/ssteffi2112.png?size=150",
+    "role": "Contributor",
+    "message": "PR #113: docs: add first issue selection checklist",
+    "diff": "+14 / -0 lines",
+    "joinedAt": "2026-12-24",
+    "branch": "right"
+  },
+  {
+    "id": "38",
+    "name": "Alfred Mtambalika",
+    "github": "KaranDev316",
+    "avatar": "https://github.com/KaranDev316.png?size=150",
+    "role": "Contributor",
+    "message": "PR #114: fix: give the 404 back button a 44px tap target",
+    "diff": "+1 / -1 lines",
+    "joinedAt": "2026-12-24",
+    "branch": "left"
+  },
+  {
+    "id": "39",
+    "name": "Pedro Joaquim",
+    "github": "pedro-joaquim244",
+    "avatar": "https://github.com/pedro-joaquim244.png?size=150",
+    "role": "Contributor",
+    "message": "PR #115: fix: show GitHub reconnect error feedback",
+    "diff": "+9 / -0 lines",
+    "joinedAt": "2026-12-24",
+    "branch": "left"
+  },
+  {
+    "id": "40",
+    "name": "Jay",
+    "github": "jay23606",
+    "avatar": "https://github.com/jay23606.png?size=150",
+    "role": "Contributor",
+    "message": "PR #116: feat: add Clear diff button to pre-submit diff review",
+    "diff": "+52 / -2 lines",
+    "joinedAt": "2026-12-25",
+    "branch": "left"
   }
 ]

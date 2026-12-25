@@ -37,7 +37,7 @@ const NotFoundPage = () => {
         <button
           type="button"
           onClick={() => window.history.back()}
-          className="mt-6 inline-flex items-center gap-1.5 text-xs font-mono text-muted hover:text-ink transition-colors cursor-pointer"
+          className="mt-6 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono text-muted hover:text-ink transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Return to previous page
