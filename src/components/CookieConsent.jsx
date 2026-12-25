@@ -31,9 +31,9 @@ const CookieConsent = () => {
     <div
       role="region"
       aria-label="Cookie preferences"
-      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-[90] animate-in-pop"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-[90] animate-in-pop"
     >
-      <div className="relative bg-tint border border-line rounded-[10px] p-5 shadow-2xl">
+      <div className="relative bg-tint border border-line rounded-[10px] p-5 shadow-2xl max-h-[calc(100dvh-1rem-max(1rem,env(safe-area-inset-bottom)))] overflow-y-auto">
         <button
           type="button"
           onClick={() => setIsVisible(false)}
@@ -60,7 +60,7 @@ const CookieConsent = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 mt-4">
+        <div className="flex flex-wrap items-center gap-2.5 mt-4">
           <button
             type="button"
             onClick={handleDecline}
