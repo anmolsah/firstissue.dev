@@ -471,5 +471,16 @@
     "diff": "+32 / -3 lines",
     "joinedAt": "2026-12-26",
     "branch": "left"
+  },
+  {
+    "id": "44",
+    "name": "jeremyjpj0916",
+    "github": "jeremyjpj0916",
+    "avatar": "https://github.com/jeremyjpj0916.png?size=150",
+    "role": "Contributor",
+    "message": "PR #120: fix: restore keyboard focus when cancelling a FirstMate correction",
+    "diff": "+7 / -1 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "left"
   }
 ]
