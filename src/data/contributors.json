@@ -482,5 +482,16 @@
     "diff": "+7 / -1 lines",
     "joinedAt": "2026-12-26",
     "branch": "left"
+  },
+  {
+    "id": "45",
+    "name": "harsh-h4x",
+    "github": "harsh-h4x",
+    "avatar": "https://github.com/harsh-h4x.png?size=150",
+    "role": "Contributor",
+    "message": "PR #182: docs: guide a draft PR through review with GitHub CLI",
+    "diff": "+120 / -0 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "right"
   }
 ]
