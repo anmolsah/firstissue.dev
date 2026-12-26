@@ -55,7 +55,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
       });
 
       const link = document.createElement('a');
-      link.download = `${attestation.repo_name.replace('/', '-')}-pow.png`;
+      link.download = `${(attestation.repo_name || 'contribution').replace('/', '-')}-pow.png`;
       link.href = dataUrl;
       link.click();
     } catch (err) {
@@ -117,6 +117,21 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
       : 'standard';
   const tier = TIERS[tierKey];
   const meterPct = score;
+  const repoLabel = typeof attestation.repo_name === 'string' ? attestation.repo_name.trim() : '';
+  const prNumLabel =
+    attestation.pr_number !== undefined && attestation.pr_number !== null && String(attestation.pr_number).trim() !== ''
+      ? `#${String(attestation.pr_number).trim()}`
+      : '';
+  const prContext = [repoLabel, prNumLabel].filter(Boolean).join(' ');
+  const summaryAriaLabel = prContext
+    ? `Generate quantified impact summary for ${prContext}`
+    : 'Generate quantified impact summary';
+  const downloadAriaLabel = prContext
+    ? `Download Proof of Work card as PNG for ${prContext}`
+    : 'Download Proof of Work card as PNG';
+  const githubAriaLabel = prContext
+    ? `View pull request ${prContext} on GitHub`
+    : 'View pull request on GitHub';
 
   return (
     <div className="w-full h-full min-h-[220px]">
@@ -289,7 +304,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                   type="button"
                   onClick={handleRegenerate}
                   title="Generate impact summary"
-                  aria-label="Generate quantified impact summary"
+                  aria-label={summaryAriaLabel}
                   disabled={isRegenerating}
                   className="w-8 h-8 rounded-lg bg-surface hover:bg-wash text-subtle hover:text-action border border-line transition-colors flex items-center justify-center cursor-pointer disabled:opacity-50"
                 >
@@ -306,7 +321,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                   onClick={handleDownload}
                   disabled={isExporting}
                   title="Download PNG"
-                  aria-label="Download Proof of Work card as PNG"
+                  aria-label={downloadAriaLabel}
                   className="w-8 h-8 rounded-lg bg-surface hover:bg-wash text-subtle hover:text-action border border-line transition-colors flex items-center justify-center cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -318,7 +333,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
                 title="View Pull Request on GitHub"
-                aria-label="View Pull Request on GitHub"
+                aria-label={githubAriaLabel}
                 className="w-8 h-8 rounded-lg bg-surface hover:bg-wash text-subtle hover:text-ink border border-line transition-colors flex items-center justify-center cursor-pointer"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
