@@ -1,47 +1,35 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { useEffect } from 'react';
 import { X, Calendar, CheckCircle, Lock } from 'lucide-react';
 import { getBadgeRarityInfo } from '../utils/badgeSystem';
 import BadgeActions from './BadgeActions';
+import { BadgeDialog } from './BadgeShareModal';
 
 const BadgeModal = ({ badge, earned, onClose }) => {
-  const rarityInfo = getBadgeRarityInfo(badge.rarity);
-
-  const handleClose = useCallback(() => {
-    onClose();
-  }, [onClose]);
-
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) handleClose();
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [handleClose]);
-
-  useEffect(() => {
+    const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
+    return () => { document.body.style.overflow = previous; };
   }, []);
 
   if (!badge) return null;
+  const rarityInfo = getBadgeRarityInfo(badge.rarity);
 
   return (
-      <div
+      <BadgeDialog
         className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) handleClose();
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose();
         }}
-        role="dialog"
-        aria-modal="true"
+        onDismiss={onClose}
         aria-label={`${badge.name} badge details`}
       >
         <div
           className="relative w-full max-w-md bg-surface rounded-[10px] border border-line overflow-hidden max-h-[90vh] overflow-y-auto shadow-2xl"
-          onClick={(e) => e.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
         >
           <button
             type="button"
-            onClick={handleClose}
+            onClick={onClose}
             className="absolute top-4 right-4 p-1.5 text-subtle hover:text-ink hover:bg-wash rounded-[10px] transition-colors z-10"
             aria-label="Close badge details"
           >
@@ -86,13 +74,13 @@ const BadgeModal = ({ badge, earned, onClose }) => {
               </div>
             </div>
 
-            {earned && badge.earnedAt && (
+            {earned && badge.issuedAt && (
               <div className="flex items-center gap-3 p-3 bg-positive/10 border border-positive/30 rounded-[10px]">
                 <Calendar className="w-4 h-4 text-positive shrink-0" />
                 <div>
-                  <p className="text-xs font-mono text-positive uppercase tracking-wider">Earned</p>
+                  <p className="text-xs font-mono text-positive uppercase tracking-wider">Credential issued</p>
                   <p className="text-xs text-ink mt-0.5 tabular-nums">
-                    {new Date(badge.earnedAt).toLocaleDateString('en-US', {
+                    {new Date(badge.issuedAt).toLocaleDateString('en-US', {
                       year: 'numeric', month: 'long', day: 'numeric'
                     })}
                   </p>
@@ -100,7 +88,7 @@ const BadgeModal = ({ badge, earned, onClose }) => {
               </div>
             )}
 
-            {!earned && (
+            {earned === false && (
               <div className="flex items-center gap-3 p-3 bg-well border border-hairline rounded-[10px]">
                 <Lock className="w-3.5 h-3.5 text-muted shrink-0" />
                 <p className="text-xs text-muted">
@@ -109,7 +97,7 @@ const BadgeModal = ({ badge, earned, onClose }) => {
               </div>
             )}
 
-            {earned && <BadgeActions badge={badge} profile />}
+            {earned !== false && <BadgeActions badge={badge} profile />}
 
             <div className="pt-3 border-t border-hairline flex items-center justify-between text-xs">
               <span className="text-muted font-mono uppercase">Issuer</span>
@@ -117,7 +105,7 @@ const BadgeModal = ({ badge, earned, onClose }) => {
             </div>
           </div>
         </div>
-      </div>
+      </BadgeDialog>
   );
 };
 

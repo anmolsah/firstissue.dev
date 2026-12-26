@@ -62,9 +62,10 @@ const TermsPage = () => {
       const elementPosition = elementRect - bodyRect;
       const offsetPosition = elementPosition - offset;
 
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       window.scrollTo({
         top: offsetPosition,
-        behavior: "smooth",
+        behavior: prefersReducedMotion ? "auto" : "smooth",
       });
       setActiveSection(id);
     }
@@ -226,6 +227,7 @@ const TermsPage = () => {
                       key={sec.id}
                       type="button"
                       onClick={() => scrollToSection(sec.id)}
+                      aria-current={isActive ? "location" : undefined}
                       className={`w-full text-left px-3 py-2 rounded-[10px] border transition-colors flex items-center justify-between group cursor-pointer ${
                         isActive
                           ? "bg-tint text-action border-action/40 font-semibold"

@@ -1,3 +1,5 @@
+import * as scope from "../supabase/functions/_shared/firstMateScope.ts";
+import * as rag from "../supabase/functions/_shared/ragHelpers.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -49,6 +51,8 @@ function fixture(name, options = {}) {
     maybeSingle: () => ({data:options.cached ? {kit:{summary:"saved"}} : null}),
     upsert: () => ({}),
     rpc(method,args) {
+      if (method === "claim_contribution_kit") return {data:options.cached ? {kit:{summary:"saved"}} : {claimed:true}};
+      if (method === "finish_contribution_kit") return {data:true};
       calls.push({method,args});
       if (options.rpcError) return {error:{message:"offline"}};
       if (method==="reserve_ai_usage") return {data:{allowed:!options.exhausted,used:1}};
@@ -56,6 +60,7 @@ function fixture(name, options = {}) {
     },
   };
   const imports = {
+    ...scope, ...rag,
     serve: fn => {handle=fn;}, AIUsage, getCorsHeaders:()=>({}),
     indexRepoBeginnerIssues:options.index, createAdminClient:()=>options.admin || admin, createUserClient:()=>({auth:{getUser:()=>({data:{user:{id:"owner"}}})}}),
     FREE_DAILY_COPILOT_MESSAGES:10, FREE_MONTHLY_KITS:5, FREE_SMART_MATCH_RUNS:2,
@@ -74,8 +79,20 @@ function fixture(name, options = {}) {
 }
 
 const match = {userProfile:{topLanguages:[]},candidateIssues:[{id:1}]};
+test("Smart Match ignores unknown and duplicate IDs and releases unusable scores", async () => {
+  let matches = [{issueId: 1, matchScore: "unknown"}, {issueId: 2, matchScore: 0.7}, null];
+  const fetch = async () => Response.json({choices:[{message:{content:JSON.stringify({matches})}}]});
+  const handler = fixture("smart-match", {fetch});
+  assert.equal((await handler.run(match)).status, 500);
+  assert.equal(handler.calls[1].args.p_success, false);
+  matches.push({issueId: "1", matchScore: "0.8", reason: {}}, {issueId: 1, matchScore: 0.2});
+  const result = await (await handler.run(match)).json();
+  assert.deepEqual(result.matches, [{issueId: 1, matchScore: 0.8, reason: ""}]);
+  assert.equal(result.totalAvailable, 1);
+  assert.equal(handler.calls[3].args.p_success, true);
+});
 const kit = {repo:"org/repo",issueNumber:1,issueUrl:"https://github.com/org/repo/issues/1"};
-for (const [name, body] of [["smart-match",match],["kb-query",{message:"test"}],["contribution-kit",kit]]) {
+for (const [name, body] of [["smart-match",match],["kb-query",{message:"How do I rebase a git branch?"}],["contribution-kit",kit]]) {
   test(name+" releases the same reservation once on provider failure and respects limits",async()=>{
     const failed = fixture(name);
     assert.ok((await failed.run(body)).status >= 500);

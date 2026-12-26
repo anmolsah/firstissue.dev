@@ -83,7 +83,7 @@ export function useKitQuota(userId, { enabled = true } = {}) {
   return {
     used: query.data?.used ?? 0,
     limit: query.data?.limit ?? FREE_MONTHLY_KITS,
-    remaining: query.data?.remaining ?? FREE_MONTHLY_KITS,
+    remaining: query.isError ? null : query.data?.remaining ?? null,
     loading: query.isLoading,
     applyServerQuota,
     markExhausted,

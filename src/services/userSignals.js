@@ -5,9 +5,13 @@ import { classifyIssueTaskType, getIssueLabelNames } from "../utils/issueQuality
 const LOCAL_DISMISSED_KEY = "firstissue_dismissed_urls_v1";
 const MAX_LOCAL_DISMISSED = 200;
 
-export function getLocalDismissedUrls() {
+function dismissedKey(userId) {
+  return userId ? LOCAL_DISMISSED_KEY + ":" + userId : LOCAL_DISMISSED_KEY;
+}
+
+export function getLocalDismissedUrls(userId) {
   try {
-    const raw = localStorage.getItem(LOCAL_DISMISSED_KEY);
+    const raw = localStorage.getItem(dismissedKey(userId));
     if (!raw) return new Set();
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? new Set(parsed) : new Set();
@@ -16,10 +20,10 @@ export function getLocalDismissedUrls() {
   }
 }
 
-function saveLocalDismissedUrls(urlSet) {
+function saveLocalDismissedUrls(urlSet, userId) {
   try {
     const list = Array.from(urlSet).slice(-MAX_LOCAL_DISMISSED);
-    localStorage.setItem(LOCAL_DISMISSED_KEY, JSON.stringify(list));
+    localStorage.setItem(dismissedKey(userId), JSON.stringify(list));
   } catch {
     // ignore storage quota failures
   }
@@ -30,9 +34,8 @@ function saveLocalDismissedUrls(urlSet) {
  * cleanly with silent tolerance for pre-migration environments.
  */
 export async function fetchUserAffinitySignals(userId) {
-  const localDismissed = getLocalDismissedUrls();
-
   if (!userId) {
+    const localDismissed = getLocalDismissedUrls(userId);
     const localRows = Array.from(localDismissed).map((issue_url) => ({
       issue_url,
       feedback: "dismissed",
@@ -72,6 +75,8 @@ export async function fetchUserAffinitySignals(userId) {
       ? feedbackRes.value.data || []
       : [];
 
+  // Include dismissals made while the history requests were still running.
+  const localDismissed = getLocalDismissedUrls(userId);
   const mergedDismissed = new Set(localDismissed);
   for (const row of remoteFeedback) {
     if (row?.feedback === "dismissed" && row.issue_url) {
@@ -92,7 +97,7 @@ export async function fetchUserAffinitySignals(userId) {
     feedbackRows: [...remoteFeedback, ...extraLocalRows],
   });
 
-  saveLocalDismissedUrls(mergedDismissed);
+  saveLocalDismissedUrls(mergedDismissed, userId);
 
   return {
     affinityProfile,
@@ -105,11 +110,11 @@ export async function fetchUserAffinitySignals(userId) {
  */
 export async function recordDismissal({ userId, issue, language = null }) {
   const issueUrl = issue?.html_url || issue?.url;
-  if (!issueUrl) return getLocalDismissedUrls();
+  if (!issueUrl) return getLocalDismissedUrls(userId);
 
-  const updated = getLocalDismissedUrls();
+  const updated = getLocalDismissedUrls(userId);
   updated.add(issueUrl);
-  saveLocalDismissedUrls(updated);
+  saveLocalDismissedUrls(updated, userId);
 
   if (userId) {
     try {
@@ -137,9 +142,9 @@ export async function recordDismissal({ userId, issue, language = null }) {
  * Restores a dismissed issue ("Undo").
  */
 export async function undoDismissal({ userId, issueUrl }) {
-  const updated = getLocalDismissedUrls();
+  const updated = getLocalDismissedUrls(userId);
   updated.delete(issueUrl);
-  saveLocalDismissedUrls(updated);
+  saveLocalDismissedUrls(updated, userId);
 
   if (userId && issueUrl) {
     try {
@@ -161,7 +166,7 @@ export async function undoDismissal({ userId, issueUrl }) {
  * Clears all dismissed issues so hidden items can appear again.
  */
 export async function clearAllDismissals({ userId }) {
-  saveLocalDismissedUrls(new Set());
+  saveLocalDismissedUrls(new Set(), userId);
 
   if (userId) {
     try {

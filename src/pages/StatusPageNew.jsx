@@ -41,6 +41,7 @@ const StatusPage = () => {
   const navigate = useNavigate();
   const [selectedStatus, setSelectedStatus] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const searchInput = React.useRef(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [verifyingId, setVerifyingId] = useState(null);
   const ITEMS_PER_PAGE = 10;
@@ -317,6 +318,11 @@ const StatusPage = () => {
   const successRate =
     stats.total > 0 ? Math.round((stats.merged / stats.total) * 100) : 0;
   const filteredContributions = getFilteredContributions();
+  const statusLabel = selectedStatus.replace("_", " ");
+  // The search hides everything, although the chosen status has contributions.
+  const isSearchEmpty =
+    Boolean(searchQuery) &&
+    (selectedStatus === "all" ? stats.total : stats[selectedStatus]) > 0;
 
   const totalPages = Math.max(
     1,
@@ -359,6 +365,7 @@ const StatusPage = () => {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted pointer-events-none" />
               <input
+                ref={searchInput}
                 type="text"
                 aria-label="Search tracked contributions"
                 placeholder="Search contributions by title or repo..."
@@ -572,21 +579,32 @@ const StatusPage = () => {
                 <Github className="w-5 h-5" />
               </div>
               <h2 className="text-sm font-semibold text-ink mb-2">
-                {selectedStatus === "all"
-                  ? "No contributions yet"
-                  : `No ${selectedStatus.replace("_", " ")} contributions`}
+                {isSearchEmpty
+                  ? "No matching contributions"
+                  : selectedStatus === "all"
+                    ? "No contributions yet"
+                    : `No ${statusLabel} contributions`}
               </h2>
               <p className="text-xs text-muted mb-6 max-w-xs mx-auto leading-relaxed">
-                {selectedStatus === "all"
-                  ? "Start contributing to open source projects and they will appear here automatically."
-                  : `You don't have any ${selectedStatus.replace("_", " ")} contributions yet.`}
+                {isSearchEmpty
+                  ? `None of your ${selectedStatus === "all" ? "" : `${statusLabel} `}contributions match your search.`
+                  : selectedStatus === "all"
+                    ? "Start contributing to open source projects and they will appear here automatically."
+                    : `You don't have any ${statusLabel} contributions yet.`}
               </p>
               <button
                 type="button"
-                onClick={() => navigate("/explore")}
+                onClick={() => {
+                  if (isSearchEmpty) {
+                    setSearchQuery("");
+                    searchInput.current?.focus();
+                  } else {
+                    navigate("/explore");
+                  }
+                }}
                 className="px-4 py-2 bg-action text-on-action hover:bg-action-hover rounded-[10px] text-xs font-semibold transition-colors cursor-pointer"
               >
-                Explore Issues
+                {isSearchEmpty ? "Clear search" : "Explore Issues"}
               </button>
             </div>
           ) : (

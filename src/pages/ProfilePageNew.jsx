@@ -20,7 +20,6 @@ import ProjectsTab from "../components/ProjectsTab";
 import { ProfileSocialBadges } from "../components/SocialBrandIcons";
 import { BrandLogo } from "../components/BrandMark";
 import { useBadges } from "../hooks/useBadges";
-import { useAttestations } from "../hooks/useProofOfWork";
 import { useUserProjects } from "../hooks/useProjects";
 import {
   Bookmark,
@@ -82,15 +81,10 @@ const ProfilePageNew = () => {
   const { data: bookmarks = [], isLoading: bookmarksLoading } = useBookmarks(user?.id);
   const { data: githubProfile = null } = useGitHubProfile(getGitHubUsername());
   const { data: customProfile = null } = useCustomProfile(user?.id);
-  const { data: attestations = [] } = useAttestations(user?.id);
   const { data: userProjects = [] } = useUserProjects(user?.id);
 
-  const { newlyUnlockedBadge, dismissNotification } = useBadges(
-    ghStats,
-    contributions,
-    attestations,
-    userProjects,
-  );
+  const badges = useBadges(user?.id);
+  const { newlyUnlockedBadge, dismissNotification } = badges;
 
   const loading = syncLoading || bookmarksLoading;
 
@@ -574,12 +568,7 @@ const ProfilePageNew = () => {
 
               {/* Badges Section */}
               <div className="mb-6 sm:mb-8">
-                <BadgesSection
-                  stats={contributionStats}
-                  contributions={contributions}
-                  attestations={attestations}
-                  projects={userProjects}
-                />
+                <BadgesSection key={user.id} summary={badges} />
               </div>
 
               {/* Contribution Stats Grid */}

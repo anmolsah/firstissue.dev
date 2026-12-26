@@ -1319,6 +1319,44 @@ git push origin main
 
 ---
 
+## From an easy issue to a first pull request
+
+[Read this guide](https://firstissue.dev/docs/finding-issues/first-contribution-plan)
+
+## How do I start if I don't know a programming language?
+
+Try asking FirstMate for “easy documentation issues” or “beginner issues in community projects.” A useful first contribution might be fixing a broken setup command, checking a code example, or adding a missing troubleshooting step. Choose a problem you can reproduce and describe in one sentence.
+
+If you know a language, ask for it by name. “Find beginner Python issues” is a useful start. Narrow the results with “only trusted repos” or ask for “more”. Community projects, startup organizations, trusted repositories and trending issues are different ways to find work. Popularity alone tells you little about difficulty.
+
+## How do I choose between two good first issues?
+
+Read each issue and the repository's CONTRIBUTING guide. Prefer the one where you can answer all three questions.
+
+1. What is the smallest example that shows the problem?
+2. What should change for the user?
+3. What command, screenshot or example would show that the fix works?
+
+A ticket asking for a sample configuration to match a documented option is usually easier to verify than one asking for an entire settings redesign. If both issues look unclear, ask a focused question or choose another.
+
+## Is the issue available?
+
+Open the latest issue thread. Check the state, assignees, linked pull requests and recent comments. Search open pull requests for the issue number. Zero comments alone does not establish availability. Some projects welcome a direct pull request. Others require assignment or a maintainer's approval.
+
+If the project asks for a comment, adapt this example.
+
+> I reproduced the missing setup step on a clean checkout. I can update the example and test it on a second checkout. Is anyone already working on this?
+
+## What do I do after choosing an issue?
+
+Open the exact issue inside FirstIssue.dev and review its Contribution Kit. Compare suggested commands and paths with the repository's current documentation. Use the project's required runtime and package manager. Keep secrets out of examples, logs and commits.
+
+Run the documented test or example before making changes. Record what fails. Make one focused change and repeat the same check. Review the staged changes with `git diff --cached` and follow the project's pull request template. Include the issue number, what changed, how you checked it and anything you could not verify.
+
+If another contributor already opened a fix, offer to reproduce or test it. A useful review can be a contribution too.
+
+---
+
 ## Evaluating Projects
 
 [Read this guide](https://firstissue.dev/docs/finding-issues/project-evaluation)
@@ -3639,6 +3677,35 @@ git push origin <your-branch>
 
 > [!INFO] Patience is Key
 > Remember that most maintainers are volunteers with day jobs. Give them time to respond, especially on weekends and holidays.
+
+---
+
+## When a first pull request fails checks or needs changes
+
+[Read this guide](https://firstissue.dev/docs/troubleshooting/first-pr-checks-and-review)
+
+## My pull request has a red check. Where do I start?
+
+Open the failed job and find the first failed step. A final exit code gives much less information than the first error. Save the job name, the failing command and a few relevant lines. Remove credentials, private URLs and personal information before asking for help.
+
+- **Waiting for approval** means the workflow or deployment may need a maintainer's permission. Ask politely if they need anything from you. Never request secrets or elevated access.
+- **Dependency installation failed** means the test might never have started. Compare the runtime and package manager with the lockfile and CI configuration.
+- **Formatting or lint failure** usually points to a file and line. Run the project's documented check. Review the diff before committing automatic fixes.
+- **Test failed** means you should compare the expected result, actual result and smallest input that reproduces the failure. Run the same test on an unchanged checkout if you suspect a pre-existing problem.
+
+## How do I respond to requested changes?
+
+Read every comment before editing. If an instruction is ambiguous, restate the behavior you intend to implement and ask whether it meets the maintainer's goal. Separate unrelated suggestions into a follow-up issue if the maintainer agrees.
+
+Check your branch with `git status --short --branch`. Update the same pull request branch, run the focused check again, and push a new commit following the repository's contribution policy. Avoid rewriting public history unless the project specifically requests it.
+
+A useful reply names the change and the evidence.
+
+> I added a test for an empty search result. It failed before the fix and now passes. I also ran the search tests locally. I couldn't reproduce the Windows job, so I will check the next CI run.
+
+## What if my pull request has no response?
+
+Read the project's review guidelines, check whether maintainers asked for changes, and make sure the pull request is ready for review. Follow the project's normal waiting period. Send one concise follow-up with a link and any new evidence. Avoid tagging multiple unrelated maintainers.
 
 ---
 

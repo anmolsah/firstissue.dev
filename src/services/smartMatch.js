@@ -12,9 +12,13 @@ import { fetchUserAffinitySignals } from './userSignals';
 
 const LOCAL_PREFS_KEY = 'firstissue_smart_match_prefs_v1';
 
-function getLocalPreferences() {
+function preferenceKey(userId) {
+  return userId ? `${LOCAL_PREFS_KEY}:${userId}` : LOCAL_PREFS_KEY;
+}
+
+function getLocalPreferences(userId) {
   try {
-    const raw = localStorage.getItem(LOCAL_PREFS_KEY);
+    const raw = localStorage.getItem(preferenceKey(userId));
     if (!raw) return null;
     return normalizeSmartMatchPreferences(JSON.parse(raw));
   } catch {
@@ -22,10 +26,10 @@ function getLocalPreferences() {
   }
 }
 
-function setLocalPreferences(prefs) {
+function setLocalPreferences(userId, prefs) {
   try {
     if (prefs) {
-      localStorage.setItem(LOCAL_PREFS_KEY, JSON.stringify(prefs));
+      localStorage.setItem(preferenceKey(userId), JSON.stringify(prefs));
     }
   } catch {
     // ignore storage quota errors
@@ -48,17 +52,17 @@ export async function fetchSmartMatchPreferences(userId) {
 
     if (error) {
       // Column may not exist prior to migration — fall back cleanly
-      return getLocalPreferences();
+      return getLocalPreferences(userId);
     }
 
     const normalized = normalizeSmartMatchPreferences(data?.smart_match_preferences);
     if (normalized) {
-      setLocalPreferences(normalized);
+      setLocalPreferences(userId, normalized);
       return normalized;
     }
     return null;
   } catch {
-    return getLocalPreferences();
+    return getLocalPreferences(userId);
   }
 }
 
@@ -73,7 +77,7 @@ export async function saveSmartMatchPreferences(userId, rawPreferences) {
   });
   if (!normalized) throw new Error('Select at least one technology in your stack');
 
-  setLocalPreferences(normalized);
+  setLocalPreferences(userId, normalized);
 
   if (userId) {
     try {
@@ -139,15 +143,15 @@ export async function fetchCandidateIssues(languages, token, preferredLabels, fo
     });
 
     if (error) throw error;
-    if (data?.error) throw new Error(data.error);
+    if (data?.error || !Array.isArray(data?.issues)) throw new Error(data?.error || "Invalid issue response");
 
     return {
-      issues: data?.issues || [],
+      issues: data.issues,
       widened: Boolean(data?.widened),
     };
   } catch (error) {
     console.error('Error fetching candidate issues:', error);
-    return { issues: [], widened: false };
+    return { issues: [], widened: false, unavailable: true };
   }
 }
 
@@ -317,16 +321,13 @@ export async function getAIMatchedIssues(userProfile, candidateIssues) {
       let details = error.message || 'Unknown error';
       let bodyJson = null;
       try {
-        if (error.context?.body) {
-          const reader = error.context.body.getReader();
-          const { value } = await reader.read();
-          const bodyText = new TextDecoder().decode(value);
-          bodyJson = JSON.parse(bodyText);
+        if (error.context?.json) {
+          bodyJson = await error.context.json();
           details = bodyJson.details || bodyJson.error || details;
         }
       } catch { /* ignore parse errors */ }
 
-      if (bodyJson?.code === 'SMART_MATCH_QUOTA_EXCEEDED' || error.context?.status === 429) {
+      if (bodyJson?.code === 'SMART_MATCH_QUOTA_EXCEEDED') {
         return {
           matches: [],
           limited: false,
@@ -338,6 +339,11 @@ export async function getAIMatchedIssues(userProfile, candidateIssues) {
         };
       }
 
+      if ([401, 403, 429].includes(error.context?.status)) {
+        return { blocked: true, errorMessage: error.context.status === 429
+          ? 'Smart Match is temporarily rate limited. Please try again shortly.'
+          : 'Please sign in again to run Smart Match.' };
+      }
       console.error('Smart Match edge function error:', details);
       throw new Error(`AI matching failed: ${details}`);
     }
@@ -417,20 +423,15 @@ export async function runSmartMatch(
     ? mapPreferencesToSearchLabels(preferences)
     : preferredLabels;
 
-  // Step 3: Query indexed_issues FIRST (fast, SQL-filtered, zero GitHub rate limits),
-  // then supplement with live GitHub search per language
-  const indexedCandidates = await fetchIndexedCandidateIssues(
-    searchLanguages,
-    preferences?.stack?.length ? preferences.stack : userProfile.techStack,
-    searchLabels
-  );
-
-  const liveResult = await fetchCandidateIssues(
-    searchLanguages,
-    token,
-    searchLabels,
-    forceRefresh
-  );
+  // Fetch independently but keep indexed candidates first when merging.
+  const [indexedCandidates, liveResult] = await Promise.all([
+    fetchIndexedCandidateIssues(
+      searchLanguages,
+      preferences?.stack?.length ? preferences.stack : userProfile.techStack,
+      searchLabels
+    ),
+    fetchCandidateIssues(searchLanguages, token, searchLabels, forceRefresh),
+  ]);
   const liveCandidates = liveResult.issues || [];
   const widened = Boolean(liveResult.widened);
 
@@ -441,6 +442,9 @@ export async function runSmartMatch(
     if (!key || seenUrls.has(key)) continue;
     seenUrls.add(key);
     rawCandidates.push(item);
+  }
+  if (rawCandidates.length === 0 && liveResult.unavailable) {
+    throw new Error('Issue search is temporarily unavailable. Please retry.');
   }
   if (rawCandidates.length === 0) throw new Error('No candidate issues found');
 
@@ -471,8 +475,9 @@ export async function runSmartMatch(
   if (preRankedCandidates.length === 0) throw new Error('No candidate issues found');
 
   // Step 5: Send only the top 20 pre-ranked candidates to xAI Grok for explanation & final ordering
-  const { matches, limited, totalAvailable, quota, quotaExceeded, errorMessage, failed } =
+  const { matches, limited, totalAvailable, quota, quotaExceeded, errorMessage, failed, blocked } =
     await getAIMatchedIssues(userProfile, preRankedCandidates);
+  if (blocked) throw new Error(errorMessage);
 
   // Never bypass server-enforced free-tier quota with deterministic fallback
   if (quotaExceeded) {

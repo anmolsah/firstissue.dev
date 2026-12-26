@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
-import { ownerCredential } from '../services/badgeCredentials';
+import { badgeSummaryKey, ownerCredential } from '../services/badgeCredentials';
 import BadgeShareModal from './BadgeShareModal';
 
 export default function BadgeActions({ badge, profile = false }) {
   const { user, loading } = useAuth();
+  const actionsRef = useRef(null);
   if (loading) return null;
   if (!user) {
     return (
@@ -16,10 +18,15 @@ export default function BadgeActions({ badge, profile = false }) {
       </Link>
     );
   }
-  return <OwnerActions key={user.id + badge.id} badge={badge} profile={profile} />;
+  return (
+    <div ref={actionsRef} role="group" aria-label="Badge actions" tabIndex={-1}>
+      <OwnerActions key={user.id + badge.id} userId={user.id} badge={badge} profile={profile} actionsRef={actionsRef} />
+    </div>
+  );
 }
 
-function OwnerActions({ badge, profile }) {
+function OwnerActions({ badge, profile, userId, actionsRef }) {
+  const queryClient = useQueryClient();
   const [status, setStatus] = useState(null);
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -36,11 +43,26 @@ function OwnerActions({ badge, profile }) {
     return () => { active = false; };
   }, [badge.id, refresh]);
 
+  const checking = !error && !status;
+
+  useLayoutEffect(() => {
+    // Only a user-requested refresh replaces a focused control. Leave initial load alone.
+    if (!refresh) return;
+    const actions = actionsRef.current;
+    if (checking) {
+      actions.focus({ preventScroll: true });
+    } else if (document.activeElement === actions) {
+      // Do not take focus back if the user moved on while the request was pending.
+      actions.querySelector('button:enabled')?.focus({ preventScroll: true });
+    }
+  }, [actionsRef, checking, refresh]);
+
   function reload() {
     setOpen(false);
     setStatus(null);
     setError('');
     setRefresh(n => n + 1);
+    queryClient.invalidateQueries({ queryKey: badgeSummaryKey(userId) });
   }
 
   async function startSharing() {

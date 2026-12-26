@@ -61,13 +61,14 @@ export async function linkedIssuesByPR(prs: PullRequest[], token?: string) {
           const url = normalizeGitHubUrl(node.url);
           const page = node.closingIssuesReferences;
           if (node.id !== first.id || !/\/pull\/\d+$/.test(url) ||
-              expected.get(node.id) !== url || !Array.isArray(page?.nodes)) break;
+              expected.get(node.id) !== url || !Array.isArray(page?.nodes) ||
+              typeof page.pageInfo?.hasNextPage !== "boolean") break;
           for (const issue of page.nodes) {
-            if (!issue?.url) throw new Error("Incomplete issue reference");
+            if (!normalizeGitHubUrl(issue?.url)) throw new Error("Incomplete issue reference");
             const target = issueUrl(issue.url);
             if (target) targets.add(target);
           }
-          if (!page.pageInfo?.hasNextPage) {
+          if (!page.pageInfo.hasNextPage) {
             links.set(node.id, [...targets]);
             break;
           }
@@ -95,14 +96,15 @@ export async function loadUserDiscoverySignals(client: any, userId: string): Pro
         .eq("user_id", userId)
         .order("created_at").order(clicks ? "id" : "issue_url").range(offset, offset + size - 1);
       if (error) throw error;
-      for (const row of data || []) {
+      if (!Array.isArray(data)) throw new Error("Incomplete discovery history. Please retry.");
+      for (const row of data) {
         if (clicks && !["title_click", "title_link", "view_issue", "external_link", "similar_issue_click"].includes(row.action)) continue;
         const url = issueUrl(row.issue_url);
         if (url && row.created_at) signals.push({
           issue_url: url, created_at: row.created_at, via, source: row.source,
         });
       }
-      if (!data || data.length < size) return signals;
+      if (data.length < size) return signals;
     }
   }
   // Missing history is unknown, never proof of no prior discovery.

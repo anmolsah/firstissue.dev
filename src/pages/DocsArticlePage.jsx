@@ -50,15 +50,41 @@ const DocsArticlePage = () => {
 
   const articleId = `${section}/${article}`;
 
+  const fetchVotes = React.useCallback(async (signal) => {
+    try {
+      const { data, error } = await supabase
+        .from("docs_feedback")
+        .select("vote_type")
+        .eq("article_id", articleId);
+      if (signal?.aborted) return;
+
+      if (error) throw error;
+
+      const stats = data.reduce(
+        (acc, curr) => {
+          if (curr.vote_type === "up") acc.up++;
+          if (curr.vote_type === "down") acc.down++;
+          return acc;
+        },
+        { up: 0, down: 0 },
+      );
+      setVoteStats(stats);
+    } catch (error) {
+      console.error("Error fetching votes:", error);
+    }
+  }, [articleId]);
+
   useEffect(() => {
     setVote(null);
     setVoteStats({ up: 0, down: 0 });
     setVotingType(null);
 
-    fetchVotes();
+    const controller = new AbortController();
+    fetchVotes(controller.signal);
     const savedVote = localStorage.getItem(`docs-vote-${articleId}`);
     if (savedVote) setVote(savedVote);
-  }, [articleId]);
+    return () => controller.abort();
+  }, [articleId, fetchVotes]);
 
   useEffect(() => {
     if (currentArticle) {
@@ -115,29 +141,6 @@ const DocsArticlePage = () => {
 
     return () => observer.disconnect();
   }, [currentArticle]);
-
-  const fetchVotes = async () => {
-    try {
-      const { data, error } = await supabase
-        .from("docs_feedback")
-        .select("vote_type")
-        .eq("article_id", articleId);
-
-      if (error) throw error;
-
-      const stats = data.reduce(
-        (acc, curr) => {
-          if (curr.vote_type === "up") acc.up++;
-          if (curr.vote_type === "down") acc.down++;
-          return acc;
-        },
-        { up: 0, down: 0 },
-      );
-      setVoteStats(stats);
-    } catch (error) {
-      console.error("Error fetching votes:", error);
-    }
-  };
 
   const handleVote = async (type) => {
     if (votingType) return;

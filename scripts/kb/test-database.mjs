@@ -33,12 +33,20 @@ try {
   `);
   await db.exec(await migration('20261222_safe_kb_sync'));
   await db.exec(await readFile(new URL('./audit-sources.sql', import.meta.url), 'utf8'));
+  const preservation = await migration('20261229_preserve_external_kb');
+  await db.exec(preservation);
+  const history = async () => (await db.query('select content from kb_private.external_history order by content')).rows.map(r => r.content);
+  const pins = async () => (await db.query('select * from public.kb_external_pins()')).rows;
   await db.exec('set role anon');
+  await assert.rejects(history(), /permission denied/);
+  await assert.rejects(pins(), /permission denied/);
   await assert.rejects(sources(), /permission denied/);
   await assert.rejects(db.query("select * from match_kb_chunks_hybrid('test',null)"), /permission denied/);
   await assert.rejects(db.query('select * from match_kb_chunks(null,0,1)'), /permission denied/);
   await db.exec('set role authenticated');
   assert.deepEqual(await sources(), [url]);
+  await assert.rejects(history(), /permission denied/);
+  await assert.rejects(pins(), /permission denied/);
   await assert.rejects(sync([guide]), /permission denied/);
   await assert.rejects(external({ ...guide, source: url }), /permission denied/);
   await assert.rejects(db.query('select * from kb_source_inventory'), /permission denied/);
@@ -54,7 +62,17 @@ try {
   await assert.rejects(external({ ...bad, source: url }), /dimensions/);
   assert.deepEqual(await sources(), [doc.source, source, url, 'private.md']);
   assert.equal((await db.query('select content from kb_chunks where source=$1', [url])).rows[0].content, 'Preserve');
-  await external({ ...guide, source: url });
+  await db.exec('reset role');
+  assert.deepEqual(await history(), []); // failed vector insertion rolled back the archive too
+  await db.exec('set role service_role');
+  await assert.rejects(history(), /permission denied/);
+  await assert.rejects(external({ ...guide, source: url, expected_digest: null, expected_count: 0 }), /changed during/);
+  await external({ ...guide, source: url, expected_digest: null, expected_count: 1 });
+  await assert.rejects(external({ ...guide, source: url, expected_digest: null, expected_count: 1 }), /changed during/);
+  await external({ ...guide, source: url, expected_digest: guide.digest, expected_count: 1 });
+  await db.exec('reset role');
+  assert.deepEqual(await history(), ['Preserve']);
+  await db.exec('set role service_role');
   await db.exec('set role authenticated');
   assert.deepEqual(await sources(), [doc.source, source, url]);
   const results = await db.query("select source from match_kb_chunks_hybrid('history',null)");
@@ -63,7 +81,24 @@ try {
   await db.exec('set role service_role');
   await sync([], [source]);
   assert.deepEqual(await sources(), [doc.source, url, 'private.md']);
-  console.log('KB database tests passed for permissions, search, legacy cleanup, isolation and rollback.');
+  // Substitute a synthetic fingerprint in the disposable database only.
+  await db.exec('reset role');
+  const pinHash = (await db.query("select encode(sha256(convert_to('History test','UTF8')), 'hex') as hash")).rows[0].hash;
+  await db.exec(preservation.replace(/'[a-f0-9]{64}'/, "'" + pinHash + "'"));
+  await db.exec('set role service_role');
+  const git = { ...guide, source: 'https://git-scm.com/docs/git-merge' };
+  await external(git);
+  assert.equal((await pins()).length, 1);
+  const updated = { ...chunk, content: 'New examples' };
+  await assert.rejects(external({ ...git, chunks: [updated] }), /protected knowledge/);
+  await external({ ...git, chunks: [updated, chunk] });
+  assert.equal((await pins()).length, 1);
+  await external(git);
+  await external({ ...git, chunks: [updated, chunk] });
+  await external(git);
+  await db.exec('reset role');
+  assert.deepEqual(await history(), ['New examples', 'Preserve']);
+  console.log('KB database tests passed for permissions, search, archival, stale writes, pins, isolation and rollback.');
 } catch (error) {
   console.error(error.message, error.where || '', error.position || '', error.stack?.split('\n').slice(-3));
   process.exitCode = 1;

@@ -62,7 +62,7 @@ function Verification({ id }) {
               Credential issued <time dateTime={issued.toISOString()}>{issued.toLocaleDateString('en-US', {
                 year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
               })}</time>
-              <p className="font-mono mt-2 break-all">{id}</p>
+              <p className="mt-2">Credential ID <span className="font-mono break-all select-all">{id}</span></p>
             </div>
           </>
         )}

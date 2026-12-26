@@ -19,8 +19,8 @@ const FEATURED_BADGES = ALL_BADGES.filter((badge) =>
 
 // Maintainer-reported milestones. These are lower bounds, not live counters.
 const milestones = [
-  ["buddy", "3,000", "People using FirstIssue.dev"],
-  ["cabin", "25", "Community projects submitted"],
+  ["buddy", "3,000", "Developers using FirstIssue.dev"],
+  ["cabin", "30", "Community projects submitted"],
   ["balloon", "100", "PRs merged by new users"],
 ];
 
@@ -73,7 +73,7 @@ const LandingPage = () => {
           <h2 className="text-3xl sm:text-4xl font-bold">Meet FirstMate</h2>
           <p className="text-subtle mt-3 max-w-xl">Ask how to set up a project, understand a failing test, or work through a merge conflict.</p>
         </div>
-        <Link className="valley-button" to="/firstmate">Ask FirstMate <ArrowRight size={18}/></Link>
+        <Link className="valley-button" to="/firstmate">Ask FirstMate <ArrowRight size={18} /></Link>
       </section>
       {/* Interactive Community Contribution Tree */}
       <div id="user-count-section">

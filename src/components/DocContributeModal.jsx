@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   X,
   Copy,
@@ -42,7 +42,9 @@ git status
 `;
 
 const DocContributeModal = ({ isOpen, onClose, section, article }) => {
-  const [copiedKey, setCopiedKey] = useState(null);
+  const [copyStatus, setCopyStatus] = useState(null);
+  const attemptRef = useRef(0);
+  const timerRef = useRef(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -52,6 +54,16 @@ const DocContributeModal = ({ isOpen, onClose, section, article }) => {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [isOpen, onClose]);
+
+  // Closing the dialog drops any pending copy result.
+  useEffect(() => {
+    if (!isOpen) return;
+    return () => {
+      attemptRef.current += 1;
+      clearTimeout(timerRef.current);
+      setCopyStatus(null);
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -71,11 +83,31 @@ git add firstissue-doc/
 git commit -m "docs(${section}): improve ${article}"
 git push -u origin docs/${section}-${article}`;
 
-  const copyText = (text, key) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2000);
+  const copyText = async (text, key) => {
+    const attempt = ++attemptRef.current;
+    clearTimeout(timerRef.current);
+    setCopyStatus(null);
+
+    let ok = true;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      ok = false;
+    }
+    if (attempt !== attemptRef.current) return;
+
+    setCopyStatus({ key, ok });
+    if (ok) timerRef.current = setTimeout(() => setCopyStatus(null), 2000);
   };
+
+  const isCopied = (key) => copyStatus?.key === key && copyStatus.ok;
+
+  const renderCopyError = (key) =>
+    copyStatus?.key === key && !copyStatus.ok ? (
+      <p role="alert" className="text-[11px] text-ink">
+        Copy failed. Try again, or select the text below and copy it manually.
+      </p>
+    ) : null;
 
   return (
     <div
@@ -163,7 +195,7 @@ git push -u origin docs/${section}-${article}`;
                 onClick={() => copyText(prCommands, "pr-cmds")}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-surface hover:bg-wash border border-line rounded-[10px] text-[11px] font-mono text-subtle hover:text-ink transition-colors cursor-pointer"
               >
-                {copiedKey === "pr-cmds" ? (
+                {isCopied("pr-cmds") ? (
                   <>
                     <Check className="w-3 h-3 text-positive" />
                     <span className="text-positive">Copied</span>
@@ -176,6 +208,7 @@ git push -u origin docs/${section}-${article}`;
                 )}
               </button>
             </div>
+            {renderCopyError("pr-cmds")}
 
             <ol className="list-decimal pl-4 space-y-1.5 text-subtle leading-relaxed">
               <li>
@@ -218,7 +251,7 @@ git push -u origin docs/${section}-${article}`;
                 onClick={() => copyText(DOC_ARTICLE_TEMPLATE, "template")}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-surface hover:bg-wash border border-line rounded-[10px] text-[11px] font-mono text-subtle hover:text-ink transition-colors cursor-pointer"
               >
-                {copiedKey === "template" ? (
+                {isCopied("template") ? (
                   <>
                     <Check className="w-3 h-3 text-positive" />
                     <span className="text-positive">Copied</span>
@@ -231,6 +264,7 @@ git push -u origin docs/${section}-${article}`;
                 )}
               </button>
             </div>
+            {renderCopyError("template")}
 
             <pre className="p-3 bg-surface border border-hairline rounded-[10px] font-mono text-[11px] text-ink/90 overflow-x-auto leading-relaxed max-h-56 overflow-y-auto">
               <code>{DOC_ARTICLE_TEMPLATE}</code>

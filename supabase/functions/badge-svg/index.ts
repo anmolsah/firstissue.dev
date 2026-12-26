@@ -1,3 +1,4 @@
+import { totalImpactPoints } from "../_shared/impactScore.js";
 // Supabase Edge Function: badge-svg
 // Public, embeddable Proof of Work badge (README / anywhere via <img>).
 // Deploy: supabase functions deploy badge-svg
@@ -27,6 +28,7 @@ interface BadgeStats {
   totalImpact: number;
   topLanguage: string | null;
   tier: string;
+  scoreVersion?: number;
 }
 
 // XML-escape text destined for SVG (usernames/names can contain &, <, >, ").
@@ -132,23 +134,40 @@ serve(async (req: Request) => {
     // 1. Resolve the profile by github_username.
     const { data: profile, error: profileError } = await admin
       .from("profiles")
-      .select("id, name, github_username, badge_stats")
+      .select("id, name, github_username, badge_stats, badge_stats_frozen_at")
       .eq("github_username", username)
       .maybeSingle();
 
-    if (profileError || !profile) {
+    if (profileError) throw profileError;
+    if (!profile) {
       return svgResponse(fallbackSvg(`@${username} isn't on FirstIssue yet`));
     }
 
-    // 2. Compute LIVE stats from the user's attestations.
-    const { data: attestations } = await admin
-      .from("user_attestations")
-      .select("impact_score, primary_language")
-      .eq("user_id", profile.id);
+    const supporter = await isActiveSupporter(admin, profile.id, true);
+    const frozen: BadgeStats | null = supporter ? null : profile.badge_stats;
+    const render = style === "flat" ? flatSvg : cardSvg;
+    if (frozen?.scoreVersion === 1) return svgResponse(render(frozen));
 
-    const rows = attestations || [];
+    // Recalculate legacy snapshots at their original cutoff, never from later PRs.
+    // If the historical set cannot be reconstructed, retain its aggregate ceiling.
+    if (frozen) {
+      let totalImpact = Math.min(frozen.totalImpact, 100 * frozen.prCount);
+      if (profile.badge_stats_frozen_at) {
+        const { data, error } = await admin.from("user_attestations")
+          .select("impact_score").eq("user_id", profile.id)
+          .lte("created_at", profile.badge_stats_frozen_at);
+        if (!error && data && data.length === frozen.prCount) {
+          totalImpact = totalImpactPoints(data);
+        }
+      }
+      return svgResponse(render({ ...frozen, totalImpact, tier: tierFor(totalImpact, frozen.prCount) }));
+    }
+
+    const { data: rows, error } = await admin.from("user_attestations")
+      .select("impact_score, primary_language").eq("user_id", profile.id);
+    if (error || !rows) throw new Error("Proofs unavailable");
     const prCount = rows.length;
-    const totalImpact = rows.reduce((acc: number, r: any) => acc + (r.impact_score || 0), 0);
+    const totalImpact = totalImpactPoints(rows);
 
     // Modal (most common) primary language.
     const langCounts = new Map<string, number>();
@@ -163,6 +182,7 @@ serve(async (req: Request) => {
     }
 
     const live: BadgeStats = {
+      scoreVersion: 1,
       username: profile.github_username,
       name: profile.name,
       prCount,
@@ -171,29 +191,13 @@ serve(async (req: Request) => {
       tier: tierFor(totalImpact, prCount),
     };
 
-    // 3. Gating: supporters get live + fresh snapshot; others get the frozen
-    //    snapshot (seeded once if none exists yet).
-    const supporter = await isActiveSupporter(admin, profile.id);
-    let stats: BadgeStats = live;
-
-    if (supporter) {
-      await admin
-        .from("profiles")
-        .update({ badge_stats: live, badge_stats_frozen_at: new Date().toISOString() })
-        .eq("id", profile.id);
-    } else if (profile.badge_stats) {
-      stats = profile.badge_stats as BadgeStats;
-    } else {
-      // First ever render for a free user: seed and freeze at current numbers.
-      await admin
-        .from("profiles")
-        .update({ badge_stats: live, badge_stats_frozen_at: new Date().toISOString() })
-        .eq("id", profile.id);
-      stats = live;
-    }
-
-    const svg = style === "flat" ? flatSvg(stats) : cardSvg(stats);
-    return svgResponse(svg);
+    // Supporters refresh the snapshot. Free accounts seed it only once.
+    const write = admin.from("profiles")
+      .update({ badge_stats: live, badge_stats_frozen_at: new Date().toISOString() })
+      .eq("id", profile.id);
+    const result = await (supporter ? write : write.is("badge_stats", null));
+    if (result.error) throw result.error;
+    return svgResponse(render(live));
   } catch (error) {
     console.error("[badge-svg] Internal error:", error);
     return svgResponse(fallbackSvg("Badge temporarily unavailable"), 60);

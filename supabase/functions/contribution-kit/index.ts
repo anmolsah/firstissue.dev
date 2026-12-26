@@ -114,12 +114,18 @@ function githubHeaders(ghToken?: string): Record<string, string> {
 
 // ── Upstash Redis helpers (README/CONTRIBUTING/tree cached to spare the ──
 // GitHub rate limit; identical to the pattern in github-data).
+function boundedFetch(url: string, options: RequestInit) {
+  const timeout = url.startsWith("https://api.x.ai/") ? 35000
+    : url.startsWith(GITHUB_API_BASE) ? 5000 : 1500;
+  return fetch(url, { ...options, signal: AbortSignal.timeout(timeout) });
+}
+
 async function redisGet(key: string) {
   const url = Deno.env.get("UPSTASH_REDIS_REST_URL");
   const token = Deno.env.get("UPSTASH_REDIS_REST_TOKEN");
   if (!url || !token) return null;
   try {
-    const res = await fetch(url, {
+    const res = await boundedFetch(url, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify(["GET", key]),
@@ -137,7 +143,7 @@ async function redisSet(key: string, value: unknown, ex: number) {
   const token = Deno.env.get("UPSTASH_REDIS_REST_TOKEN");
   if (!url || !token) return;
   try {
-    await fetch(url, {
+    await boundedFetch(url, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify(["SET", key, JSON.stringify(value), "EX", ex]),
@@ -158,7 +164,7 @@ async function fetchRepoDoc(repo: string, kind: "readme" | "contributing", ghTok
   let text = "";
   try {
     if (kind === "readme") {
-      const res = await fetch(`${GITHUB_API_BASE}/repos/${repo}/readme`, { headers });
+      const res = await boundedFetch(`${GITHUB_API_BASE}/repos/${repo}/readme`, { headers });
       if (res.ok) {
         const json = await res.json();
         if (json.content) text = decodeBase64Utf8(json.content);
@@ -172,7 +178,7 @@ async function fetchRepoDoc(repo: string, kind: "readme" | "contributing", ghTok
         "CONTRIBUTING",
       ];
       for (const path of candidates) {
-        const res = await fetch(`${GITHUB_API_BASE}/repos/${repo}/contents/${path}`, { headers });
+        const res = await boundedFetch(`${GITHUB_API_BASE}/repos/${repo}/contents/${path}`, { headers });
         if (res.ok) {
           const json = await res.json();
           if (json.content) {
@@ -223,14 +229,14 @@ async function fetchRepoTree(repo: string, ghToken?: string): Promise<RepoTreeCa
   let treeJson: { tree?: Array<{ path?: string; type?: string }>; truncated?: boolean } | null = null;
 
   try {
-    let res = await fetch(`${GITHUB_API_BASE}/repos/${repo}/git/trees/HEAD?recursive=1`, { headers });
+    let res = await boundedFetch(`${GITHUB_API_BASE}/repos/${repo}/git/trees/HEAD?recursive=1`, { headers });
     if (!res.ok) {
-      const repoRes = await fetch(`${GITHUB_API_BASE}/repos/${repo}`, { headers });
+      const repoRes = await boundedFetch(`${GITHUB_API_BASE}/repos/${repo}`, { headers });
       if (repoRes.ok) {
         const repoJson = await repoRes.json();
         if (repoJson?.default_branch) {
           defaultBranch = String(repoJson.default_branch);
-          res = await fetch(
+          res = await boundedFetch(
             `${GITHUB_API_BASE}/repos/${repo}/git/trees/${encodeURIComponent(defaultBranch)}?recursive=1`,
             { headers },
           );
@@ -293,7 +299,7 @@ async function fetchRepoManifest(
 
   let manifest: { file: string; content: string } | null = null;
   try {
-    const res = await fetch(`${GITHUB_API_BASE}/repos/${repo}/contents/${targetFile}`, {
+    const res = await boundedFetch(`${GITHUB_API_BASE}/repos/${repo}/contents/${targetFile}`, {
       headers: githubHeaders(ghToken),
     });
     if (res.ok) {
@@ -335,7 +341,7 @@ async function fetchLiveIssueDetails(
   ghToken?: string,
 ): Promise<LiveIssueDetails | null> {
   try {
-    const res = await fetch(`${GITHUB_API_BASE}/repos/${repo}/issues/${issueNumber}`, {
+    const res = await boundedFetch(`${GITHUB_API_BASE}/repos/${repo}/issues/${issueNumber}`, {
       headers: githubHeaders(ghToken),
     });
     if (!res.ok) return null;
@@ -506,7 +512,7 @@ async function callGrok(systemPrompt: string, userPrompt: string, maxTokens: num
   const XAI_API_KEY = Deno.env.get("XAI_API_KEY");
   if (!XAI_API_KEY) throw new Error("xAI API key not configured");
 
-  const res = await fetch("https://api.x.ai/v1/chat/completions", {
+  const res = await boundedFetch("https://api.x.ai/v1/chat/completions", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${XAI_API_KEY}`,
@@ -535,8 +541,18 @@ async function callGrok(systemPrompt: string, userPrompt: string, maxTokens: num
   return parseJsonResponse(content);
 }
 
+const textField = (value: unknown) => typeof value === "string" && !!value.trim();
+const textList = (value: unknown) => Array.isArray(value) && value.every(textField);
+
+function validKit(kit: any) {
+  return textField(kit?.summary) && textList(kit.setupSteps) && kit.setupSteps.length > 0 &&
+    textField(kit.claimComment) && textField(kit.prDescription) && textList(kit.gotchas) &&
+    Array.isArray(kit.filesToTouch) && kit.filesToTouch.every((f: any) => textField(f?.path) && textField(f.reason));
+}
+
 serve(async (req: Request) => {
   const usage = new AIUsage();
+  let release: (() => Promise<void>) | undefined;
   const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -606,6 +622,11 @@ ${diff.slice(0, 12000)}
 
       try {
         const review = await callGrok(reviewSystem, reviewUser, 2000);
+        if (!["likely-accept", "needs-work", "likely-reject"].includes(review?.verdict) ||
+          !textField(review.summary) || !Array.isArray(review.findings) ||
+          !review.findings.every((f: any) => ["low", "medium", "high"].includes(f?.severity) && textField(f.note))) {
+          throw new Error("Invalid review");
+        }
         return jsonResponse({ review }, 200, corsHeaders);
       } catch (e) {
         console.error("[contribution-kit] Review failed");
@@ -618,23 +639,28 @@ ${diff.slice(0, 12000)}
     // ─────────────────────────────────────────────────────────────
     const { repo, issueNumber, issueTitle, issueBody, issueUrl } = body;
     const parsedNumber = Number(issueNumber);
-    if (!repo || !REPO_SLUG_REGEX.test(String(repo)) || !Number.isInteger(parsedNumber) || parsedNumber <= 0 || !issueUrl) {
+    if (typeof repo !== "string" || !REPO_SLUG_REGEX.test(repo) || !Number.isInteger(parsedNumber) ||
+        parsedNumber <= 0 || parsedNumber > 2147483647 || typeof issueUrl !== "string" ||
+        issueUrl.split(/[?#]/)[0].replace(/\/$/, "").toLowerCase() !== `https://github.com/${repo.toLowerCase()}/issues/${parsedNumber}`) {
       return jsonResponse({ error: "Missing or invalid repo, issueNumber, or issueUrl" }, 400, corsHeaders);
     }
 
-    // 1. Serve from cache if this user already generated this issue's kit.
-    //    A cache hit does NOT consume a monthly credit.
-    const { data: cachedRow } = await admin
-      .from("contribution_kits")
-      .select("kit")
-      .eq("user_id", user.id)
-      .eq("repo", repo)
-      .eq("issue_number", parsedNumber)
-      .maybeSingle();
-
-    if (cachedRow?.kit) {
-      return jsonResponse({ kit: cachedRow.kit, cached: true, supporter }, 200, corsHeaders);
+    // Acquire the per-user, per-issue lease before metering or calling providers.
+    const key = { p_user: user.id, p_repo: repo, p_number: parsedNumber, p_request: crypto.randomUUID() };
+    const { data: claim, error: claimError } = await admin.rpc("claim_contribution_kit", key);
+    if (claimError || (!claim?.kit && typeof claim?.claimed !== "boolean")) {
+      return jsonResponse({ error: "Cannot check saved kits right now. Please retry." }, 503, corsHeaders);
     }
+    if (claim.kit) {
+      return jsonResponse({ kit: claim.kit, cached: true, supporter }, 200, corsHeaders);
+    }
+    if (!claim.claimed) {
+      return jsonResponse({ code: "kit_in_progress", error: "This kit is already being prepared. Reopen it shortly." }, 409, corsHeaders);
+    }
+    release = async () => {
+      const { error } = await admin.rpc("finish_contribution_kit", { ...key, p_kit: null, p_title: null });
+      if (error) throw error;
+    };
 
     // 2. Meter free accounts (supporters skip this entirely).
     let quota: { limited: boolean; used?: number; limit?: number; remaining?: number } = { limited: false };
@@ -729,7 +755,7 @@ ${contributing || "(no CONTRIBUTING found)"}`;
     let kit;
     try {
       kit = await callGrok(kitSystem, kitUser, 3000);
-      if (typeof kit?.summary !== "string" || !kit.summary.trim()) throw new Error("Invalid kit");
+      if (!validKit(kit)) throw new Error("Invalid kit");
     } catch (e) {
       console.error("[contribution-kit] Generation failed");
       return jsonResponse({ error: "Kit generation failed. Please try again." }, 502, corsHeaders);
@@ -752,20 +778,14 @@ ${contributing || "(no CONTRIBUTING found)"}`;
         }
       : null;
 
-    // 5. Persist to cache (best-effort — a failure here shouldn't fail the request).
-    const { error: cacheError } = await admin.from("contribution_kits").upsert(
-      {
-        user_id: user.id,
-        repo,
-        issue_number: parsedNumber,
-        issue_url: issueUrl,
-        issue_title: effectiveTitle || null,
-        kit: enrichedKit,
-      },
-      { onConflict: "user_id,repo,issue_number" },
-    );
-    if (cacheError) console.error("[contribution-kit] cache write failed:", cacheError);
-
+    // Charge only after the saved kit can be reopened for free.
+    const { data: saved, error: cacheError } = await admin.rpc("finish_contribution_kit", {
+      ...key, p_kit: enrichedKit, p_title: effectiveTitle || null,
+    });
+    if (cacheError || saved !== true) {
+      return jsonResponse({ error: "Could not save this kit. No credit was used. Please retry." }, 503, corsHeaders);
+    }
+    release = undefined;
     await usage.finish(true, quota);
     return jsonResponse(
       { kit: enrichedKit, cached: false, supporter, quota, issueMeta },
@@ -774,8 +794,9 @@ ${contributing || "(no CONTRIBUTING found)"}`;
     );
   } catch (error) {
     console.error("[contribution-kit] internal error:", error);
-    return jsonResponse({ error: (error as Error).message }, 500, corsHeaders);
+    return jsonResponse({ error: "Contribution Kit temporarily unavailable. Please retry." }, 500, corsHeaders);
   } finally {
     await usage.finish(false);
+    if (release) await release().catch(() => console.warn("[contribution-kit] Claim will expire automatically"));
   }
 });

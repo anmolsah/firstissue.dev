@@ -1,3 +1,4 @@
+import { impactPoints, totalImpactPoints } from "../../supabase/functions/_shared/impactScore.js";
 // Client-side "open-source resume" PDF generator.
 //
 // Builds a clean, one-or-more-page PDF from a user's verified Proof of Work
@@ -31,7 +32,7 @@ export async function generateResumePdf(profile, attestations = []) {
     (a, b) => new Date(b.merged_at || b.created_at) - new Date(a.merged_at || a.created_at),
   );
   const prCount = sorted.length;
-  const totalImpact = sorted.reduce((acc, a) => acc + (a.impact_score || 0), 0);
+  const totalImpact = totalImpactPoints(sorted);
 
   // Top languages (by frequency).
   const langCounts = {};
@@ -126,12 +127,12 @@ export async function generateResumePdf(profile, attestations = []) {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
     doc.setTextColor(...EMERALD);
-    doc.text(`+${a.impact_score || 0} impact`, pageW - M, y, { align: "right" });
+    doc.text(`${impactPoints(a.impact_score)}/100 impact`, pageW - M, y, { align: "right" });
 
     y += 14;
 
     // Title / Headline (wrapped)
-    const displayTitle = a.headline || a.pr_title || "(untitled)";
+    const displayTitle = a.headline ? "AI summary - " + a.headline : a.pr_title || "(untitled)";
     doc.setFont("helvetica", a.headline ? "bold" : "normal");
     doc.setFontSize(a.headline ? 11 : 10);
     doc.setTextColor(...INK);
@@ -147,7 +148,7 @@ export async function generateResumePdf(profile, attestations = []) {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9.5);
       doc.setTextColor(...MUTED);
-      const summaryLines = doc.splitTextToSize(a.impact_summary, pageW - M * 2 - 90);
+      const summaryLines = doc.splitTextToSize((a.headline ? "" : "AI summary - ") + a.impact_summary, pageW - M * 2 - 90);
       doc.text(summaryLines, M, y + titleLines.length * 14 + 2);
       summaryHeight = summaryLines.length * 12 + 6;
     }
@@ -163,7 +164,7 @@ export async function generateResumePdf(profile, attestations = []) {
     doc.setFontSize(8);
     doc.setTextColor(...MUTED);
     doc.text(
-      "Cryptographically verified via firstissue.dev — each entry is a real merged pull request.",
+      "FirstIssue.dev | GitHub pull request records | Impact v1, up to 100 points per proof",
       M,
       pageH - 24,
     );

@@ -40,10 +40,11 @@ try {
   `);
   for (const path of [
     'migrations/20261220_badge_credentials.sql',
-    'tests/badge_credentials.sql',
     'migrations/20260919_create_issue_click_events.sql',
     'migrations/20261221_private_github_and_attribution.sql',
     'tests/github_connections_and_attribution.sql',
+    'migrations/20261227_badge_summary.sql',
+    'tests/badge_credentials.sql',
   ]) {
     await db.exec(await readFile(new URL('../supabase/' + path, import.meta.url), 'utf8'));
   }

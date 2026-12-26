@@ -1,5 +1,39 @@
 # FirstMate knowledge base release
 
+## External documentation and articles
+
+The weekly workflow reads the original public URLs in [the scraper](../scripts/scrape_docs.js) and the [expanded catalog](../scripts/kb/external-guides.mjs). It refreshes the retrieval index without changing the underlying chat model. FirstMate searches this index when users ask for guidance. Issue discovery still uses issue feeds.
+
+To check public sources locally without Supabase, API keys or embedding calls, run one of these commands with Node 24.
+
+```sh
+npm run check:external-docs
+npm run check:external-docs -- --new
+npm run check:external-docs -- --types=article,manual --json
+```
+
+The checker fetches only catalog entries. It uses the same parsers and chunk limits as the indexer, waits between requests to each host and reports failed URLs. The optional JSON includes URL, category, character count, chunk count and fingerprint. It does not store article bodies. Review the source terms, topic, author attribution and parsed examples when expanding the list. Prefer current manuals for commands and use community articles for experience and examples.
+
+The separate `npm run scrape-docs` command **spends embedding credits and writes to the configured database**. Use it only with approval. Its `--new` flag selects the expansion catalog, not an inventory comparison. Unchanged fingerprints skip embedding. A parser correction can also change an older page's fingerprint. The first full weekly refresh can therefore cost more than subsequent runs. Failed pages keep their last indexed version. Removing a URL from the list only stops future refreshes.
+
+### Preserve external knowledge during refreshes
+
+Apply [20261229_preserve_external_kb.sql](../supabase/migrations/20261229_preserve_external_kb.sql) in SQL Editor after the safe sync migration and **before** releasing the scraper. The migration leaves current chunks untouched. The scraper stops before embedding if it cannot read the protected sections. Run this check as an operator immediately after installation.
+
+```sql
+select source, title, position_index
+from public.kb_external_pins()
+order by source, position_index;
+```
+
+On FirstIssue.dev expect two Git merge sections and one Git diff example. If any are missing, pause refreshes and recover the original passages from a trusted backup before proceeding. The fingerprints identify existing text and cannot recreate missing data. A fresh installation without those passages returns no rows.
+
+The scraper adds missing protected text before calculating the final fingerprint. If upstream restores it, the text appears once. The database rejects a replacement that drops a protected passage, including calls from an older scraper. New scraper requests also check the previous fingerprint and chunk count under the per-URL lock. If another run changed the document, retry with a fresh inventory.
+
+For other changed or removed passages, the external replacement function saves each distinct version of the text in `kb_private.external_history` in the same transaction as the update. Search uses only the current index. This archive excludes embeddings, local guides and private notes. It grows as upstream pages change. Monitor its size and keep independent database backups. Direct table edits outside the replacement function are outside this protection.
+
+For recovery, an authorized database operator can look up the URL, title, content and archived timestamp in SQL Editor. Review the version for accuracy, merge approved passages with the current document and regenerate embeddings through the normal publishing path. To retain a recovered passage across later updates, add its URL and exact UTF-8 content hash to the protected list in a follow-up migration. Never restore over an entire source without comparing the current chunks.
+
 ## Local review
 
 Use Node 24 and a Git checkout. The indexer and public AI files read committed blobs from HEAD. Uncommitted changes, ignored files, symlinks, README files, root templates and unapproved general documentation are excluded. Use lowercase hyphenated guide paths in `firstissue-doc/<section>/<article>.md` and include title frontmatter. Review the Markdown as public content before merging. The six additional general references are listed in [catalog.mjs](../scripts/kb/catalog.mjs). They are only used by the local document indexer.

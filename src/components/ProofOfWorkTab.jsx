@@ -1,3 +1,4 @@
+import { IMPACT_DESCRIPTION, totalImpactPoints } from '../../supabase/functions/_shared/impactScore.js';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion as Motion } from 'framer-motion';
@@ -32,7 +33,7 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ProofOfWorkTab = () => {
   const { user } = useAuth();
   const { isSupporter } = useSupporter();
-  const { data: attestations, isLoading: isFetching } = useAttestations(user?.id);
+  const { data: attestations, isLoading, isFetching, error: loadError, refetch } = useAttestations(user?.id);
   const verifyMutation = useVerifyContribution();
   const { data: openToWorkData } = useOpenToWork(user?.id);
   const updateOpenToWork = useUpdateOpenToWork();
@@ -145,15 +146,19 @@ const ProofOfWorkTab = () => {
 
   const handleMint = async (e) => {
     e.preventDefault();
-    if (!prUrl.trim()) return;
+    if (isMinting || !prUrl.trim()) return;
 
     const prMatch = prUrl
       .trim()
-      .match(/github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)/);
-    if (prMatch && attestations?.length > 0) {
+      .match(/^https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/pull\/([1-9]\d*)\/?(?:[?#].*)?$/i);
+    if (!prMatch || /^\.{1,2}$/.test(prMatch[1].split('/')[1]) || !Number.isSafeInteger(Number(prMatch[2]))) {
+      toast.error('Use a GitHub pull request URL like https://github.com/owner/repo/pull/123');
+      return;
+    }
+    if (attestations?.length > 0) {
       const [, repoName, prNumber] = prMatch;
       const isDuplicate = attestations.some(
-        (a) => a.repo_name === repoName && String(a.pr_number) === prNumber
+        (a) => a.repo_name?.toLowerCase() === repoName.toLowerCase() && String(a.pr_number) === prNumber
       );
       if (isDuplicate) {
         toast.error('This pull request is already verified.', {
@@ -233,20 +238,17 @@ const ProofOfWorkTab = () => {
             <div className="text-[11px] font-mono text-muted uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
               Total Impact
               <div className="relative group/tooltip">
-                <Info className="w-3.5 h-3.5 text-muted hover:text-ink cursor-help transition-colors" />
-                <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-tint border border-line rounded-[10px] shadow-2xl text-left opacity-0 invisible group-hover/tooltip:opacity-100 group-hover/tooltip:visible transition-all duration-200 z-50 pointer-events-none">
+                <Info tabIndex={0} aria-label={IMPACT_DESCRIPTION} className="w-3.5 h-3.5 text-muted hover:text-ink cursor-help transition-colors" />
+                <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-tint border border-line rounded-[10px] shadow-2xl text-left opacity-0 invisible group-hover/tooltip:opacity-100 group-hover/tooltip:visible group-focus-within/tooltip:opacity-100 group-focus-within/tooltip:visible transition-all duration-200 z-50 pointer-events-none">
                   <p className="text-xs text-subtle leading-relaxed normal-case font-sans">
                     <span className="font-semibold text-ink">Impact Score</span>{' '}
-                    measures pull request scope from diff lines, files touched, repository stars, and merge status (0–100 per PR).
+                    {IMPACT_DESCRIPTION}
                   </p>
                 </div>
               </div>
             </div>
             <div className="text-2xl font-bold font-mono tabular-nums text-action">
-              {attestations?.reduce(
-                (acc, curr) => acc + (curr.impact_score || 0),
-                0
-              ) || 0}
+              {totalImpactPoints(attestations || [])}
             </div>
           </div>
         </div>
@@ -470,7 +472,15 @@ const ProofOfWorkTab = () => {
           </span>
         </div>
 
-        {isFetching ? (
+        {loadError && (
+          <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-[10px] border border-line p-4 text-sm text-ink">
+            <span>Couldn’t load your latest proofs. Your saved credentials are unchanged.</span>
+            <button type="button" disabled={isFetching} onClick={() => refetch()} className="font-semibold text-action">
+              Retry
+            </button>
+          </div>
+        )}
+        {isLoading ? (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))] gap-5">
             {[1, 2, 3].map((i) => (
               <div
@@ -496,7 +506,7 @@ const ProofOfWorkTab = () => {
               </Motion.div>
             ))}
           </div>
-        ) : (
+        ) : loadError ? null : (
           <div className="text-center py-12 px-4 border border-dashed border-line rounded-[10px] bg-well">
             <ShieldCheck className="mx-auto h-10 w-10 text-muted mb-3" />
             <h3 className="text-sm font-semibold text-ink mb-1">

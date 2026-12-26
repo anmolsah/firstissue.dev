@@ -25,6 +25,7 @@
 // request time) so the static snapshot stays crawlable AND live. Run manually
 // with `npm run seo:profiles` only if you understand that tradeoff.
 
+import { impactPoints, totalImpactPoints } from "../supabase/functions/_shared/impactScore.js";
 import { writeFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -128,14 +129,14 @@ const siteHeader = `<header class="site"><div class="wrap">
 <a class="cta" href="${SITE}/login">Sign up free</a>
 </nav></div></header>`;
 
-const siteFooter = `<footer><div class="wrap">© ${new Date().getFullYear()} FirstIssue.dev · Cryptographically verified open source contributions.</div></footer>`;
+const siteFooter = `<footer><div class="wrap">© ${new Date().getFullYear()} FirstIssue.dev · Impact v1 · Up to 100 points per proof</div></footer>`;
 
-function renderProfilePage(profile, attestations) {
+export function renderProfilePage(profile, attestations) {
   const username = profile.github_username;
   const name = profile.name || username;
   const canonical = `${SITE}/u/${username}`;
   const prCount = attestations.length;
-  const totalImpact = attestations.reduce((n, a) => n + (a.impact_score || 0), 0);
+  const totalImpact = totalImpactPoints(attestations);
 
   const langCounts = {};
   for (const a of attestations) {
@@ -145,7 +146,7 @@ function renderProfilePage(profile, attestations) {
   const topLanguages = Object.entries(langCounts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([l]) => l);
 
   const title = `${name} — Open Source Proof of Work | FirstIssue.dev`;
-  const description = `${name} (@${username}) has ${prCount} verified merged pull request${prCount === 1 ? "" : "s"} and ${totalImpact} total impact${topLanguages.length ? ` across ${topLanguages.join(", ")}` : ""}. Cryptographically verified open source contributions.`;
+  const description = `${name} (@${username}) has ${prCount} merged pull request proof${prCount === 1 ? "" : "s"} and ${totalImpact} impact points${topLanguages.length ? ` across ${topLanguages.join(", ")}` : ""} on FirstIssue.dev.`;
 
   const jsonld = [
     {
@@ -177,7 +178,7 @@ function renderProfilePage(profile, attestations) {
       (a) => `<article class="issue">
 <div class="repo">${esc(a.repo_name)} #${esc(String(a.pr_number))}</div>
 <h3>${esc(a.pr_title || "(untitled)")}</h3>
-<div class="meta"><span class="impact">+${a.impact_score || 0} impact</span>${a.primary_language ? `<span>${esc(a.primary_language)}</span>` : ""}${a.merged_at ? `<span>merged ${esc(niceDate(a.merged_at))}</span>` : ""}</div>
+<div class="meta"><span class="impact">+${impactPoints(a.impact_score)} impact</span>${a.primary_language ? `<span>${esc(a.primary_language)}</span>` : ""}${a.merged_at ? `<span>merged ${esc(niceDate(a.merged_at))}</span>` : ""}</div>
 </article>`
     )
     .join("\n");
@@ -198,7 +199,7 @@ ${otw}
 </div>
 </div>
 <div class="stats">
-<div class="stat"><b>${prCount}</b> merged PRs</div>
+<div class="stat"><b>${prCount}</b> PR proofs</div>
 <div class="stat"><b>${totalImpact}</b> total impact</div>
 ${topLanguages.length ? `<div class="stat"><b>${esc(topLanguages[0])}</b> top language</div>` : ""}
 </div>

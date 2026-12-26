@@ -23,7 +23,7 @@ import { supabase } from '../lib/supabase';
  *
  * @param {object} data
  * @param {string} data.issueUrl - The raw GitHub issue URL (without UTM)
- * @param {string} data.source  - Feature surface: 'seo' | 'explore' | 'smart_match' | 'bookmarks' | 'status'
+ * @param {string} data.source  - Feature surface: 'seo' | 'firstmate' | 'explore' | 'smart_match' | 'bookmarks' | 'status'
  * @param {string} data.repo    - Repository name (e.g. 'facebook/react')
  * @param {string} data.action  - Click action: 'title_click' | 'view_issue' | 'external_link' | 'repo_link'
  */

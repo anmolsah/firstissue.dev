@@ -1,3 +1,4 @@
+import { impactPoints } from '../../supabase/functions/_shared/impactScore.js';
 import React, { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
@@ -24,6 +25,10 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
   const [isExporting, setIsExporting] = useState(false);
   const [isDeepDiveOpen, setIsDeepDiveOpen] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
+  const tags = Array.isArray(attestation.tech_stack)
+    ? attestation.tech_stack.filter(tag => typeof tag === 'string') : [];
+  const highlights = Array.isArray(attestation.technical_highlights)
+    ? attestation.technical_highlights.filter(text => typeof text === 'string') : [];
 
   const handleDownload = async (e) => {
     e.preventDefault();
@@ -77,7 +82,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
         attestation.tx_hash.length - 6
       )}`
     : 'Indexing...';
-  const score = attestation.impact_score || 0;
+  const score = impactPoints(attestation.impact_score);
 
   const TIERS = {
     legendary: {
@@ -111,7 +116,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
       ? 'rare'
       : 'standard';
   const tier = TIERS[tierKey];
-  const meterPct = Math.min(100, score);
+  const meterPct = score;
 
   return (
     <div className="w-full h-full min-h-[220px]">
@@ -154,15 +159,16 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
           <div className="flex flex-col flex-1 mb-4">
             {attestation.headline ? (
               <>
+                <span className="text-xs text-subtle mb-1">AI-generated summary</span>
                 <h3 className="font-bold text-lg leading-snug mb-2 text-ink">
                   {attestation.headline}
                 </h3>
                 <p className="text-sm text-subtle leading-relaxed mb-3 line-clamp-3">
                   {attestation.impact_summary}
                 </p>
-                {attestation.tech_stack && attestation.tech_stack.length > 0 && (
+                {tags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mb-3">
-                    {attestation.tech_stack.slice(0, 4).map((tag) => (
+                    {tags.slice(0, 4).map((tag) => (
                       <span
                         key={tag}
                         className="px-2 py-1 rounded-md bg-tint border border-line text-xs font-mono text-subtle"
@@ -201,14 +207,13 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
                         </p>
                       </div>
                     )}
-                    {attestation.technical_highlights &&
-                      attestation.technical_highlights.length > 0 && (
+                    {highlights.length > 0 && (
                         <div>
                           <h4 className="text-[11px] font-mono text-muted uppercase tracking-wider mb-1">
                             Highlights
                           </h4>
                           <ul className="list-disc list-inside text-xs text-subtle space-y-1">
-                            {attestation.technical_highlights.map((hl, i) => (
+                            {highlights.map((hl, i) => (
                               <li key={i}>{hl}</li>
                             ))}
                           </ul>

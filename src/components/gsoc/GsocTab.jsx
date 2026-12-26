@@ -593,6 +593,17 @@ const OrgsView = ({
         <Award className="w-8 h-8 text-warning mx-auto mb-3" />
         <h3 className="text-base font-semibold text-ink mb-1">No organizations match</h3>
         <p className="text-xs text-muted">Try a different tech keyword or category.</p>
+        <button
+          type="button"
+          onClick={() => {
+            setQuery("");
+            setTier("all");
+            setCategory("");
+          }}
+          className="mt-4 px-4 py-2 bg-surface border border-line hover:border-edge text-ink rounded-[10px] transition-colors text-xs font-semibold cursor-pointer min-h-[40px]"
+        >
+          Reset filters
+        </button>
       </div>
     ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

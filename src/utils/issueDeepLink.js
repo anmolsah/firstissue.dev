@@ -1,16 +1,17 @@
 // Keep the repository-local issue number through the existing /explore OAuth return.
-export function issuePath({ repo, number }) {
-  return "/explore?" + new URLSearchParams({ repo, issue: number, from: "seo" });
+export function issuePath({ repo, number, from = "seo" }) {
+  return "/explore?" + new URLSearchParams({ repo, issue: number, from });
 }
 
 export function parseIssueTarget(search) {
   const params = new URLSearchParams(search);
   const repo = params.get("repo") || "";
   const number = params.get("issue") || "";
-  if (params.get("from") !== "seo" || !/^[\w-]+\/[\w.-]+$/.test(repo) ||
+  const from = params.get("from");
+  if (!["seo", "firstmate"].includes(from) || !/^[\w-]+\/[\w.-]+$/.test(repo) ||
       /^\.{1,2}$/.test(repo.split("/")[1]) ||
       !/^[1-9]\d*$/.test(number) || !Number.isSafeInteger(Number(number))) return null;
-  return { repo, number: Number(number), url: `https://github.com/${repo}/issues/${number}` };
+  return { ...(from === "firstmate" && { source: from }), repo, number: Number(number), url: `https://github.com/${repo}/issues/${number}` };
 }
 
 function reconnectError() {

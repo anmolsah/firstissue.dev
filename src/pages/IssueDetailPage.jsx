@@ -28,7 +28,7 @@ async function loadIssue(target, userId, signal) {
 }
 
 export default function IssueDetailPage({ target, userId }) {
-  const { repo, number, url } = target;
+  const { repo, number, url, source = "seo" } = target;
   const { signInWithGitHub } = useAuth();
   const [kitOpen, setKitOpen] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
@@ -71,8 +71,8 @@ export default function IssueDetailPage({ target, userId }) {
   useEffect(() => {
     if (!issue || !userId || tracked.current === userId + url) return;
     tracked.current = userId + url;
-    trackIssueClick({ issueUrl: url, source: "seo", repo, action: "view_issue" });
-  }, [issue, userId, url, repo]);
+    trackIssueClick({ issueUrl: url, source, repo, action: "view_issue" });
+  }, [issue, userId, url, repo, source]);
 
   return (
     <div className="flex min-h-screen">
@@ -110,9 +110,9 @@ export default function IssueDetailPage({ target, userId }) {
                   className="inline-flex gap-2 items-center px-4 py-2 rounded bg-action text-on-action hover:bg-action-hover">
                   <Wrench size={16} aria-hidden /> Contribution Kit
                 </button>
-                <a href={withUTM(url, { medium: "seo", content: "issue_detail" })}
+                <a href={withUTM(url, { medium: source, content: "issue_detail" })}
                   target="_blank" rel="noopener noreferrer"
-                  onClick={() => trackIssueClick({ issueUrl: url, source: "seo", repo, action: "external_link" })}
+                  onClick={() => trackIssueClick({ issueUrl: url, source, repo, action: "external_link" })}
                   className="inline-flex gap-2 items-center px-4 py-2 rounded border border-line hover:border-action">
                   Continue on GitHub <ExternalLink size={15} aria-hidden />
                 </a>

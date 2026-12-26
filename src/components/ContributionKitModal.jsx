@@ -240,7 +240,7 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
   const { generateKit } = useContributionKit();
   const { remaining, limit, applyServerQuota, markExhausted } = useKitQuota(
     user?.id,
-    { enabled: !isSupporter }
+    { enabled: isOpen && !isSupporter }
   );
 
   const [loading, setLoading] = useState(false);
@@ -252,17 +252,22 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
 
   const parsedIssue = parseIssueUrl(issue?.url);
 
+  const requestId = useRef(0);
   const load = useCallback(async () => {
+    const id = Symbol();
+    requestId.current = id;
     if (!issue?.url) return;
     const parsed = parseIssueUrl(issue.url);
     if (!parsed) {
+      setLoading(false);
+      setKit(null);
       setError(
         "This does not look like a GitHub issue link, so a kit cannot be generated for it."
       );
       return;
     }
 
-    const cacheKey = ["contribution-kit", user?.id || "anon", parsed.repo, parsed.issueNumber];
+    const cacheKey = ["contribution-kit", user?.id || "anon", parsed.repo.toLowerCase(), parsed.issueNumber];
     const cachedClient = queryClient.getQueryData(cacheKey);
     if (cachedClient?.kit) {
       setKit(cachedClient.kit);
@@ -282,27 +287,32 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
     setIssueMeta(null);
 
     try {
-      const res = await generateKit({
-        repo: parsed.repo,
-        issueNumber: parsed.issueNumber,
-        issueTitle: issue.title,
-        issueBody: issue.body,
-        issueUrl: issue.url,
+      const res = await queryClient.fetchQuery({
+        queryKey: cacheKey,
+        retry: false,
+        queryFn: () => generateKit({
+          repo: parsed.repo,
+          issueNumber: parsed.issueNumber,
+          issueTitle: issue.title,
+          issueBody: issue.body,
+          issueUrl: issue.url,
+        }),
       });
+      applyServerQuota(res.quota);
+      if (id !== requestId.current) return;
       setKit(res.kit);
       setIsCachedHit(Boolean(res.cached));
       setIssueMeta(res.issueMeta || null);
-      queryClient.setQueryData(cacheKey, res);
-      applyServerQuota(res.quota);
     } catch (e) {
-      if (e.status === 429 || e.code === "monthly_limit_reached") {
+      if (id !== requestId.current) return;
+      if (e.status === 429 && e.code === "monthly_limit_reached") {
         markExhausted(e.limit);
         setLimitReached(true);
       } else {
         setError(e.message || "Something went wrong generating your kit.");
       }
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
   }, [issue, user?.id, queryClient, generateKit, applyServerQuota, markExhausted]);
 
@@ -310,8 +320,9 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
     if (isOpen && issue) {
       load();
     }
+    return () => { requestId.current = 0; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, issue?.url]);
+  }, [isOpen, issue?.url, user?.id]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -413,7 +424,7 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
           {!isSupporter && !limitReached && (
             <div className="flex items-center justify-between text-xs text-muted font-mono tabular-nums">
               <span>
-                {remaining} of {limit} free kit{limit === 1 ? "" : "s"} left this month
+                {remaining == null ? "Monthly usage unavailable" : `${remaining} of ${limit} free kit${limit === 1 ? "" : "s"} left this month`}
               </span>
               <Link
                 to="/support"
@@ -646,7 +657,7 @@ const ContributionKitModal = ({ issue, isOpen, onClose }) => {
                 </Section>
               )}
 
-              <PreSubmitReview issue={issue} />
+              <PreSubmitReview key={issue.url} issue={issue} />
             </>
           )}
         </div>
