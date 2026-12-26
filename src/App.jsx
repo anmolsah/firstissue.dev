@@ -3,7 +3,7 @@ import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { DataProvider } from "./contexts/DataContext";
 import { SupporterProvider } from "./contexts/SupporterContext";
-import LoginPage from "./pages/LoginPage";
+
 import Navbar from "./components/Navbar";
 import GitHubReconnectBanner from "./components/GitHubReconnectBanner";
 import LandingPage from "./pages/LandingPage";
@@ -14,6 +14,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import RouteMetaManager from "./components/RouteMetaManager";
 import { consumePostLoginRedirect, isSafeInternalPath } from "./utils/postLoginRedirect";
 
+const LoginPage = React.lazy(() => import("./pages/LoginPage"));
 const BookmarksPage = React.lazy(() => import("./pages/BookmarksPage"));
 const StatusPage = React.lazy(() => import("./pages/StatusPageNew"));
 const ProfilePage = React.lazy(() => import("./pages/ProfilePageNew"));

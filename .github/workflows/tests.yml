@@ -17,7 +17,21 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
+          cache: npm
 
-      - name: Run documentation parser tests
-        run: node --test src/utils/__tests__/docMarkdownParser.test.js
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run generate:llms
+      - run: npm test
+      - name: Test database permissions and usage accounting in memory
+        run: |
+          npm install --prefix ./node_modules/.kb-sql-test --no-save --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.6.3
+          node scripts/test-badge-permissions.mjs ./node_modules/.kb-sql-test
+          node scripts/test-ai-usage.mjs ./node_modules/.kb-sql-test
+      - name: Build with offline SEO fixtures
+        run: npm run build
+        env:
+          SEO_OFFLINE: "1"
+          VITE_SUPABASE_URL: http://127.0.0.1:54321
+          VITE_SUPABASE_ANON_KEY: offline-test

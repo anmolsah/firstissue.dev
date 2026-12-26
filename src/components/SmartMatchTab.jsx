@@ -482,7 +482,7 @@ const SmartMatchTab = ({
     markExhausted,
   } = useSmartMatchQuota(userId, { enabled: !isSupporter });
 
-  const isFreeQuotaExhausted = !isSupporter && (quotaExceeded || freeRunsRemaining <= 0);
+  const isFreeQuotaExhausted = !isSupporter && (quotaExceeded || freeRunsRemaining === 0);
 
   // Sync authoritative quota from the Edge Function response
   useEffect(() => {
@@ -793,7 +793,7 @@ const SmartMatchTab = ({
               <GitPullRequest className="w-5 h-5" />
             </div>
             <span className="text-[11px] font-mono px-2.5 py-1 rounded-[10px] bg-well border border-action/35 text-action tabular-nums">
-              {freeRunsRemaining} of {freeRunLimit || FREE_SMART_MATCH_RUNS} free full matches left
+              {freeRunsRemaining == null ? "Usage unavailable" : `${freeRunsRemaining} of ${freeRunLimit || FREE_SMART_MATCH_RUNS} free full matches left`}
             </span>
           </div>
 
@@ -847,7 +847,7 @@ const SmartMatchTab = ({
               className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-action hover:bg-action-hover text-on-action rounded-[10px] font-semibold transition-colors cursor-pointer disabled:opacity-50 text-xs min-h-[44px]"
             >
               <GitPullRequest className="w-4 h-4" />
-              Run Full Smart Match ({freeRunsRemaining} left)
+              {freeRunsRemaining == null ? "Run Full Smart Match" : `Run Full Smart Match (${freeRunsRemaining} left)`}
             </button>
           )}
 
@@ -1008,7 +1008,7 @@ const SmartMatchTab = ({
             <div className="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t border-hairline sm:border-0 shrink-0">
               {!isSupporter && (
                 <span className="text-[11px] font-mono px-2.5 py-1 rounded-[10px] bg-well border border-line text-subtle tabular-nums">
-                  {freeRunsRemaining} of {freeRunLimit} free runs left
+                  {freeRunsRemaining == null ? "Usage unavailable" : `${freeRunsRemaining} of ${freeRunLimit} free runs left`}
                 </span>
               )}
               {lastAnalyzedAt && (

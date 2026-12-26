@@ -443,6 +443,7 @@ const ISSUE_DISCOVERY_EXCLUDE_REGEX =
 export const ISSUE_DISCOVERY_REGEX =
   /\b((find|show|suggest|recommend|give|get|list|fetch|search|look(?:ing)? for)\b.{0,45}\b(issues?|good first issues?|beginner[- ]friendly|first[- ]timers?|tasks? to contribute|repos? to contribute)|(good first issues?|beginner[- ]friendly issues?|beginner issues?|first[- ]timer issues?|easy issues?|starter issues?|community issues?|trending issues?|open[- ]source issues?)\b|issues?\s+(to work on|to contribute|for beginners?|in\s+[a-z0-9+#.-]+|from\s+(community|startup|startups|trusted|trending))|where (can|should) i (contribute|start contributing))\b/i;
 
+const START_JOURNEY = /\b(?:(?:begin(?:ning)?|start(?:ing)?) (?:my |the |an? )?(?:open[- ]?source |oss |contribution )?journey|(?:want to |how (?:do|can) i |help me )?(?:start|get started)(?: with| in| on)? (?:open[- ]?source|oss|contributing)|(?:new to|beginner in|first time (?:in|with)) (?:open[- ]?source|oss)|(?:make|submit|open) my first (?:pr|pull request|contribution)|(?:want|like) to contribute|(?:how|where) (?:do|can|should) i (?:contribute|begin contributing)|(?:my )?first (?:open[- ]?source|oss) contribution|easy (?:tasks?|tickets?)|(?:beginner|starter) tasks?|(?:open|unassigned|available|simple|small|trusted|startup) issues?)\b|^(?:issues?|how do i start|where do i start)[.!? ]*$/i;
 const ASSISTANT_ASKED_STACK_REGEX =
   /\b(which|what)\s+(tech stack|programming language|languages?|stack|skills?|frameworks?)\b/i;
 
@@ -467,8 +468,8 @@ const TECH_STACK_RULES: Array<{
   { pattern: /\b(rust|cargo)\b/i, languages: ["Rust"], skills: ["rust"] },
   { pattern: /\b(go|golang)\b/i, languages: ["Go"], skills: ["go"] },
   { pattern: /\b(java|spring|springboot|spring boot)\b/i, languages: ["Java"], skills: ["java"] },
-  { pattern: /\b(c\+\+|cpp)\b/i, languages: ["C++"], skills: ["cpp"] },
-  { pattern: /\b(c#|csharp|dotnet|\.net)\b/i, languages: ["C#"], skills: ["csharp"] },
+  { pattern: /\b(c\+\+|cpp)(?!\w)/i, languages: ["C++"], skills: ["cpp"] },
+  { pattern: /(?<!\w)(c#|csharp|dotnet|\.net)(?!\w)/i, languages: ["C#"], skills: ["csharp"] },
   { pattern: /\b(ruby|rails)\b/i, languages: ["Ruby"], skills: ["ruby"] },
   { pattern: /\b(php|laravel)\b/i, languages: ["PHP"], skills: ["php"] },
   { pattern: /\b(swift|ios)\b/i, languages: ["Swift"], skills: ["swift"] },
@@ -554,23 +555,26 @@ export function detectIssueDiscoveryIntent(
     anyLanguage: false,
   };
 
-  if (!msg || ISSUE_DISCOVERY_EXCLUDE_REGEX.test(msg)) {
+  if (!msg || ISSUE_DISCOVERY_EXCLUDE_REGEX.test(msg) ||
+      /\b(?:explain|fix|solve|understand|approach|review|claim|debug)\b.{0,35}\b(?:this issue|issue #\d+|my issue|the issue)\b/i.test(msg) ||
+      (/\b(?:startups?|startup orgs?)\b/i.test(msg) && !/\b(?:issues?|tasks?|tickets?)\b/i.test(msg) && /\b(?:orgs?|companies|suggest|recommend|list|show|find|want to contribute)\b/i.test(msg))) {
     return empty;
   }
 
-  const directMatch = ISSUE_DISCOVERY_REGEX.test(msg);
+  const directMatch = ISSUE_DISCOVERY_REGEX.test(msg) || START_JOURNEY.test(msg) ||
+    /\b(?:beginner|newbie|newcomer|first timer)\b.{0,50}\b(?:where to start|where do i start|help me start|how to start)\b/i.test(msg) ||
+    (/^.{0,60}\bissues?\s*[.!?]*$/i.test(msg) && extractTechStackFromText(msg).languages.length > 0);
   const currentStack = extractTechStackFromText(msg);
-  const currentSource = extractIssueSourceFilter(msg);
+  const currentSource = /\ball (?:sources|sections|issues)\b/i.test(msg) ? "all" : extractIssueSourceFilter(msg);
 
-  const recentHistory = Array.isArray(history) ? history.slice(-4) : [];
+  const recentHistory = Array.isArray(history) ? history.slice(-8) : [];
   const lastAssistant = [...recentHistory].reverse().find((h) => h?.role === "assistant");
-  const lastUser = [...recentHistory].reverse().find((h) => h?.role === "user");
 
   const assistantJustAskedForStack = Boolean(
     lastAssistant && ASSISTANT_ASKED_STACK_REGEX.test(String(lastAssistant.content || ""))
   );
   const priorUserWantedIssues = recentHistory.some(
-    (h) => h?.role === "user" && ISSUE_DISCOVERY_REGEX.test(String(h?.content || ""))
+    (h) => h?.role === "user" && (ISSUE_DISCOVERY_REGEX.test(String(h?.content || "")) || START_JOURNEY.test(String(h?.content || "")))
   );
 
   const hasCurrentStackSignal =
@@ -586,15 +590,16 @@ export function detectIssueDiscoveryIntent(
         currentSource !== null ||
         /\b(more|another|other|different|show more|next)\b/i.test(msg)));
 
-  if (!directMatch && !isFollowupRequest) {
+  if (!directMatch && (!isFollowupRequest || /\b(?:how (?:do|can|to)|explain|debug|what is|error|fix this|set up|install|review)\b/i.test(msg))) {
     return empty;
   }
 
-  // Inherit stack or source from the immediate prior user turn if this is a follow-up
-  const priorStack =
-    !hasCurrentStackSignal && lastUser
-      ? extractTechStackFromText(String(lastUser.content || ""))
-      : { languages: [], skills: [], topicKeywords: [], anyLanguage: false };
+  // A second "more" should still remember a recent stack and source.
+  const priorTurns = [...recentHistory].reverse().filter(h => h?.role === "user");
+  const priorStack = (!hasCurrentStackSignal && isFollowupRequest
+    ? priorTurns.map(h => extractTechStackFromText(h.content || "")).find(stack =>
+      stack.anyLanguage || stack.languages.length || stack.topicKeywords.includes("docs"))
+    : null) || { languages: [], skills: [], topicKeywords: [], anyLanguage: false };
 
   const languages =
     currentStack.languages.length > 0 ? currentStack.languages : priorStack.languages;
@@ -604,7 +609,9 @@ export function detectIssueDiscoveryIntent(
   );
   const anyLanguage = currentStack.anyLanguage || priorStack.anyLanguage;
 
-  const priorSource = lastUser ? extractIssueSourceFilter(String(lastUser.content || "")) : null;
+  const priorSource = isFollowupRequest
+    ? priorTurns.map(h => extractIssueSourceFilter(h.content || "")).find(Boolean)
+    : null;
   const sourceFilter: IssueSourceFilter = currentSource || priorSource || "all";
 
   const beginnerOnly = !/\b(advanced|hard|complex|experienced|non[- ]beginner)\b/i.test(msg);

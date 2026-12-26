@@ -12,35 +12,14 @@ export const smartMatchQuotaKeys = {
  * Read-only UI mirror — enforcement happens server-side in `smart-match` Edge Function.
  */
 async function fetchSmartMatchUsage(userId) {
-  try {
-    const { data, error } = await supabase
-      .from('smart_match_usage')
-      .select('runs_used')
-      .eq('user_id', userId)
-      .maybeSingle();
-
-    if (error) {
-      // Tolerate pre-migration environments cleanly
-      return {
-        used: 0,
-        limit: FREE_SMART_MATCH_RUNS,
-        remaining: FREE_SMART_MATCH_RUNS,
-      };
-    }
-
-    const used = data?.runs_used ?? 0;
-    return {
-      used,
-      limit: FREE_SMART_MATCH_RUNS,
-      remaining: Math.max(0, FREE_SMART_MATCH_RUNS - used),
-    };
-  } catch {
-    return {
-      used: 0,
-      limit: FREE_SMART_MATCH_RUNS,
-      remaining: FREE_SMART_MATCH_RUNS,
-    };
-  }
+  const { data, error } = await supabase
+    .from('smart_match_usage')
+    .select('runs_used')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  const used = data?.runs_used ?? 0;
+  return { used, limit: FREE_SMART_MATCH_RUNS, remaining: Math.max(0, FREE_SMART_MATCH_RUNS - used) };
 }
 
 export function useSmartMatchQuota(userId, { enabled = true } = {}) {
@@ -77,7 +56,7 @@ export function useSmartMatchQuota(userId, { enabled = true } = {}) {
   return {
     used: query.data?.used ?? 0,
     limit: query.data?.limit ?? FREE_SMART_MATCH_RUNS,
-    remaining: query.data?.remaining ?? FREE_SMART_MATCH_RUNS,
+    remaining: query.isError ? null : query.data?.remaining ?? null,
     loading: query.isLoading,
     applyServerQuota,
     markExhausted,

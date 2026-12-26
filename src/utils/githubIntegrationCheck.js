@@ -44,7 +44,7 @@ export const checkGitHubOAuth = async () => {
  */
 export const checkContributionsTable = async () => {
     try {
-        const { data, error } = await supabase
+        const { error } = await supabase
             .from('contributions')
             .select('id')
             .limit(1);

@@ -1,3 +1,4 @@
+import { issuePath } from "../utils/issueDeepLink";
 import { badgeSummaryKey } from "../services/badgeCredentials";
 import { Companion } from "../components/Valley";
 import React, { useState, useEffect, useRef } from "react";
@@ -357,7 +358,7 @@ const ChatWorkspace = () => {
   const { remaining, limit, applyServerQuota, markExhausted } = useCopilotQuota(user?.id, {
     enabled: !isSupporter,
   });
-  const outOfMessages = !isSupporter && remaining <= 0;
+  const outOfMessages = !isSupporter && remaining === 0;
 
   const [activeIssueContext, setActiveIssueContext] = useState(() => {
     const fromNav = normalizeIssueContext(location.state?.issueContext);
@@ -719,10 +720,12 @@ const ChatWorkspace = () => {
         {
           method: "POST",
           headers,
+          signal: AbortSignal.timeout(65000),
           body: JSON.stringify({
             message: text,
+            previousIssues: messages.slice(-12).flatMap(m => m.matchedIssues?.map(i => i.issue_url) || []),
             history: messages
-              .slice(1)
+              .slice(1).slice(-8)
               .map((m) => ({ role: m.role, content: m.content })),
             learnedContext: learned,
             issueContext: activeIssueContext || null,
@@ -733,7 +736,7 @@ const ChatWorkspace = () => {
       if (!response.ok) {
         const errorJson = await response.json().catch(() => ({}));
 
-        if (response.status === 429 || errorJson.code === "daily_limit_reached") {
+        if (response.status === 429 && errorJson.code === "daily_limit_reached") {
           markExhausted(errorJson.limit);
           const limitMessage = {
             role: "assistant",
@@ -747,18 +750,20 @@ const ChatWorkspace = () => {
       }
 
       const data = await response.json();
+      if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Empty answer. Please try again.");
       applyServerQuota(data.quota);
 
       const assistantMessage = {
         id: `msg-${Date.now()}`,
         role: "assistant",
         content: data.answer,
+        unavailableSources: data.unavailable_sources || [],
         sources: data.sources || [],
         startupOrgs: Array.isArray(data.startup_orgs) ? data.startup_orgs : [],
         matchedIssues: Array.isArray(data.matched_issues) ? data.matched_issues : [],
         needsTechStack: Boolean(data.needs_tech_stack),
         userQuery: text,
-        learnedApplied: data.learned_applied || learned.length > 0,
+        learnedApplied: !data.out_of_scope && Boolean(data.learned_applied),
       };
 
       await finish(assistantMessage);
@@ -895,7 +900,7 @@ const ChatWorkspace = () => {
                 }`}
               >
                 <span className="text-[11px] font-mono uppercase tracking-wider font-semibold">
-                  {remaining} / {limit} left today
+                  {remaining == null ? "Daily usage unavailable" : `${remaining} / ${limit} left today`}
                 </span>
               </Link>
             )}
@@ -1082,7 +1087,12 @@ const ChatWorkspace = () => {
                       {isAssistant ? renderMarkdown(msg.content) : msg.content}
                     </div>
 
-                    {/* Quick-Pick Tech Stack Chips when FirstMate asks for stack */}
+                    {isAssistant && msg.unavailableSources?.length > 0 && (
+                      <p className="text-xs text-subtle">
+                        Partial results. Temporarily unavailable: {msg.unavailableSources.join(", ")}.
+                      </p>
+                    )}
+                    {/* Stack choices narrow the initial results. */}
                     {isAssistant && msg.needsTechStack && idx === messages.length - 1 && !isLoading && (
                       <div className="pt-2.5 border-t border-hairline space-y-2">
                         <span className="text-[11px] text-muted font-mono uppercase tracking-wider font-semibold block">
@@ -1097,7 +1107,7 @@ const ChatWorkspace = () => {
                             { label: "Rust", prompt: "Rust" },
                             { label: "Java", prompt: "Java" },
                             { label: "Documentation", prompt: "Documentation and docs" },
-                            { label: "Any language", prompt: "Any language from community projects" },
+                            { label: "Any language", prompt: "Any language" },
                           ].map((chip) => (
                             <button
                               key={chip.label}
@@ -1132,6 +1142,9 @@ const ChatWorkspace = () => {
 
                         <div className="grid grid-cols-1 gap-2.5">
                           {msg.matchedIssues.map((issue) => {
+                            const detailPath = issue.issue_number
+                              ? issuePath({ repo: issue.repo_full_name, number: issue.issue_number, from: "firstmate" })
+                              : "/explore";
                             const sourceMeta = {
                               community: {
                                 label: "Community",
@@ -1150,11 +1163,11 @@ const ChatWorkspace = () => {
                                 cls: "bg-warning/10 border-warning/35 text-warning",
                               },
                               github: {
-                                label: "Open Source",
+                                label: "All Issues",
                                 cls: "bg-surface border-line text-subtle",
                               },
                             }[issue.source_type] || {
-                              label: "Open Source",
+                              label: "All Issues",
                               cls: "bg-surface border-line text-subtle",
                             };
 
@@ -1185,14 +1198,12 @@ const ChatWorkspace = () => {
                                         </span>
                                       )}
                                     </div>
-                                    <a
-                                      href={issue.issue_url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
+                                    <Link
+                                      to={detailPath}
                                       className="text-xs font-semibold text-ink hover:text-action transition-colors leading-snug block"
                                     >
                                       {issue.title}
-                                    </a>
+                                    </Link>
                                   </div>
                                 </div>
 
@@ -1260,15 +1271,13 @@ const ChatWorkspace = () => {
                                     >
                                       Explore
                                     </Link>
-                                    <a
-                                      href={issue.issue_url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
+                                    <Link
+                                      to={detailPath}
                                       className="inline-flex items-center gap-1 text-action hover:underline font-semibold"
                                     >
-                                      <span>GitHub</span>
-                                      <ExternalLink className="w-2.5 h-2.5" />
-                                    </a>
+                                      <span>Open issue</span>
+                                      <ChevronRight className="w-2.5 h-2.5" />
+                                    </Link>
                                   </div>
                                 </div>
                               </div>
@@ -1597,7 +1606,7 @@ const ChatWorkspace = () => {
                   placeholder={
                     activeIssueContext?.repo
                       ? `Ask FirstMate about ${activeIssueContext.repo}${activeIssueContext.issueNumber ? ` #${activeIssueContext.issueNumber}` : ""} (git, setup, tests, PR)...`
-                      : "Ask FirstMate about git commands, PR workflow, or codebase structure..."
+                      : "Find easy issues, start contributing, or ask about Git and PRs…"
                   }
                   disabled={isLoading}
                   className="min-w-0 flex-1 bg-transparent px-3 py-2 text-base sm:text-sm text-ink placeholder:text-muted disabled:opacity-50"

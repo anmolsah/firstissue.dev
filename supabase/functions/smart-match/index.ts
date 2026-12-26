@@ -179,6 +179,7 @@ ${scoredCandidates.map((issue: any, i: number) => {
 
     // Call xAI
     const aiResponse = await fetch("https://api.x.ai/v1/chat/completions", {
+      signal: AbortSignal.timeout(45000),
       method: "POST",
       headers: {
         "Authorization": `Bearer ${XAI_API_KEY}`,

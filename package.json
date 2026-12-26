@@ -12,6 +12,7 @@
     "seo": "node scripts/generate-seo-pages.mjs",
     "seo:profiles": "node scripts/generate-profile-pages.mjs",
     "lint": "eslint .",
+    "test": "node --test \"scripts/**/*.test.mjs\" \"src/**/*.test.js\"",
     "preview": "vite preview",
     "seed-kb": "node scripts/seed_kb.js",
     "test:kb": "node --test scripts/kb/*.test.mjs",
