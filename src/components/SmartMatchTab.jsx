@@ -323,10 +323,17 @@ const SmartMatchSetupCard = ({
 
         {/* Step 2: What kind of work do you want? */}
         <div className="space-y-2.5">
-          <label className="block text-xs font-mono uppercase tracking-wider text-ink">
+          <p
+            id="smart-match-work-type-label"
+            className="block text-xs font-mono uppercase tracking-wider text-ink"
+          >
             2. What kind of work do you want?
-          </label>
-          <div className="flex flex-wrap gap-2">
+          </p>
+          <div
+            role="group"
+            aria-labelledby="smart-match-work-type-label"
+            className="flex flex-wrap gap-2"
+          >
             {WORK_TYPE_OPTIONS.map((opt) => {
               const Icon = WORK_TYPE_ICONS[opt.id] || Sparkles;
               const active = selectedWorkTypes.includes(opt.id);
@@ -334,6 +341,7 @@ const SmartMatchSetupCard = ({
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => handleToggleWorkType(opt.id)}
                   className={`inline-flex items-center gap-1.5 text-xs px-3 py-2 rounded-[10px] border transition-colors cursor-pointer ${
                     active
@@ -352,10 +360,17 @@ const SmartMatchSetupCard = ({
 
         {/* Step 3: How much time do you have? */}
         <div className="space-y-2.5">
-          <label className="block text-xs font-mono uppercase tracking-wider text-ink">
+          <p
+            id="smart-match-time-budget-label"
+            className="block text-xs font-mono uppercase tracking-wider text-ink"
+          >
             3. How much time do you have?
-          </label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          </p>
+          <div
+            role="group"
+            aria-labelledby="smart-match-time-budget-label"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+          >
             {TIME_BUDGET_OPTIONS.map((opt) => {
               const Icon = TIME_BUDGET_ICONS[opt.id] || Clock;
               const active = timeBudget === opt.id;
@@ -363,6 +378,7 @@ const SmartMatchSetupCard = ({
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setTimeBudget(opt.id)}
                   className={`flex flex-col items-start text-left p-3 rounded-[10px] border transition-colors cursor-pointer ${
                     active
