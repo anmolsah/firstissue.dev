@@ -1,4 +1,14 @@
-import { Mail, Server, BookOpen, Code, Cpu, ArrowUpRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  Mail,
+  Server,
+  BookOpen,
+  Code,
+  Cpu,
+  ArrowUpRight,
+  Copy,
+  Check,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { Panorama } from "../components/Valley";
 
@@ -29,6 +39,38 @@ const expenses = [
 ];
 
 export default function SponsorshipPage() {
+  const [copyStatus, setCopyStatus] = useState("idle");
+  const resetTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyEmail = async () => {
+    if (resetTimerRef.current) {
+      clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
+    if (!navigator.clipboard?.writeText) {
+      setCopyStatus("error");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopyStatus("copied");
+      resetTimerRef.current = setTimeout(() => {
+        setCopyStatus("idle");
+        resetTimerRef.current = null;
+      }, 2500);
+    } catch {
+      setCopyStatus("error");
+    }
+  };
+
   return (
     <main className="valley-wrap pt-28 pb-16 sm:pb-24">
       <Panorama kind="heart" cls="feature">
@@ -78,12 +120,42 @@ export default function SponsorshipPage() {
           Whether you’re sponsoring on your own or on behalf of a team, email us
           to discuss what works for you.
         </p>
-        <a
-          className="mt-4 inline-flex items-center gap-1 font-semibold text-action hover:underline"
-          href={contact}
-        >
-          {email} <ArrowUpRight size={17} />
-        </a>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <a
+            className="inline-flex items-center gap-1 font-semibold text-action hover:underline"
+            href={contact}
+          >
+            {email} <ArrowUpRight size={17} />
+          </a>
+          <button
+            type="button"
+            onClick={handleCopyEmail}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-tint transition-colors cursor-pointer"
+          >
+            {copyStatus === "copied" ? (
+              <>
+                <Check size={14} aria-hidden="true" />
+                Copied
+              </>
+            ) : (
+              <>
+                <Copy size={14} aria-hidden="true" />
+                Copy email
+              </>
+            )}
+          </button>
+          <span
+            role="status"
+            aria-live="polite"
+            className={copyStatus === "error" ? "text-xs text-subtle" : "sr-only"}
+          >
+            {copyStatus === "copied"
+              ? "Email address copied."
+              : copyStatus === "error"
+                ? "Clipboard access unavailable. Select the email address to copy it."
+                : ""}
+          </span>
+        </div>
         <p className="mt-6 text-sm text-subtle">
           You can also{" "}
           <a
