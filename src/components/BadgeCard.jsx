@@ -1,24 +1,38 @@
-import { Lock } from 'lucide-react';
+import { useState } from 'react';
+import { Award, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getBadgeRarityInfo } from '../utils/badgeSystem';
 
 const BadgeCard = ({ badge, earned, onClick }) => {
+  const [failedSrc, setFailedSrc] = useState(null);
   const rarity = getBadgeRarityInfo(badge.rarity);
   const locked = earned === false;
+  const showFallback = !badge.image || failedSrc === badge.image;
   const classes = `group flex flex-col items-center gap-2 px-3 py-5 rounded-2xl border cursor-pointer
     transition-colors hover:border-action focus-visible:outline-2 focus-visible:outline-action
     ${locked ? 'bg-well border-hairline' : 'bg-surface border-line'}`;
   const content = (
     <>
       <span className="relative w-full max-w-36">
-        <img
-          src={badge.image}
-          width="112"
-          height="112"
-          alt=""
-          className={`w-full h-auto motion-safe:transition-transform motion-safe:group-hover:-translate-y-1
-            ${locked ? 'grayscale opacity-50' : 'drop-shadow-lg'}`}
-        />
+        {showFallback ? (
+          <span
+            aria-hidden="true"
+            className={`flex aspect-square w-full items-center justify-center rounded-xl bg-tint border border-hairline motion-safe:transition-transform motion-safe:group-hover:-translate-y-1
+              ${locked ? 'grayscale opacity-50' : 'drop-shadow-lg'}`}
+          >
+            <Award className="w-10 h-10 text-muted" />
+          </span>
+        ) : (
+          <img
+            src={badge.image}
+            width="112"
+            height="112"
+            alt=""
+            onError={() => setFailedSrc(badge.image)}
+            className={`w-full h-auto motion-safe:transition-transform motion-safe:group-hover:-translate-y-1
+              ${locked ? 'grayscale opacity-50' : 'drop-shadow-lg'}`}
+          />
+        )}
         {locked && (
           <span className="absolute right-0 bottom-1 rounded-full p-1.5 bg-tint border border-edge">
             <Lock aria-hidden="true" className="w-3.5 h-3.5 text-subtle" />
