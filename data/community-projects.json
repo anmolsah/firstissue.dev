@@ -64,5 +64,11 @@
     "category": "DevTools",
     "language": "TypeScript",
     "description": "MIT Node.js 24 toolkit for offline AI chat format conversion (OpenAI, Anthropic, Gemini) and live routing through Ollama or OpenRouter, with offline unit tests and beginner-friendly issues."
+  },
+  {
+    "repo": "ThamaraiselvanS2005/prism",
+    "category": "DevTools",
+    "language": "JavaScript",
+    "description": "Test translated layouts for clipped text and compare JSON dictionaries for missing keys and placeholders. Run focused tests locally with Node.js."
   }
 ]
