@@ -219,3 +219,44 @@ test("discovery does not forward model-generated links or charge for fallback ca
   assert.ok(result.matched_issues.length);
   assert.deepEqual(meters.at(-1),["finish_ai_usage",false]);
 });
+
+test("coding manuals are reachable without opening chat to unrelated topics",()=>{
+  for (const message of ["How do I edit .gitignore?", "Configure gh auth", "What are TypeScript generics?",
+    "Test a component in React", "How do Python modules work?", "Explain cargo test", "Why does pytest skip my test?"]) {
+    assert.equal(scope.inScope(message,false,false),true,message);
+  }
+  for (const message of ["What movies use Python?", "Where should I go on vacation?", "What is the capital of Japan?"]) {
+    assert.equal(scope.inScope(message,false,false),false,message);
+  }
+});
+
+test("CLI questions include the exact command options and tolerate a failed supplemental read", async () => {
+  const source = "https://cli.github.com/manual/gh_pr_checks";
+  const overview = {source, path:source, title:"gh pr checks", content:"Show checks", similarity:0.8};
+  for (const mode of ["expand","already present","unavailable"]) {
+    const chunks = [overview];
+    if (mode === "already present") chunks.push({...overview,title:"gh pr checks - Options",content:"--watch"});
+    let reads=0, references;
+    const db={
+      rpc: name => ({data: name==="match_kb_chunks_hybrid" ? chunks : []}),
+      from(table) {
+        assert.equal(table,"kb_chunks");
+        reads++;
+        if (mode==="unavailable") throw Error("offline");
+        return {select(){return this},eq(field,value){assert.deepEqual([field,value],["source",source]);return this},
+          ilike(){return this},order(){return this},limit(){return {data:[{content:"--watch"}]}}};
+      },
+    };
+    const run=handler("kb-query",{db,paid:true,fetch:async (url,options)=>{
+      if(url.includes("/embeddings"))return Response.json({data:[{embedding:[1]}]});
+      references=JSON.parse(JSON.parse(options.body).messages.at(-1).content).references;
+      return Response.json({choices:[{message:{content:"Check status."}}]});
+    }});
+    const res=await run({message:"How do I watch checks with gh pr checks?"});
+    assert.equal(res.status,200);
+    assert.match(references,/Show checks/);
+    assert.equal(references.includes("--watch"),mode!=="unavailable");
+    assert.equal(reads,mode==="already present"?0:1);
+    assert.equal(overview.content,"Show checks");
+  }
+});

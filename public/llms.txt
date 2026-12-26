@@ -41,6 +41,7 @@ FirstIssue.dev helps beginners, students, and developers find active, unclaimed,
 - [Understanding Code Review](https://firstissue.dev/docs/contribution-guide/code-review) — What to expect during code review and how to respond to feedback
 - [Creating Great Pull Requests](https://firstissue.dev/docs/contribution-guide/pull-requests) — Learn how to write pull requests that get accepted quickly
 - [Open Source Contribution Workflow](https://firstissue.dev/docs/contribution-guide/workflow) — Master the standard workflow for contributing to open source projects
+- [From an easy issue to a first pull request](https://firstissue.dev/docs/finding-issues/first-contribution-plan) — Choose a small task, check whether it is available, and send a focused change with evidence.
 - [Evaluating Projects](https://firstissue.dev/docs/finding-issues/project-evaluation) — How to assess if a project is right for your first contribution
 - [Using FirstIssue.dev Filters](https://firstissue.dev/docs/finding-issues/using-filters) — Master our filtering system to find the perfect issues for your skill level
 - [Your First Open Source Contribution](https://firstissue.dev/docs/getting-started/first-steps) — Learn how to find and contribute to your first open source issue using FirstIssue.dev
@@ -70,6 +71,7 @@ FirstIssue.dev helps beginners, students, and developers find active, unclaimed,
 - [Introduction to Reverse Engineering: How Software Works Under the Hood](https://firstissue.dev/docs/reverse-engineering/intro-to-reverse-engineering) — A beginner-friendly guide to reverse engineering: from machine code and decompilation to understanding how programs truly execute.
 - [Reverse Engineering Tools & Practical Beginner Workflows](https://firstissue.dev/docs/reverse-engineering/tools-and-practical-techniques) — Hands-on guide to Ghidra, Wireshark, Browser DevTools, and bytecode decompilers with real step-by-step examples.
 - [Common Beginner Issues](https://firstissue.dev/docs/troubleshooting/common-issues) — Solutions to the most frequent problems new contributors face
+- [When a first pull request fails checks or needs changes](https://firstissue.dev/docs/troubleshooting/first-pr-checks-and-review) — Read CI failures, reproduce a specific check and respond to a maintainer without starting over.
 - [Getting Help](https://firstissue.dev/docs/troubleshooting/getting-help) — Where and how to ask for help when you're stuck
 
 ## About

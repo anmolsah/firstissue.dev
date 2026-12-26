@@ -10,9 +10,16 @@ export function unsafeTopic(value: string) {
   return blocked.test(normalized) || injection.test(normalized) || /\bp[\W_]*[o0][\W_]*r[\W_]*n\b/i.test(normalized);
 }
 
+// Allow practical questions about the tools covered by the public manuals.
+// A language name alone (Go, Java, Rust) is not a programming question.
+const tools = /\b(?:gitignore|gitattributes|gitconfig|gitmodules|githooks|codeowners|gh (?:auth|pr|issue|repo|run|workflow)|eslint|tsconfig|package(?:-lock)?\.json|npmrc|semver|pre-commit|changelog|venv|pytest|unittest|doctest|cargo (?:build|test|check|run|workspace)|go (?:mod|test|build)|jsx|useeffect|usestate|async\/await)\b/i;
+const codingStack = /\b(?:javascript|typescript|react(?:js)?|node\.?js|python|golang|rust|css|html|java|vue|c\+\+|c#|go)(?!\w)/i;
+const codingTask = /\b(?:configur\w*|install\w*|setup|set up|implement\w*|compil\w*|build|fix|code|coding|syntax|debug\w*|errors?|tests?|functions?|components?|hooks?|arrays?|promises?|interfaces?|types?|generics?|modules?|closures?|dependencies|packages?|exceptions?|methods?|variables?|classes?|loops?|imports?|async|render\w*|tutorial|programming)\b/i;
+
 export function inScope(message: string, context: boolean, discovery: boolean) {
   if (unsafeTopic(message)) return false;
   if (discovery || domain.test(message)) return true;
+  if (tools.test(message) || (codingStack.test(message) && codingTask.test(message))) return true;
   if (/\b(?:build|compile|lint|debug|run|install|test|fix)\b.{0,45}\b(?:project|library|package|tests?|code|error|bug|locally)\b/i.test(message)) return true;
   if (/^(?:hi|hey|hello|help|what can you do|how do i start|where do i start)[!.? ]*$/i.test(message)) return true;
   return context && (continuation.test(message) || /\b(?:setup|set up|install|run|fix|patch|test|build|review|change|deploy|file|code|diff|error|stack|docs|traceback)\b/i.test(message));
