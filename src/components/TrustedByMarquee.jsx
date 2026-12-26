@@ -1,5 +1,6 @@
 import { useInView } from "../hooks/useInView";
 import React, { useRef, useState } from "react";
+import { Pause, Play } from "lucide-react";
 
 const COMPANIES = [
   {
@@ -198,17 +199,28 @@ const TrustedByMarquee = () => {
   const section = useRef(null);
   const nearby = useInView(section, { margin: "450px", once: true });
   const visible = useInView(section);
+  const [paused, setPaused] = useState(false);
+  const ToggleIcon = paused ? Play : Pause;
   return (
     <section
       ref={section}
-      data-marquee-active={visible}
+      data-marquee-active={visible && !paused}
       aria-label="Organizations and universities represented by contributors"
       className="py-10 border-y border-hairline bg-paper overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-5">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
         <p className="text-xs font-mono font-medium text-muted tracking-wider uppercase text-center">
           Used by students and contributors across
         </p>
+        <button
+          type="button"
+          onClick={() => setPaused(!paused)}
+          className="motion-reduce:hidden inline-flex items-center gap-1.5 px-3 py-2 bg-surface border border-line text-subtle text-xs font-medium rounded-[10px] hover:text-ink hover:border-edge transition-colors cursor-pointer"
+        >
+          <ToggleIcon aria-hidden="true" className="w-3.5 h-3.5" />
+          {paused ? "Resume" : "Pause"}
+          <span className="sr-only"> scrolling logos</span>
+        </button>
       </div>
 
       <div className="relative w-full overflow-hidden marquee-mask min-h-14 py-1">

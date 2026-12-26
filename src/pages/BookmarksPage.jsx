@@ -1,5 +1,5 @@
 import { Panorama } from "../components/Valley";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useBookmarks, useRemoveBookmark } from "../hooks/queries/useBookmarks";
@@ -29,6 +29,7 @@ const BookmarksPage = () => {
   const removeBookmarkMutation = useRemoveBookmark(user?.id);
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const searchInput = useRef(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [sortOrder, setSortOrder] = useState("desc");
   const [kitIssue, setKitIssue] = useState(null);
@@ -65,6 +66,12 @@ const BookmarksPage = () => {
     } finally {
       setDeleteDialog((prev) => ({ ...prev, loading: false }));
     }
+  };
+
+  const clearSearch = () => {
+    setSearchQuery("");
+    setCurrentPage(1);
+    searchInput.current?.focus();
   };
 
   const formatTimeAgo = (dateString) => {
@@ -156,6 +163,7 @@ const BookmarksPage = () => {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted pointer-events-none" />
               <input
+                ref={searchInput}
                 type="text"
                 aria-label="Search saved bookmarks"
                 placeholder="Search saved issues or repositories..."
@@ -252,13 +260,24 @@ const BookmarksPage = () => {
                   ? "Try adjusting your search query or switching tabs."
                   : "Browse verified open-source issues and save targets you want to tackle next."}
               </p>
-              <button
-                type="button"
-                onClick={() => navigate("/explore")}
-                className="px-4 py-2 bg-action hover:bg-action-hover text-on-action text-xs font-semibold rounded-[10px] transition-colors cursor-pointer"
-              >
-                Explore Issues
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={clearSearch}
+                    className="px-4 py-2 bg-surface border border-line text-subtle text-xs font-semibold rounded-[10px] hover:text-ink hover:border-edge hover:bg-tint transition-colors cursor-pointer"
+                  >
+                    Clear search
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => navigate("/explore")}
+                  className="px-4 py-2 bg-action hover:bg-action-hover text-on-action text-xs font-semibold rounded-[10px] transition-colors cursor-pointer"
+                >
+                  Explore Issues
+                </button>
+              </div>
             </div>
           ) : (
             <div className="bg-surface rounded-[10px] border border-line divide-y divide-hairline overflow-hidden">

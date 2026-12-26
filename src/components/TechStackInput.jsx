@@ -97,14 +97,14 @@ const TechStackInput = ({
           {value.map((tag) => (
             <span
               key={tag}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-tint text-ink border border-line rounded-[10px] text-xs font-mono"
+              className="inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 bg-tint text-ink border border-line rounded-[10px] text-xs font-mono"
             >
-              {tag}
+              <span className="min-w-0 wrap-anywhere">{tag}</span>
               <button
                 type="button"
                 onClick={() => removeTag(tag)}
                 aria-label={`Remove ${tag}`}
-                className="p-0.5 hover:bg-wash rounded-[10px] transition-colors text-muted hover:text-ink cursor-pointer"
+                className="shrink-0 p-0.5 hover:bg-wash rounded-[10px] transition-colors text-muted hover:text-ink cursor-pointer"
               >
                 <X className="w-3 h-3" />
               </button>

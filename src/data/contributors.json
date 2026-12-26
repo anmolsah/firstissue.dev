@@ -438,5 +438,49 @@
     "diff": "+52 / -2 lines",
     "joinedAt": "2026-12-25",
     "branch": "left"
+  },
+  {
+    "id": "41",
+    "name": "Blazze",
+    "github": "blazze-dev",
+    "avatar": "https://github.com/blazze-dev.png?size=150",
+    "role": "Contributor",
+    "message": "PR #130: fix: close the mobile menu with Escape wherever the focus is",
+    "diff": "+17 / -10 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "left"
+  },
+  {
+    "id": "42",
+    "name": "karabarez",
+    "github": "karabarez",
+    "avatar": "https://github.com/karabarez.png?size=150",
+    "role": "Contributor",
+    "message": "PRs #125 & #129: feat: clear an unmatched bookmark search in place",
+    "diff": "+41 / -10 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "left"
+  },
+  {
+    "id": "43",
+    "name": "Shlok Sangwan",
+    "github": "shloksangwan",
+    "avatar": "https://github.com/shloksangwan.png?size=150",
+    "role": "Contributor",
+    "message": "PR #122: fix: keep cookie banner choices reachable on short screens",
+    "diff": "+32 / -3 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "left"
+  },
+  {
+    "id": "44",
+    "name": "jeremyjpj0916",
+    "github": "jeremyjpj0916",
+    "avatar": "https://github.com/jeremyjpj0916.png?size=150",
+    "role": "Contributor",
+    "message": "PR #120: fix: restore keyboard focus when cancelling a FirstMate correction",
+    "diff": "+7 / -1 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "left"
   }
 ]

@@ -94,6 +94,24 @@ const PublicProfilePage = () => {
     { key: "projects", label: "Projects", icon: FolderGit2, count: projects.length },
   ];
 
+  const handleTabKeyDown = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const current = tabs.findIndex((tab) => tab.key === activeTab);
+    const next = {
+      ArrowLeft: (current - 1 + tabs.length) % tabs.length,
+      ArrowRight: (current + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    }[e.key];
+    if (next === undefined) return;
+
+    e.preventDefault();
+    setActiveTab(tabs[next].key);
+    const tabButton = e.currentTarget.children[next];
+    tabButton.focus();
+    tabButton.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+
   return (
     <div className="min-h-screen bg-paper text-ink pt-[88px] sm:pt-[104px] pb-16 sm:pb-20 overflow-x-hidden">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -244,6 +262,7 @@ const PublicProfilePage = () => {
         <div
           role="tablist"
           aria-label="Public profile sections"
+          onKeyDown={handleTabKeyDown}
           className="flex gap-6 border-b border-hairline mb-6 overflow-x-auto"
         >
           {tabs.map((tab) => {
@@ -256,6 +275,7 @@ const PublicProfilePage = () => {
                 role="tab"
                 id={`public-tab-${tab.key}`}
                 aria-selected={isActive}
+                tabIndex={isActive ? 0 : -1}
                 aria-controls={`public-panel-${tab.key}`}
                 onClick={() => setActiveTab(tab.key)}
                 className={`px-1 py-2.5 text-xs font-mono font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px] flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
