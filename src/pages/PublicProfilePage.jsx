@@ -1,4 +1,7 @@
-import React, { useState, useEffect } from "react";
+import { IMPACT_DESCRIPTION, totalImpactPoints } from "../../supabase/functions/_shared/impactScore.js";
+import { loadPublicStats } from "../services/publicProfileStats";
+import { useQuery } from "@tanstack/react-query";
+import React, { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion as Motion } from "framer-motion";
 import {
@@ -25,78 +28,17 @@ import toast from "react-hot-toast";
 
 const PublicProfilePage = () => {
   const { username } = useParams();
-  const { data, isLoading, error } = usePublicProfileAndAttestations(username);
+  const { data, isLoading, error, refetch } = usePublicProfileAndAttestations(username);
   const [isPdfLoading, setIsPdfLoading] = useState(false);
-  const [ghStats, setGhStats] = useState(null);
   const [activeTab, setActiveTab] = useState("proof-of-work");
-
-  // Live GitHub all-time contribution totals (account creation through today).
-  // Strategy: edge function -> public REST events API -> graceful zeros.
-  useEffect(() => {
-    if (!username) return;
-    let cancelled = false;
-
-    (async () => {
-      let stats = null;
-
-      try {
-        const { data: res, error: fnErr } = await supabase.functions.invoke("github-data", {
-          body: { action: "contributionStats", username },
-        });
-        if (!fnErr && res?.stats) stats = res.stats;
-      } catch {
-        /* edge function unavailable — fall through */
-      }
-
-      if (!stats) {
-        try {
-          let totalCommits = 0;
-          let totalPRs = 0;
-          let totalContributions = 0;
-          const headers = { Accept: "application/vnd.github.v3+json" };
-          for (let page = 1; page <= 3; page++) {
-            const res = await fetch(
-              `https://api.github.com/users/${username}/events/public?per_page=100&page=${page}`,
-              { headers }
-            );
-            if (!res.ok) break;
-            const events = await res.json();
-            if (!Array.isArray(events) || events.length === 0) break;
-            for (const ev of events) {
-              if (ev.type === "PushEvent") {
-                const commitCount = ev.payload?.commits?.length || 0;
-                totalCommits += commitCount;
-                totalContributions += commitCount;
-              } else if (ev.type === "PullRequestEvent") {
-                totalPRs += 1;
-                totalContributions += 1;
-              } else if (
-                ev.type === "IssuesEvent" ||
-                ev.type === "IssueCommentEvent" ||
-                ev.type === "PullRequestReviewEvent" ||
-                ev.type === "CreateEvent"
-              ) {
-                totalContributions += 1;
-              }
-            }
-          }
-          if (totalContributions > 0) {
-            stats = { totalContributions, totalCommits, totalPRs };
-          }
-        } catch {
-          /* REST fallback failed — fall through */
-        }
-      }
-
-      if (!cancelled) {
-        setGhStats(stats || { totalContributions: 0, totalCommits: 0, totalPRs: 0 });
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [username]);
+  const handle = data?.profile?.github_username;
+  const { data: ghStats, refetch: retryStats } = useQuery({
+    queryKey: ["publicGitHubStats", handle],
+    enabled: Boolean(handle),
+    queryFn: ({ signal }) => loadPublicStats(handle, (name, options) => supabase.functions.invoke(name, options), signal),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
 
   const handleDownloadResume = async () => {
     if (isPdfLoading || !data) return;
@@ -126,26 +68,26 @@ const PublicProfilePage = () => {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-paper flex flex-col items-center justify-center p-6 pt-[96px]">
+      <main className="min-h-screen bg-paper flex flex-col items-center justify-center p-6 pt-[96px] text-center">
         <ShieldCheck className="w-12 h-12 text-muted mb-4" />
-        <h1 className="text-2xl font-semibold text-ink mb-2">Profile Not Found</h1>
-        <p className="text-sm text-subtle mb-6 text-center max-w-md">
-          No public profile or verified Proof of Work records were found for GitHub user{" "}
-          <strong className="font-mono text-ink">@{username}</strong>.
-        </p>
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-surface text-ink border border-line hover:border-edge rounded-[10px] transition-colors text-sm font-medium"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Home
+        <h1 className="text-2xl font-semibold text-ink mb-2">{error ? "Profile unavailable" : "Profile not found"}</h1>
+        {error ? (
+          <button type="button" className="text-action underline" onClick={() => refetch()}>Try again</button>
+        ) : (
+          <p className="text-sm text-subtle mb-6">No public profile found for @{username}.</p>
+        )}
+        <Link to="/" className="mt-4 inline-flex items-center gap-2 text-sm text-ink">
+          <ArrowLeft className="w-4 h-4" /> Back to Home
         </Link>
-      </div>
+      </main>
     );
   }
 
   const { profile, attestations, projects = [] } = data;
-  const totalImpact = attestations.reduce((acc, curr) => acc + (curr.impact_score || 0), 0);
+  const totalImpact = totalImpactPoints(attestations);
+  const sample = ghStats?.period === "sample";
+  const displayCount = value => !ghStats ? null : value == null ? "Unavailable" : value.toLocaleString();
+  const contributorLabel = attestations.length ? "Contributor with Proof of Work" : "Open-source contributor";
 
   const tabs = [
     { key: "proof-of-work", label: "Proof of Work", icon: ShieldCheck, count: attestations.length },
@@ -193,7 +135,7 @@ const PublicProfilePage = () => {
                 {profile.name || profile.github_username}
               </h1>
               <p className="text-[11px] font-mono uppercase tracking-wider text-positive mt-1">
-                Verified Open-Source Contributor
+                {contributorLabel}
               </p>
             </div>
           </div>
@@ -220,13 +162,13 @@ const PublicProfilePage = () => {
               />
             </div>
             <p className="hidden md:block text-xs font-mono uppercase tracking-wider text-positive mt-2">
-              Verified Open-Source Contributor
+              {contributorLabel}
             </p>
             <p className="text-subtle text-sm mt-3 md:mt-2 max-w-2xl leading-relaxed">
               {profile.bio?.trim() ||
                 ghStats?.bio?.trim() ||
                 profile.open_to_work_blurb?.trim() ||
-                `${profile.name || `@${profile.github_username}`} is an open-source contributor building public projects and shipping verified pull requests on GitHub.`}
+                `${profile.name || `@${profile.github_username}`} is an open-source contributor on GitHub.`}
             </p>
           </div>
 
@@ -242,7 +184,7 @@ const PublicProfilePage = () => {
                   <div className="absolute bottom-full left-0 md:left-auto md:right-0 mb-2 w-60 sm:w-64 p-3 bg-tint border border-line rounded-[10px] shadow-2xl text-left opacity-0 invisible group-hover/tooltip:opacity-100 group-hover/tooltip:visible group-focus-within/tooltip:opacity-100 group-focus-within/tooltip:visible transition-all duration-200 z-50 pointer-events-none">
                     <p className="text-xs text-subtle leading-relaxed normal-case font-sans">
                       <span className="font-semibold text-ink">Impact Score</span>{" "}
-                      measures pull request scope from diff lines, files touched, repository stars, and merge status (0–100 per PR).
+                      {IMPACT_DESCRIPTION}
                     </p>
                   </div>
                 </div>
@@ -270,26 +212,33 @@ const PublicProfilePage = () => {
         </div>
 
         {/* Stats grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8 sm:mb-10">
-          <PublicStat icon={GitMerge} label="Merged PRs" value={attestations.length} />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-3">
+          <PublicStat icon={GitMerge} label="PR proofs" value={attestations.length} />
           <PublicStat
             icon={Trophy}
             label="Total Impact"
             value={totalImpact}
-            tooltip="measures pull request scope from diff lines, files touched, repository stars, and merge status (0–100 per PR)."
+            tooltip={IMPACT_DESCRIPTION}
             tooltipAlign="right"
           />
           <PublicStat
             icon={Activity}
-            label="Total Contributions"
-            value={ghStats ? ghStats.totalContributions.toLocaleString() : null}
+            label={sample ? "Public events" : "Contributions"}
+            value={displayCount(ghStats?.totalContributions)}
           />
           <PublicStat
             icon={GitCommit}
-            label="Total Commits"
-            value={ghStats ? ghStats.totalCommits.toLocaleString() : null}
+            label={sample ? "Sample commits" : "Commits"}
+            value={displayCount(ghStats?.totalCommits)}
           />
         </div>
+
+        <p role="status" className="mb-8 text-xs leading-relaxed text-subtle">
+          Proofs and impact come from FirstIssue.dev. {ghStats?.source || "Loading GitHub activity…"}
+          {ghStats?.period === "unavailable" && (
+            <button type="button" className="ml-2 text-action underline" onClick={() => retryStats()}>Retry</button>
+          )}
+        </p>
 
         {/* Tab Navigation (mirrors the private Profile dashboard tabs) */}
         <div
@@ -405,7 +354,7 @@ const PublicStat = ({ icon, label, value, tooltip, tooltipAlign = "center" }) =>
       {value == null ? (
         <div className="h-7 w-16 bg-tint rounded-[10px] mb-1" />
       ) : (
-        <div className="text-xl sm:text-2xl font-bold text-ink font-mono tabular-nums mb-1 truncate">
+        <div className={value === "Unavailable" ? "text-sm font-semibold text-subtle mb-1" : "text-xl sm:text-2xl font-bold text-ink font-mono tabular-nums mb-1 truncate"}>
           {value}
         </div>
       )}

@@ -1,3 +1,4 @@
+import { badgeSummaryKey } from "../../services/badgeCredentials";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { syncGitHubContributions } from '../../services/githubSync';
@@ -50,6 +51,7 @@ export function useGitHubSyncMutation(userId) {
         setStoredLastSynced(userId, now);
         // Invalidate contributions so they refetch with new data
         queryClient.invalidateQueries({ queryKey: contributionKeys.all(userId) });
+        queryClient.invalidateQueries({ queryKey: badgeSummaryKey(userId) });
       }
     },
   });

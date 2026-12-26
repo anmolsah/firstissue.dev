@@ -3,7 +3,6 @@ import { useParams, Link, Navigate } from "react-router-dom";
 import { ArrowLeft, Github } from "lucide-react";
 import {
   ALL_BADGES,
-  checkEarnedBadges,
   getBadgeRarityInfo,
 } from "../utils/badgeSystem";
 import BadgeCard from "../components/BadgeCard";
@@ -12,24 +11,15 @@ import BadgeActions from "../components/BadgeActions";
 import { BrandLogo } from "../components/BrandMark";
 import { useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
-import { useGitHubSync } from "../hooks/useGitHubSync";
-import { useAttestations } from "../hooks/useProofOfWork";
-import { useUserProjects } from "../hooks/useProjects";
+import { useBadgeSummary } from "../hooks/useBadges";
 
 function MemberCollection({ userId }) {
-  const { stats, contributions, loading } = useGitHubSync(userId, false);
-  const proof = useAttestations(userId);
-  const projects = useUserProjects(userId);
-  const ready = stats && !loading && proof.isSuccess && projects.isSuccess;
-  const badges = ready
-    ? checkEarnedBadges(stats, contributions, proof.data, projects.data)
-    : null;
-  return (
-    <BadgeCollection earned={badges && new Set(badges.map((b) => b.id))} />
-  );
+  const { earnedBadges, error, retry } = useBadgeSummary(userId);
+  return <BadgeCollection earned={earnedBadges && new Set(earnedBadges.map(b => b.id))}
+    error={error} retry={retry} />;
 }
 
-function BadgeCollection({ earned }) {
+function BadgeCollection({ earned, error, retry }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All badges");
   const known = Boolean(earned);
@@ -89,6 +79,12 @@ function BadgeCollection({ earned }) {
           className="bg-surface border border-line rounded-xl px-4 py-3 text-sm w-full sm:w-72"
         />
       </div>
+      {error && (
+        <p role="alert" className="mb-4 text-sm text-subtle">
+          Badge status unavailable. Showing previews.{" "}
+          <button type="button" className="text-action underline" onClick={() => retry()}>Retry</button>
+        </p>
+      )}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {matches.map((item) => (
           <BadgeCard
@@ -109,7 +105,7 @@ const BadgeShowcasePage = () => {
   const badge = ALL_BADGES.find((item) => item.id === badgeId);
 
   if (!badgeId)
-    return user ? <MemberCollection userId={user.id} /> : <BadgeCollection />;
+    return user ? <MemberCollection key={user.id} userId={user.id} /> : <BadgeCollection />;
   if (!badge) return <Navigate to="/badges" replace />;
 
   const rarityInfo = getBadgeRarityInfo(badge.rarity);

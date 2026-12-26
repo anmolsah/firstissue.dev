@@ -1,3 +1,4 @@
+import * as impact from "../supabase/functions/_shared/impactScore.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
@@ -80,6 +81,7 @@ async function handler(name, mocks, env = {}) {
   const imports = (id) => {
     if (id.endsWith("server.ts")) return { serve: fn => { handle = fn; } };
     if (id.endsWith("attribution.ts")) return attribution;
+    if (id.endsWith("impactScore.js")) return impact;
     return mocks;
   };
   new Function("require", "Deno", code)(imports, { env: { get: key => env[key] } });
@@ -182,6 +184,85 @@ test("Smart Match separates failed searches from empty results and keeps cached 
   assert.deepEqual(await (await run()).json(), cached);
 });
 
+test("embedded scores respect a free account's cutoff, paid refresh and failed proof reads", async () => {
+  const cutoff = "2026-10-11T10:00:00Z";
+  const frozen = { username: "tester", prCount: 2, totalImpact: 180 };
+  const profile = { id: "owner", github_username: "tester", badge_stats: frozen, badge_stats_frozen_at: cutoff };
+  const prior = [{ impact_score: 150 }, { impact_score: 30 }];
+  let paid = false;
+  let outage = false;
+  const writes = [];
+  const db = {
+    from(table) {
+      if (table === "profiles") return {
+        select() { return this; }, eq() { return this; }, maybeSingle: () => ({ data: profile }),
+        update(row) { writes.push(row.badge_stats); return this; },
+      };
+      assert.equal(table, "user_attestations");
+      return {
+        select() { return this; },
+        eq() {
+          if (outage) return { error: { message: "unavailable" } };
+          return {
+            data: [...prior, { impact_score: 40 }],
+            lte(col, date) {
+              assert.equal(col, "created_at");
+              assert.equal(date, cutoff);
+              return { data: prior };
+            },
+          };
+        },
+      };
+    },
+  };
+  const svg = await handler("badge-svg", {
+    createAdminClient: () => db, isActiveSupporter: () => paid,
+  });
+  const render = async () => (await svg(new Request("https://example.test/?u=tester&style=flat"))).text();
+  assert.match(await render(), /2 PRs .* 130 impact/);
+  assert.equal(writes.length, 0);
+  paid = true;
+  assert.match(await render(), /3 PRs .* 170 impact/);
+  assert.equal(writes[0].scoreVersion, 1);
+  outage = true;
+  assert.match(await render(), /temporarily unavailable/);
+  assert.equal(writes.length, 1);
+});
+
+test("public statistics reject missing years, GraphQL errors and incomplete fields", async t => {
+  const stats = await handler("github-data", { getCorsHeaders: () => ({}) }, { GITHUB_API_TOKEN: "server" });
+  const collection = n => ({ totalCommitContributions: n, totalPullRequestContributions: 1,
+    contributionCalendar: { totalContributions: n + 1 } });
+  let years = { y2024: collection(2), y2025: collection(5) };
+  let errors;
+  let fail = false;
+  t.mock.method(globalThis, "fetch", async (_, opts) => {
+    assert.equal(opts.headers.Authorization, "Bearer server");
+    if (JSON.parse(opts.body).query.includes("contributionYears")) {
+      return Response.json({ data: { user: { contributionsCollection: {
+        ...collection(3), contributionYears: [2024, 2025],
+      } } } });
+    }
+    if (fail) throw new Error("unavailable");
+    return Response.json({ data: { user: years }, errors });
+  });
+  const run = async () => (await (await stats(new Request("https://example.test", {
+    method: "POST", body: JSON.stringify({ action: "contributionStats", username: "tester", token: "client" }),
+  }))).json()).stats;
+  const complete = await run();
+  assert.equal(complete.totalCommits, 7);
+  assert.equal(complete.period, "all_time");
+  errors = [{ message: "incomplete" }];
+  assert.equal((await run()).period, "last_year");
+  errors = undefined;
+  years = { y2024: collection(2) };
+  assert.equal((await run()).totalCommits, 3);
+  years.y2025 = {};
+  assert.equal((await run()).period, "last_year");
+  fail = true;
+  assert.equal((await run()).period, "last_year");
+});
+
 test("Proof of Work checks the author, actual linked issue and PR opening date", async t => {
   const user = { id: "owner", identities: [{ provider: "github", id: "123" }] };
   const writes = [];
@@ -197,10 +278,11 @@ test("Proof of Work checks the author, actual linked issue and PR opening date",
     isActiveSupporter: async () => true,
   });
   let linksAvailable = true;
-  const data = { ...pr, merged: true, merged_at: pr.pull_request.merged_at,
+  const data = { ...pr, additions: 900, merged: true, merged_at: pr.pull_request.merged_at,
     base: { repo: { full_name: "example/project" } } };
   t.mock.method(globalThis, "fetch", async url => {
     if (url.endsWith("/pulls/99")) return Response.json(data);
+    if (url.endsWith("/repos/example/project")) return Response.json({ stargazers_count: 10001 });
     if (url.endsWith("/graphql")) return linksAvailable ? graph([issue]) : Response.json({ errors: [{}] });
     return Response.json({});
   });
@@ -208,6 +290,7 @@ test("Proof of Work checks the author, actual linked issue and PR opening date",
     body: JSON.stringify({ prUrl: pr.html_url, userId: "forged", githubUsername: "forged" }) }));
   assert.equal((await run()).status, 200);
   assert.equal(writes[0].user_id, "owner");
+  assert.equal(writes[0].impact_score, 100);
   assert.equal(writes[0].attributed_issue_url, issue);
   assert.equal(writes[0].pr_created_at, opened);
   data.created_at = "2026-02-01";

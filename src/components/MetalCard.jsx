@@ -1,3 +1,4 @@
+import { impactPoints } from '../../supabase/functions/_shared/impactScore.js';
 import React, { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
@@ -81,7 +82,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
         attestation.tx_hash.length - 6
       )}`
     : 'Indexing...';
-  const score = attestation.impact_score || 0;
+  const score = impactPoints(attestation.impact_score);
 
   const TIERS = {
     legendary: {
@@ -115,7 +116,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
       ? 'rare'
       : 'standard';
   const tier = TIERS[tierKey];
-  const meterPct = Math.min(100, score);
+  const meterPct = score;
 
   return (
     <div className="w-full h-full min-h-[220px]">
@@ -158,6 +159,7 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
           <div className="flex flex-col flex-1 mb-4">
             {attestation.headline ? (
               <>
+                <span className="text-xs text-subtle mb-1">AI-generated summary</span>
                 <h3 className="font-bold text-lg leading-snug mb-2 text-ink">
                   {attestation.headline}
                 </h3>
