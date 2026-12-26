@@ -89,6 +89,7 @@ Thank you to everyone who has contributed code, documentation, and ideas to Firs
   <a href="https://github.com/jeremyjpj0916"><img src="https://github.com/jeremyjpj0916.png?size=96" width="48" height="48" alt="@jeremyjpj0916" title="@jeremyjpj0916"></a>
   <a href="https://github.com/harsh-h4x"><img src="https://github.com/harsh-h4x.png?size=96" width="48" height="48" alt="@harsh-h4x" title="@harsh-h4x"></a>
   <a href="https://github.com/anushkasingh-commits"><img src="https://github.com/anushkasingh-commits.png?size=96" width="48" height="48" alt="@anushkasingh-commits" title="@anushkasingh-commits"></a>
+  <a href="https://github.com/Kartikey22196"><img src="https://github.com/Kartikey22196.png?size=96" width="48" height="48" alt="@Kartikey22196" title="@Kartikey22196"></a>
 </p>
 <!-- contributors:end -->
 

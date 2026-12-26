@@ -504,5 +504,16 @@
     "diff": "+3 / -1 lines",
     "joinedAt": "2026-12-26",
     "branch": "left"
+  },
+  {
+    "id": "47",
+    "name": "KTK",
+    "github": "Kartikey22196",
+    "avatar": "https://github.com/Kartikey22196.png?size=150",
+    "role": "Contributor",
+    "message": "PR #184: fix: label the credential ID on verified badges",
+    "diff": "+1 / -1 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "left"
   }
 ]
