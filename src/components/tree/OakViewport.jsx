@@ -15,6 +15,10 @@ function Landscape() {
   return <canvas ref={canvas} width="420" height="255" aria-hidden="true" />;
 }
 
+const MIN_ZOOM = 0.6;
+const MAX_ZOOM = 2.5;
+const ZOOM_EPSILON = 1e-6;
+
 export default function OakViewport({ leaves, compact, grid, selected, onSelect, onPreview }) {
   const box = useRef(null);
   const plane = useRef(null);
@@ -33,8 +37,10 @@ export default function OakViewport({ leaves, compact, grid, selected, onSelect,
     translate(0, 0);
   }
   function scale(delta) {
-    setZoom(z => Math.max(0.6, Math.min(2.5, z * delta)));
+    setZoom(z => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z * delta)));
   }
+  const atMinZoom = zoom <= MIN_ZOOM + ZOOM_EPSILON;
+  const atMaxZoom = zoom >= MAX_ZOOM - ZOOM_EPSILON;
   useEffect(() => {
     const element = box.current;
     function wheel(event) {
@@ -99,10 +105,26 @@ export default function OakViewport({ leaves, compact, grid, selected, onSelect,
       <div className="oak-tools flex-wrap border-t border-hairline p-2 justify-between">
         <span className="text-xs text-subtle px-2 hidden sm:inline">Drag to pan · Pinch to zoom</span>
         <div className="oak-tools ml-auto">
-          <button onClick={() => scale(1 / 1.2)} aria-label="Zoom out canopy"><Minus size={16} /></button>
+          <button
+            type="button"
+            onClick={() => scale(1 / 1.2)}
+            disabled={atMinZoom}
+            aria-label="Zoom out canopy"
+            className="disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <Minus size={16} />
+          </button>
           <span className="font-mono text-xs w-12 text-center">{Math.round(zoom * 100)}%</span>
-          <button onClick={() => scale(1.2)} aria-label="Zoom in canopy"><Plus size={16} /></button>
-          <button onClick={fit} aria-label="Fit tree to viewport" title="Re-center View"><Maximize2 size={15} /> Fit</button>
+          <button
+            type="button"
+            onClick={() => scale(1.2)}
+            disabled={atMaxZoom}
+            aria-label="Zoom in canopy"
+            className="disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <Plus size={16} />
+          </button>
+          <button type="button" onClick={fit} aria-label="Fit tree to viewport" title="Re-center View"><Maximize2 size={15} /> Fit</button>
         </div>
       </div>
     </div>
