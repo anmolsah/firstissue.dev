@@ -44,6 +44,17 @@ const Navbar = ({ user, signOut }) => {
   React.useEffect(() => {
     setIsOpen(false);
   }, [location.pathname]);
+  React.useEffect(() => {
+    if (!isOpen) return;
+    // On the document, because not every browser focuses a clicked button.
+    const closeOnEscape = (event) => {
+      if (event.key !== "Escape") return;
+      setIsOpen(false);
+      menu.current?.focus();
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [isOpen]);
   const renderLink = ({ to, label }) => (
     <Link
       key={to}
@@ -56,15 +67,7 @@ const Navbar = ({ user, signOut }) => {
     </Link>
   );
   return (
-    <header
-      className="fixed inset-x-0 top-0 z-50 bg-surface border-b border-hairline"
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && isOpen) {
-          setIsOpen(false);
-          menu.current?.focus();
-        }
-      }}
-    >
+    <header className="fixed inset-x-0 top-0 z-50 bg-surface border-b border-hairline">
       <nav
         aria-label="Primary navigation"
         className="valley-wrap valley-nav text-[15px] font-semibold"
@@ -109,13 +112,17 @@ const Navbar = ({ user, signOut }) => {
             ref={menu}
             aria-label="Toggle navigation"
             aria-expanded={isOpen}
+            aria-controls="mobile-navigation"
             onClick={() => setIsOpen(!isOpen)}
           >
             {isOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
         </div>
         {isOpen && (
-          <div className="absolute inset-x-0 top-full bg-surface border-y border-line px-[5%] shadow-lg max-h-[80dvh] overflow-auto lg:hidden">
+          <div
+            id="mobile-navigation"
+            className="absolute inset-x-0 top-full bg-surface border-y border-line px-[5%] shadow-lg max-h-[80dvh] overflow-auto lg:hidden"
+          >
             {links.map(renderLink)}
             {(user ? publicLinks : authLinks)
               .filter(
