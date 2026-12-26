@@ -1,5 +1,5 @@
 import { ThemeToggle, Panorama } from "../components/Valley";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
   Search,
@@ -33,6 +33,8 @@ const DocsPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
+  const searchInputRef = useRef(null);
+  const categoriesHeadingRef = useRef(null);
 
   useEffect(() => {
     document.title = "Developer Documentation & Guides | FirstIssue.dev";
@@ -152,6 +154,21 @@ const DocsPage = () => {
       ),
   );
 
+  const hasNoResults = searchQuery !== "" && filteredSections.length === 0;
+
+  const clearSearch = () => {
+    setSearchQuery("");
+    // The Clear button disappears once the search is empty, so move focus
+    // somewhere visible: the search box on desktop or in the open mobile
+    // drawer, otherwise the category heading above the restored list.
+    const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
+    if (isDesktop || sidebarOpen) {
+      searchInputRef.current?.focus();
+    } else {
+      categoriesHeadingRef.current?.focus();
+    }
+  };
+
   return (
     <div className="min-h-screen bg-paper overflow-x-hidden text-ink font-sans">
       {/* Header */}
@@ -215,6 +232,7 @@ const DocsPage = () => {
               <div className="relative mb-6">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted pointer-events-none" />
                 <input
+                  ref={searchInputRef}
                   type="text"
                   aria-label="Search documentation"
                   placeholder="Search documentation..."
@@ -226,6 +244,18 @@ const DocsPage = () => {
 
               {/* Navigation */}
               <nav aria-label="Documentation sections" className="space-y-6">
+                {hasNoResults && (
+                  <div className="px-2.5 text-xs text-subtle space-y-2">
+                    <p>No guides match your search.</p>
+                    <button
+                      type="button"
+                      onClick={clearSearch}
+                      className="font-mono text-action hover:text-action-hover font-medium transition-colors cursor-pointer"
+                    >
+                      Clear search
+                    </button>
+                  </div>
+                )}
                 {filteredSections.map((section) => (
                   <div key={section.id} className="space-y-2">
                     <div className="px-2.5 py-1 text-xs font-mono font-semibold text-muted uppercase tracking-wider">
@@ -282,9 +312,33 @@ const DocsPage = () => {
 
             {/* Documentation Categories */}
             <div className="mb-8 sm:mb-12">
-              <h2 className="text-lg sm:text-xl font-bold text-ink mb-4 sm:mb-6 tracking-tight text-balance">
+              <h2
+                ref={categoriesHeadingRef}
+                tabIndex={-1}
+                className="text-lg sm:text-xl font-bold text-ink mb-4 sm:mb-6 tracking-tight text-balance focus:outline-none"
+              >
                 Browse by Category
               </h2>
+              <div role="status" aria-live="polite">
+                {hasNoResults && (
+                  <div className="p-6 sm:p-8 bg-surface border border-line rounded-[10px] text-center">
+                    <Search className="w-5 h-5 text-muted mx-auto mb-3" />
+                    <p className="text-sm font-semibold text-ink mb-1 break-words">
+                      No guides match &ldquo;{searchQuery}&rdquo;
+                    </p>
+                    <p className="text-xs sm:text-sm text-subtle mb-4 text-pretty">
+                      Try a shorter or different keyword, such as &ldquo;git&rdquo; or &ldquo;license&rdquo;.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={clearSearch}
+                      className="px-5 py-2.5 bg-action hover:bg-action-hover text-on-action rounded-[10px] font-semibold text-xs transition-colors cursor-pointer min-h-[40px]"
+                    >
+                      Clear search
+                    </button>
+                  </div>
+                )}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                 {filteredSections.map((section) => (
                   <div
