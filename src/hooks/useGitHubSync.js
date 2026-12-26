@@ -85,7 +85,7 @@ export const useGitHubSync = (userId, autoSync = true) => {
         syncing: syncMutation.isPending,
         lastSynced,
         syncError: syncMutation.error?.message || null,
-        sync: () => syncMutation.mutate(),
+        sync: () => syncMutation.mutateAsync(),
         shouldSync: () => !syncMutation.isPending,
         stats,
         getStats,

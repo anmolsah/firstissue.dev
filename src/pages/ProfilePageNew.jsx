@@ -1,3 +1,4 @@
+import { Panorama } from "../components/Valley";
 import React, { useState, useEffect } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,7 +20,6 @@ import ProjectsTab from "../components/ProjectsTab";
 import { ProfileSocialBadges } from "../components/SocialBrandIcons";
 import { BrandLogo } from "../components/BrandMark";
 import { useBadges } from "../hooks/useBadges";
-import { useAttestations } from "../hooks/useProofOfWork";
 import { useUserProjects } from "../hooks/useProjects";
 import {
   Bookmark,
@@ -81,15 +81,10 @@ const ProfilePageNew = () => {
   const { data: bookmarks = [], isLoading: bookmarksLoading } = useBookmarks(user?.id);
   const { data: githubProfile = null } = useGitHubProfile(getGitHubUsername());
   const { data: customProfile = null } = useCustomProfile(user?.id);
-  const { data: attestations = [] } = useAttestations(user?.id);
   const { data: userProjects = [] } = useUserProjects(user?.id);
 
-  const { newlyUnlockedBadge, dismissNotification } = useBadges(
-    ghStats,
-    contributions,
-    attestations,
-    userProjects,
-  );
+  const badges = useBadges(user?.id);
+  const { newlyUnlockedBadge, dismissNotification } = badges;
 
   const loading = syncLoading || bookmarksLoading;
 
@@ -189,20 +184,20 @@ const ProfilePageNew = () => {
 
   if (loading && !githubProfile && bookmarks.length === 0) {
     return (
-      <div className="flex bg-[#0F0F0F] min-h-screen items-center justify-center">
-        <Loader2 className="w-7 h-7 text-[#DAFA9C] animate-spin" />
-        <span className="ml-3 text-[#A8ADB6] text-xs font-mono">Loading profile...</span>
+      <div className="flex bg-paper min-h-screen items-center justify-center">
+        <Loader2 className="w-7 h-7 text-action animate-spin" />
+        <span className="ml-3 text-subtle text-xs font-mono">Loading profile...</span>
       </div>
     );
   }
 
   return (
-    <div className="flex bg-[#0F0F0F] min-h-screen text-[#F4F4F0] font-sans">
+    <div className="flex bg-paper min-h-screen text-ink font-sans">
       {/* Left Sidebar (Desktop only) */}
       <AppSidebar>
         {/* Profile Card */}
-        <div className="bg-[#141518] rounded-[4px] p-4 border border-[#2B2E36] mb-5">
-          <div className="w-14 h-14 rounded-[4px] overflow-hidden mb-3 border border-[#2B2E36] bg-[#0B0C0E]">
+        <div className="bg-surface rounded-[10px] p-4 border border-line mb-5">
+          <div className="w-14 h-14 rounded-[10px] overflow-hidden mb-3 border border-line bg-well">
             <img
               src={
                 githubProfile?.avatar_url ||
@@ -213,23 +208,23 @@ const ProfilePageNew = () => {
               className="w-full h-full object-cover"
             />
           </div>
-          <h2 className="text-sm font-bold text-[#F4F4F0] mb-0.5 truncate flex items-center gap-1.5">
+          <h2 className="text-sm font-bold text-ink mb-0.5 truncate flex items-center gap-1.5">
             <span className="truncate">{displayName}</span>
             {isSupporter && (
               <BadgeCheck
-                className="w-4 h-4 text-[#DAFA9C] shrink-0"
+                className="w-4 h-4 text-action shrink-0"
                 title="FirstIssue.dev Supporter"
               />
             )}
           </h2>
-          <p className="text-xs text-[#A8ADB6] mb-3 leading-relaxed line-clamp-2">
+          <p className="text-xs text-subtle mb-3 leading-relaxed line-clamp-2">
             {displayBio}
           </p>
 
           <button
             type="button"
             onClick={() => setIsEditModalOpen(true)}
-            className="w-full py-1.5 bg-[#17181B] border border-[#2B2E36] hover:border-[#3A3E48] hover:text-[#F4F4F0] transition-colors text-xs font-semibold rounded-[4px] text-[#A8ADB6] cursor-pointer"
+            className="w-full py-1.5 bg-tint border border-line hover:border-edge hover:text-ink transition-colors text-xs font-semibold rounded-[10px] text-subtle cursor-pointer"
           >
             Edit Profile
           </button>
@@ -246,11 +241,11 @@ const ProfilePageNew = () => {
       {/* Main Content */}
       <main className="flex-1 min-w-0 pb-20 lg:pb-0">
         {/* Top Header */}
-        <header className="h-14 sm:h-16 border-b border-[#22242A] bg-[#0F0F0F]/95 backdrop-blur-sm sticky top-0 z-10 flex items-center justify-between px-4 sm:px-6">
+        <header className="h-14 sm:h-16 border-b border-hairline bg-paper/95 backdrop-blur-sm sticky top-0 z-10 flex items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
-              className="lg:hidden p-2 -ml-2 text-[#A8ADB6] hover:text-[#F4F4F0] rounded-[4px] hover:bg-[#17181B] transition-colors cursor-pointer"
+              className="lg:hidden p-2 -ml-2 text-subtle hover:text-ink rounded-[10px] hover:bg-tint transition-colors cursor-pointer"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
@@ -264,27 +259,27 @@ const ProfilePageNew = () => {
             >
               <BrandLogo size="sm" />
             </Link>
-            <span className="hidden lg:inline-block text-xs font-mono uppercase tracking-wider text-[#8C929C]">
+            <span className="hidden lg:inline-block text-xs font-mono uppercase tracking-wider text-muted">
               Profile &amp; Proof of Work
             </span>
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
-            <div className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-4 border-l border-[#22242A]">
+            <div className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-4 border-l border-hairline">
               <div className="text-right hidden sm:block">
-                <p className="text-xs font-semibold text-[#F4F4F0] truncate max-w-[140px] flex items-center gap-1 justify-end">
+                <p className="text-xs font-semibold text-ink truncate max-w-[140px] flex items-center gap-1 justify-end">
                   {isSupporter && (
                     <BadgeCheck
-                      className="w-3.5 h-3.5 text-[#DAFA9C] shrink-0"
+                      className="w-3.5 h-3.5 text-action shrink-0"
                       title="FirstIssue.dev Supporter"
                     />
                   )}
                   <span className="truncate">{githubProfile?.name || ghUsername}</span>
                 </p>
                 {ghUsername && (
-                  <p className="text-[11px] text-[#8C929C] font-mono">@{ghUsername}</p>
+                  <p className="text-[11px] text-muted font-mono">@{ghUsername}</p>
                 )}
               </div>
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[4px] border border-[#2B2E36] overflow-hidden shrink-0 bg-[#141518]">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[10px] border border-line overflow-hidden shrink-0 bg-surface">
                 <img
                   src={
                     githubProfile?.avatar_url || user?.user_metadata?.avatar_url
@@ -298,7 +293,7 @@ const ProfilePageNew = () => {
               type="button"
               onClick={handleSignOut}
               aria-label="Sign out"
-              className="p-2 text-[#8C929C] hover:text-[#F87171] hover:bg-[#17181B] rounded-[4px] transition-colors cursor-pointer"
+              className="p-2 text-muted hover:text-danger hover:bg-tint rounded-[10px] transition-colors cursor-pointer"
               title="Sign Out"
             >
               <LogOut className="w-4 h-4" />
@@ -308,10 +303,10 @@ const ProfilePageNew = () => {
 
         {/* Mobile Slide-down Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-[#0F0F0F] border-b border-[#22242A] px-4 py-4 space-y-2 animate-in-fade">
+          <div className="lg:hidden bg-paper border-b border-hairline px-4 py-4 space-y-2 animate-in-fade">
             {/* Mobile Profile Summary */}
-            <div className="flex items-center gap-3 p-3 bg-[#141518] rounded-[4px] border border-[#2B2E36] mb-3">
-              <div className="w-10 h-10 rounded-[4px] overflow-hidden shrink-0 border border-[#2B2E36] bg-[#0B0C0E]">
+            <div className="flex items-center gap-3 p-3 bg-surface rounded-[10px] border border-line mb-3">
+              <div className="w-10 h-10 rounded-[10px] overflow-hidden shrink-0 border border-line bg-well">
                 <img
                   src={githubProfile?.avatar_url || user?.user_metadata?.avatar_url}
                   alt="Avatar"
@@ -319,16 +314,16 @@ const ProfilePageNew = () => {
                 />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-[#F4F4F0] truncate flex items-center gap-1.5">
+                <p className="text-xs font-bold text-ink truncate flex items-center gap-1.5">
                   <span className="truncate">{displayName}</span>
                   {isSupporter && (
                     <BadgeCheck
-                      className="w-3.5 h-3.5 text-[#DAFA9C] shrink-0"
+                      className="w-3.5 h-3.5 text-action shrink-0"
                       title="FirstIssue.dev Supporter"
                     />
                   )}
                 </p>
-                <p className="text-[11px] text-[#8C929C] truncate leading-relaxed">{displayBio}</p>
+                <p className="text-[11px] text-muted truncate leading-relaxed">{displayBio}</p>
               </div>
               <button
                 type="button"
@@ -336,7 +331,7 @@ const ProfilePageNew = () => {
                   setIsEditModalOpen(true);
                   setMobileMenuOpen(false);
                 }}
-                className="px-2.5 py-1.5 bg-[#17181B] border border-[#2B2E36] hover:border-[#3A3E48] hover:text-[#F4F4F0] transition-colors text-[11px] font-semibold rounded-[4px] text-[#A8ADB6] shrink-0 cursor-pointer"
+                className="px-2.5 py-1.5 bg-tint border border-line hover:border-edge hover:text-ink transition-colors text-[11px] font-semibold rounded-[10px] text-subtle shrink-0 cursor-pointer"
               >
                 Edit
               </button>
@@ -344,27 +339,27 @@ const ProfilePageNew = () => {
 
             {/* Mobile stat pills */}
             <div className="grid grid-cols-3 gap-2 mb-3">
-              <div className="bg-[#141518] rounded-[4px] p-2.5 text-center border border-[#2B2E36]">
-                <p className="text-base font-bold text-[#F4F4F0] font-mono tabular-nums">
+              <div className="bg-surface rounded-[10px] p-2.5 text-center border border-line">
+                <p className="text-base font-bold text-ink font-mono tabular-nums">
                   {stats.merged}
                 </p>
-                <p className="text-[11px] text-[#8C929C] font-mono uppercase tracking-wider font-semibold">
+                <p className="text-[11px] text-muted font-mono uppercase tracking-wider font-semibold">
                   Merged
                 </p>
               </div>
-              <div className="bg-[#141518] rounded-[4px] p-2.5 text-center border border-[#2B2E36]">
-                <p className="text-base font-bold text-[#F4F4F0] font-mono tabular-nums">
+              <div className="bg-surface rounded-[10px] p-2.5 text-center border border-line">
+                <p className="text-base font-bold text-ink font-mono tabular-nums">
                   {stats.inProgress}
                 </p>
-                <p className="text-[11px] text-[#8C929C] font-mono uppercase tracking-wider font-semibold">
+                <p className="text-[11px] text-muted font-mono uppercase tracking-wider font-semibold">
                   In Progress
                 </p>
               </div>
-              <div className="bg-[#141518] rounded-[4px] p-2.5 text-center border border-[#2B2E36]">
-                <p className="text-base font-bold text-[#F4F4F0] font-mono tabular-nums">
+              <div className="bg-surface rounded-[10px] p-2.5 text-center border border-line">
+                <p className="text-base font-bold text-ink font-mono tabular-nums">
                   {stats.bookmarksCount}
                 </p>
-                <p className="text-[11px] text-[#8C929C] font-mono uppercase tracking-wider font-semibold">
+                <p className="text-[11px] text-muted font-mono uppercase tracking-wider font-semibold">
                   Saved
                 </p>
               </div>
@@ -380,28 +375,25 @@ const ProfilePageNew = () => {
         {/* Content Body */}
         <div className="p-4 sm:p-6 lg:p-8 max-w-6xl">
           {/* Dashboard Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-[#F4F4F0] tracking-tight">
-                Developer Dashboard
-              </h1>
-              <p className="text-xs sm:text-sm text-[#A8ADB6] mt-1">
-                Welcome back,{" "}
-                {customProfile?.name?.split(" ")[0] ||
-                  githubProfile?.name?.split(" ")[0] ||
-                  ghUsername ||
-                  "Developer"}
-                .
+          <div className="flex flex-col gap-4 mb-6">
+            <Panorama kind="cabin">
+              <div className="flex gap-4 items-center">
+                <img src={githubProfile?.avatar_url || user?.user_metadata?.avatar_url || "/logo.svg"} alt="" className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-full bg-surface border-4 border-surface shadow-sm"/>
+                <div className="min-w-0">
+                  <h1>{customProfile?.name || githubProfile?.name || ghUsername || "Developer dashboard"}</h1>
+                  <p>{ghUsername && `@${ghUsername}`}
                 {stats.totalContributions > 0 &&
                   ` You have ${stats.totalContributions} tracked contributions.`}
-              </p>
-            </div>
+                  </p>
+                </div>
+              </div>
+            </Panorama>
             <div className="flex items-center gap-2 sm:gap-3">
               <a
                 href={githubProfile?.html_url || (ghUsername ? `https://github.com/${ghUsername}` : "https://github.com")}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 bg-[#141518] border border-[#2B2E36] text-[#A8ADB6] hover:text-[#F4F4F0] hover:border-[#3A3E48] hover:bg-[#17181B] rounded-[4px] transition-colors text-xs font-semibold"
+                className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 bg-surface border border-line text-subtle hover:text-ink hover:border-edge hover:bg-tint rounded-[10px] transition-colors text-xs font-semibold"
               >
                 <Github className="w-3.5 h-3.5" />
                 <span className="hidden xs:inline">View GitHub</span>
@@ -409,7 +401,7 @@ const ProfilePageNew = () => {
               <button
                 type="button"
                 onClick={() => navigate("/explore")}
-                className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold transition-colors text-xs cursor-pointer"
+                className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 bg-action hover:bg-action-hover text-on-action rounded-[10px] font-semibold transition-colors text-xs cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span className="hidden xs:inline">Find Issues</span>
@@ -421,7 +413,7 @@ const ProfilePageNew = () => {
           <div
             role="tablist"
             aria-label="Profile dashboard views"
-            className="flex space-x-6 border-b border-[#22242A] mb-6 overflow-x-auto"
+            className="flex space-x-6 border-b border-hairline mb-6 overflow-x-auto"
           >
             <button
               type="button"
@@ -430,8 +422,8 @@ const ProfilePageNew = () => {
               onClick={() => setActiveTab("overview")}
               className={`px-1 py-2.5 text-xs font-mono font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px] whitespace-nowrap cursor-pointer ${
                 activeTab === "overview"
-                  ? "border-[#DAFA9C] text-[#F4F4F0]"
-                  : "border-transparent text-[#8C929C] hover:text-[#F4F4F0]"
+                  ? "border-action text-ink"
+                  : "border-transparent text-muted hover:text-ink"
               }`}
             >
               Overview
@@ -443,13 +435,13 @@ const ProfilePageNew = () => {
               onClick={() => setActiveTab("proof-of-work")}
               className={`px-1 py-2.5 text-xs font-mono font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px] flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 activeTab === "proof-of-work"
-                  ? "border-[#DAFA9C] text-[#F4F4F0]"
-                  : "border-transparent text-[#8C929C] hover:text-[#F4F4F0]"
+                  ? "border-action text-ink"
+                  : "border-transparent text-muted hover:text-ink"
               }`}
             >
               <ShieldCheck
                 className={`w-3.5 h-3.5 ${
-                  activeTab === "proof-of-work" ? "text-[#DAFA9C]" : "text-[#8C929C]"
+                  activeTab === "proof-of-work" ? "text-action" : "text-muted"
                 }`}
               />
               Proof of Work
@@ -461,18 +453,18 @@ const ProfilePageNew = () => {
               onClick={() => setActiveTab("projects")}
               className={`px-1 py-2.5 text-xs font-mono font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px] flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 activeTab === "projects"
-                  ? "border-[#DAFA9C] text-[#F4F4F0]"
-                  : "border-transparent text-[#8C929C] hover:text-[#F4F4F0]"
+                  ? "border-action text-ink"
+                  : "border-transparent text-muted hover:text-ink"
               }`}
             >
               <FolderGit2
                 className={`w-3.5 h-3.5 ${
-                  activeTab === "projects" ? "text-[#DAFA9C]" : "text-[#8C929C]"
+                  activeTab === "projects" ? "text-action" : "text-muted"
                 }`}
               />
               Projects
               {userProjects.length > 0 && (
-                <span className="px-1.5 py-0.5 text-[10px] rounded-[3px] bg-[#141518] border border-[#2B2E36] text-[#A8ADB6] tabular-nums">
+                <span className="px-1.5 py-0.5 text-[10px] rounded-[3px] bg-surface border border-line text-subtle tabular-nums">
                   {userProjects.length}
                 </span>
               )}
@@ -483,11 +475,11 @@ const ProfilePageNew = () => {
             <>
               {/* GitHub Info Card */}
               {(githubProfile || customProfile) && (
-                <div className="bg-[#141518] rounded-[4px] p-4 sm:p-5 border border-[#2B2E36] mb-6 sm:mb-8">
-                  <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-[#A8ADB6]">
+                <div className="bg-surface rounded-[10px] p-4 sm:p-5 border border-line mb-6 sm:mb-8">
+                  <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-subtle">
                     {(customProfile?.college || user?.user_metadata?.college) && (
                       <div className="flex items-center gap-1.5">
-                        <GraduationCap className="w-3.5 h-3.5 shrink-0 text-[#8C929C]" />
+                        <GraduationCap className="w-3.5 h-3.5 shrink-0 text-muted" />
                         <span className="truncate">
                           {customProfile?.college || user?.user_metadata?.college}
                         </span>
@@ -495,7 +487,7 @@ const ProfilePageNew = () => {
                     )}
                     {(customProfile?.location || githubProfile?.location) && (
                       <div className="flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 shrink-0 text-[#8C929C]" />
+                        <MapPin className="w-3.5 h-3.5 shrink-0 text-muted" />
                         <span className="truncate">
                           {customProfile?.location || githubProfile?.location}
                         </span>
@@ -503,7 +495,7 @@ const ProfilePageNew = () => {
                     )}
                     {(customProfile?.company || githubProfile?.company) && (
                       <div className="flex items-center gap-1.5">
-                        <Building className="w-3.5 h-3.5 shrink-0 text-[#8C929C]" />
+                        <Building className="w-3.5 h-3.5 shrink-0 text-muted" />
                         <span className="truncate">
                           {customProfile?.company || githubProfile?.company}
                         </span>
@@ -518,9 +510,9 @@ const ProfilePageNew = () => {
                         }
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-1.5 hover:text-[#DAFA9C] transition-colors"
+                        className="flex items-center gap-1.5 hover:text-action transition-colors"
                       >
-                        <LinkIcon className="w-3.5 h-3.5 shrink-0 text-[#8C929C]" />
+                        <LinkIcon className="w-3.5 h-3.5 shrink-0 text-muted" />
                         <span className="truncate">
                           {customProfile?.website || githubProfile?.blog}
                         </span>
@@ -532,7 +524,7 @@ const ProfilePageNew = () => {
                     />
                     {githubProfile?.created_at && (
                       <div className="flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 shrink-0 text-[#8C929C]" />
+                        <Calendar className="w-3.5 h-3.5 shrink-0 text-muted" />
                         <span>
                           Joined{" "}
                           {new Date(githubProfile.created_at).toLocaleDateString(
@@ -544,7 +536,7 @@ const ProfilePageNew = () => {
                     )}
                   </div>
                   {githubProfile && (
-                    <div className="flex flex-wrap gap-5 sm:gap-6 mt-4 pt-4 border-t border-[#22242A]">
+                    <div className="flex flex-wrap gap-5 sm:gap-6 mt-4 pt-4 border-t border-hairline">
                       <GitHubCounter label="Repositories" value={stats.publicRepos} />
                       <GitHubCounter label="Followers" value={stats.followers} />
                       <GitHubCounter label="Following" value={stats.following} />
@@ -554,19 +546,19 @@ const ProfilePageNew = () => {
               )}
 
               {/* Contribution Heatmap */}
-              <div className="bg-[#141518] rounded-[4px] p-4 sm:p-5 border border-[#2B2E36] mb-6 sm:mb-8">
+              <div className="bg-surface rounded-[10px] p-4 sm:p-5 border border-line mb-6 sm:mb-8">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xs font-mono font-bold text-[#A8ADB6] uppercase tracking-wider">
+                  <h2 className="text-xs font-mono font-bold text-subtle uppercase tracking-wider">
                     Contribution Activity
                   </h2>
-                  <div className="flex items-center gap-2 text-[11px] font-mono text-[#8C929C]">
+                  <div className="flex items-center gap-2 text-[11px] font-mono text-muted">
                     <span>Less</span>
                     <div className="flex gap-0.5">
-                      <div className="w-3 h-3 rounded-[2px] bg-[#161b22]" />
-                      <div className="w-3 h-3 rounded-[2px] bg-[#0e4429]" />
-                      <div className="w-3 h-3 rounded-[2px] bg-[#006d32]" />
-                      <div className="w-3 h-3 rounded-[2px] bg-[#26a641]" />
-                      <div className="w-3 h-3 rounded-[2px] bg-[#39d353]" />
+                      <div className="w-3 h-3 rounded-[5px] bg-tint" />
+                      <div className="w-3 h-3 rounded-[5px] bg-positive/25" />
+                      <div className="w-3 h-3 rounded-[5px] bg-positive/50" />
+                      <div className="w-3 h-3 rounded-[5px] bg-positive/75" />
+                      <div className="w-3 h-3 rounded-[5px] bg-positive" />
                     </div>
                     <span>More</span>
                   </div>
@@ -576,12 +568,7 @@ const ProfilePageNew = () => {
 
               {/* Badges Section */}
               <div className="mb-6 sm:mb-8">
-                <BadgesSection
-                  stats={contributionStats}
-                  contributions={contributions}
-                  attestations={attestations}
-                  projects={userProjects}
-                />
+                <BadgesSection key={user.id} summary={badges} />
               </div>
 
               {/* Contribution Stats Grid */}
@@ -590,28 +577,28 @@ const ProfilePageNew = () => {
                   icon={GitMerge}
                   label="Merged PRs"
                   value={stats.merged}
-                  iconColor="text-[#34D399]"
+                  iconColor="text-positive"
                   subtitle="Successfully merged"
                 />
                 <StatCard
                   icon={GitPullRequest}
                   label="In Progress"
                   value={stats.inProgress}
-                  iconColor="text-[#DAFA9C]"
+                  iconColor="text-action"
                   subtitle="Open pull requests"
                 />
                 <StatCard
                   icon={AlertCircle}
                   label="Applied"
                   value={stats.applied}
-                  iconColor="text-[#F59E0B]"
+                  iconColor="text-warning"
                   subtitle="Assigned or commented"
                 />
                 <StatCard
                   icon={TrendingUp}
                   label="Success Rate"
                   value={`${stats.successRate}%`}
-                  iconColor="text-[#34D399]"
+                  iconColor="text-positive"
                   subtitle="PR merge rate"
                 />
               </div>
@@ -619,8 +606,8 @@ const ProfilePageNew = () => {
               {/* Two Column Layout */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                 {/* Contribution Breakdown */}
-                <div className="bg-[#141518] rounded-[4px] p-5 border border-[#2B2E36]">
-                  <h2 className="text-xs font-mono font-bold text-[#A8ADB6] uppercase tracking-wider mb-6">
+                <div className="bg-surface rounded-[10px] p-5 border border-line">
+                  <h2 className="text-xs font-mono font-bold text-subtle uppercase tracking-wider mb-6">
                     Contribution Breakdown
                   </h2>
                   <div className="space-y-4">
@@ -628,36 +615,36 @@ const ProfilePageNew = () => {
                       label="Merged"
                       count={stats.merged}
                       total={stats.totalContributions}
-                      color="bg-[#34D399]"
-                      icon={<GitMerge className="w-3.5 h-3.5 text-[#34D399]" />}
+                      color="bg-positive"
+                      icon={<GitMerge className="w-3.5 h-3.5 text-positive" />}
                     />
                     <ContributionBar
                       label="In Progress"
                       count={stats.inProgress}
                       total={stats.totalContributions}
-                      color="bg-[#DAFA9C]"
-                      icon={<GitPullRequest className="w-3.5 h-3.5 text-[#DAFA9C]" />}
+                      color="bg-action"
+                      icon={<GitPullRequest className="w-3.5 h-3.5 text-action" />}
                     />
                     <ContributionBar
                       label="Applied"
                       count={stats.applied}
                       total={stats.totalContributions}
-                      color="bg-[#F59E0B]"
-                      icon={<AlertCircle className="w-3.5 h-3.5 text-[#F59E0B]" />}
+                      color="bg-warning"
+                      icon={<AlertCircle className="w-3.5 h-3.5 text-warning" />}
                     />
                     <ContributionBar
                       label="Closed"
                       count={stats.closed}
                       total={stats.totalContributions}
-                      color="bg-[#F87171]"
-                      icon={<XCircle className="w-3.5 h-3.5 text-[#F87171]" />}
+                      color="bg-danger"
+                      icon={<XCircle className="w-3.5 h-3.5 text-danger" />}
                     />
                   </div>
                 </div>
 
                 {/* Quick Actions */}
-                <div className="bg-[#141518] rounded-[4px] p-5 border border-[#2B2E36]">
-                  <h2 className="text-xs font-mono font-bold text-[#A8ADB6] uppercase tracking-wider mb-6">
+                <div className="bg-surface rounded-[10px] p-5 border border-line">
+                  <h2 className="text-xs font-mono font-bold text-subtle uppercase tracking-wider mb-6">
                     Quick Actions
                   </h2>
                   <div className="space-y-3">
@@ -698,18 +685,18 @@ const ProfilePageNew = () => {
 
               {/* Subscription Card */}
               {supporterData && (
-                <div className="bg-[#141518] rounded-[4px] p-5 border border-[#2B2E36] mt-6">
+                <div className="bg-surface rounded-[10px] p-5 border border-line mt-6">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] flex items-center justify-center text-[#DAFA9C] shrink-0">
+                      <div className="w-10 h-10 rounded-[10px] bg-well border border-line flex items-center justify-center text-action shrink-0">
                         <CreditCard className="w-5 h-5" />
                       </div>
                       <div>
-                        <h3 className="text-sm font-bold text-[#F4F4F0] flex items-center gap-1.5 uppercase tracking-wide">
+                        <h3 className="text-sm font-bold text-ink flex items-center gap-1.5 uppercase tracking-wide">
                           FirstIssue.dev Supporter
-                          <BadgeCheck className="w-4 h-4 text-[#DAFA9C]" />
+                          <BadgeCheck className="w-4 h-4 text-action" />
                         </h3>
-                        <p className="text-xs text-[#A8ADB6] mt-0.5 tabular-nums">
+                        <p className="text-xs text-subtle mt-0.5 tabular-nums">
                           {supporterData.status === "active"
                             ? `Renews on ${new Date(supporterData.expires_at).toLocaleDateString()}`
                             : `Access until ${new Date(supporterData.expires_at).toLocaleDateString()} (Cancelled)`}
@@ -720,7 +707,7 @@ const ProfilePageNew = () => {
                       <button
                         type="button"
                         onClick={() => setShowCancelModal(true)}
-                        className="px-3 py-1.5 border border-[#F87171]/35 hover:border-[#F87171]/60 text-[#F87171] hover:bg-[#F87171]/10 rounded-[4px] text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto"
+                        className="px-3 py-1.5 border border-danger/35 hover:border-danger/60 text-danger hover:bg-danger/10 rounded-[10px] text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto"
                       >
                         Cancel Subscription
                       </button>
@@ -728,18 +715,18 @@ const ProfilePageNew = () => {
                   </div>
 
                   {/* Billing History & Invoices Accordion */}
-                  <div className="mt-6 pt-5 border-t border-[#22242A]">
+                  <div className="mt-6 pt-5 border-t border-hairline">
                     <button
                       type="button"
                       aria-expanded={showInvoices}
                       onClick={() => setShowInvoices(!showInvoices)}
-                      className="w-full flex items-center justify-between text-[11px] font-mono font-bold text-[#A8ADB6] uppercase tracking-wider cursor-pointer hover:text-[#F4F4F0] transition-colors"
+                      className="w-full flex items-center justify-between text-[11px] font-mono font-bold text-subtle uppercase tracking-wider cursor-pointer hover:text-ink transition-colors"
                     >
                       <span className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-[#8C929C]" />
+                        <FileText className="w-4 h-4 text-muted" />
                         Billing History & Invoices
                       </span>
-                      <span className="p-1 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] text-[#A8ADB6]">
+                      <span className="p-1 rounded-[10px] bg-well border border-line text-subtle">
                         {showInvoices ? (
                           <ChevronUp className="w-3.5 h-3.5" />
                         ) : (
@@ -752,8 +739,8 @@ const ProfilePageNew = () => {
                       <div className="mt-4">
                         {loadingInvoices ? (
                           <div className="flex items-center justify-center py-6">
-                            <Loader2 className="w-5 h-5 text-[#DAFA9C] animate-spin" />
-                            <span className="ml-2.5 text-xs font-mono text-[#8C929C]">
+                            <Loader2 className="w-5 h-5 text-action animate-spin" />
+                            <span className="ml-2.5 text-xs font-mono text-muted">
                               Loading invoices...
                             </span>
                           </div>
@@ -761,7 +748,7 @@ const ProfilePageNew = () => {
                           <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs border-collapse">
                               <thead>
-                                <tr className="border-b border-[#22242A] text-[#8C929C] font-mono font-semibold uppercase tracking-wider text-[11px]">
+                                <tr className="border-b border-hairline text-muted font-mono font-semibold uppercase tracking-wider text-[11px]">
                                   <th className="pb-2">Date</th>
                                   <th className="pb-2">Invoice ID</th>
                                   <th className="pb-2">Amount</th>
@@ -773,9 +760,9 @@ const ProfilePageNew = () => {
                                 {invoices.map((invoice) => (
                                   <tr
                                     key={invoice.payment_id}
-                                    className="border-b border-[#22242A] last:border-0 hover:bg-[#17181B] transition-colors"
+                                    className="border-b border-hairline last:border-0 hover:bg-tint transition-colors"
                                   >
-                                    <td className="py-2.5 text-[#F4F4F0] tabular-nums">
+                                    <td className="py-2.5 text-ink tabular-nums">
                                       {new Date(invoice.created_at).toLocaleDateString(
                                         undefined,
                                         {
@@ -786,12 +773,12 @@ const ProfilePageNew = () => {
                                       )}
                                     </td>
                                     <td
-                                      className="py-2.5 text-[#A8ADB6] font-mono truncate max-w-[140px]"
+                                      className="py-2.5 text-subtle font-mono truncate max-w-[140px]"
                                       title={invoice.invoice_id || invoice.payment_id}
                                     >
                                       {invoice.invoice_id || invoice.payment_id}
                                     </td>
-                                    <td className="py-2.5 text-[#F4F4F0] font-mono font-medium tabular-nums">
+                                    <td className="py-2.5 text-ink font-mono font-medium tabular-nums">
                                       {Number.isFinite(invoice.amount)
                                         ? (invoice.amount / 100).toLocaleString(undefined, {
                                             style: "currency",
@@ -801,11 +788,11 @@ const ProfilePageNew = () => {
                                     </td>
                                     <td className="py-2.5">
                                       <span
-                                        className={`inline-flex items-center px-2 py-0.5 rounded-[4px] text-[11px] font-mono font-semibold uppercase tracking-wide ${
+                                        className={`inline-flex items-center px-2 py-0.5 rounded-[10px] text-[11px] font-mono font-semibold uppercase tracking-wide ${
                                           invoice.status === "succeeded" ||
                                           invoice.status === "completed"
-                                            ? "bg-[#34D399]/10 text-[#34D399] border border-[#34D399]/30"
-                                            : "bg-[#F59E0B]/10 text-[#F59E0B] border border-[#F59E0B]/30"
+                                            ? "bg-positive/10 text-positive border border-positive/30"
+                                            : "bg-warning/10 text-warning border border-warning/30"
                                         }`}
                                       >
                                         {invoice.status}
@@ -817,13 +804,13 @@ const ProfilePageNew = () => {
                                           href={invoice.invoice_url}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className="inline-flex items-center gap-1 text-[#DAFA9C] hover:text-[#C7F275] transition-colors font-medium hover:underline"
+                                          className="inline-flex items-center gap-1 text-action hover:text-action-hover transition-colors font-medium hover:underline"
                                         >
                                           <FileText className="w-3.5 h-3.5" />
                                           Download
                                         </a>
                                       ) : (
-                                        <span className="text-[#8C929C]">Pending</span>
+                                        <span className="text-muted">Pending</span>
                                       )}
                                     </td>
                                   </tr>
@@ -832,7 +819,7 @@ const ProfilePageNew = () => {
                             </table>
                           </div>
                         ) : (
-                          <p className="text-xs text-[#8C929C] py-4 text-center bg-[#0B0C0E] border border-dashed border-[#2B2E36] rounded-[4px]">
+                          <p className="text-xs text-muted py-4 text-center bg-well border border-dashed border-line rounded-[10px]">
                             No payment history or invoices found.
                           </p>
                         )}
@@ -875,26 +862,26 @@ const ProfilePageNew = () => {
           aria-labelledby="cancel-sub-title"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-badge-modal-backdrop"
         >
-          <div className="bg-[#141518] border border-[#2B2E36] w-full max-w-md p-6 rounded-[4px] relative shadow-2xl animate-badge-modal-in">
+          <div className="bg-surface border border-line w-full max-w-md p-6 rounded-[10px] relative shadow-2xl animate-badge-modal-in">
             <button
               type="button"
               aria-label="Close cancel subscription dialog"
               onClick={() => setShowCancelModal(false)}
-              className="absolute top-4 right-4 p-1 text-[#8C929C] hover:text-[#F4F4F0] rounded-[4px] hover:bg-[#1C1E23] cursor-pointer"
+              className="absolute top-4 right-4 p-1 text-muted hover:text-ink rounded-[10px] hover:bg-wash cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
             <h3
               id="cancel-sub-title"
-              className="text-base font-bold text-[#F4F4F0] mb-2 uppercase tracking-wide"
+              className="text-base font-bold text-ink mb-2 uppercase tracking-wide"
             >
               Cancel Subscription?
             </h3>
-            <p className="text-[#A8ADB6] mb-6 text-xs leading-relaxed">
+            <p className="text-subtle mb-6 text-xs leading-relaxed">
               Are you sure you want to cancel your FirstIssue.dev Supporter subscription?
               You will continue to have full access until the end of your current billing
               period on{" "}
-              <span className="text-[#F4F4F0] font-semibold">
+              <span className="text-ink font-semibold">
                 {new Date(supporterData?.expires_at).toLocaleDateString()}
               </span>
               .
@@ -903,7 +890,7 @@ const ProfilePageNew = () => {
               <button
                 type="button"
                 onClick={() => setShowCancelModal(false)}
-                className="px-3.5 py-2 bg-[#17181B] border border-[#2B2E36] hover:border-[#3A3E48] text-[#A8ADB6] hover:text-[#F4F4F0] rounded-[4px] text-xs font-semibold transition-colors cursor-pointer"
+                className="px-3.5 py-2 bg-tint border border-line hover:border-edge text-subtle hover:text-ink rounded-[10px] text-xs font-semibold transition-colors cursor-pointer"
               >
                 Keep Subscription
               </button>
@@ -911,7 +898,7 @@ const ProfilePageNew = () => {
                 type="button"
                 onClick={handleCancelSubscription}
                 disabled={isCancelling}
-                className="px-3.5 py-2 bg-[#F87171]/15 hover:bg-[#F87171]/25 border border-[#F87171]/40 text-[#F87171] rounded-[4px] text-xs font-semibold transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                className="px-3.5 py-2 bg-danger/15 hover:bg-danger/25 border border-danger/40 text-danger rounded-[10px] text-xs font-semibold transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
               >
                 {isCancelling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
                 {isCancelling ? "Cancelling..." : "Confirm Cancellation"}
@@ -935,13 +922,13 @@ const SidebarLink = ({ icon, label, to, onClick }) => {
     <Link
       to={to}
       onClick={onClick}
-      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-[4px] border text-xs font-semibold transition-colors ${
+      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-[10px] border text-xs font-semibold transition-colors ${
         active
-          ? "bg-[#17181B] text-[#F4F4F0] border-[#2B2E36]"
-          : "text-[#A8ADB6] hover:text-[#F4F4F0] hover:bg-[#141518] border-transparent"
+          ? "bg-tint text-ink border-line"
+          : "text-subtle hover:text-ink hover:bg-surface border-transparent"
       }`}
     >
-      <Icon className={`w-4 h-4 ${active ? "text-[#DAFA9C]" : "text-[#8C929C]"}`} />
+      <Icon className={`w-4 h-4 ${active ? "text-action" : "text-muted"}`} />
       <span>{label}</span>
     </Link>
   );
@@ -950,14 +937,14 @@ const SidebarLink = ({ icon, label, to, onClick }) => {
 const SidebarStatCard = ({ label, value, icon }) => {
   const Icon = icon;
   return (
-    <div className="bg-[#141518] rounded-[4px] p-3 border border-[#2B2E36] flex items-center justify-between">
+    <div className="bg-surface rounded-[10px] p-3 border border-line flex items-center justify-between">
       <div>
-        <p className="text-[11px] font-mono text-[#8C929C] uppercase tracking-wider font-semibold mb-0.5">
+        <p className="text-[11px] font-mono text-muted uppercase tracking-wider font-semibold mb-0.5">
           {label}
         </p>
-        <p className="text-xl font-bold text-[#F4F4F0] font-mono tabular-nums">{value}</p>
+        <p className="text-xl font-bold text-ink font-mono tabular-nums">{value}</p>
       </div>
-      <div className="w-8 h-8 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] flex items-center justify-center text-[#A8ADB6]">
+      <div className="w-8 h-8 rounded-[10px] bg-well border border-line flex items-center justify-center text-subtle">
         <Icon className="w-4 h-4" />
       </div>
     </div>
@@ -966,29 +953,29 @@ const SidebarStatCard = ({ label, value, icon }) => {
 
 const GitHubCounter = ({ label, value }) => (
   <div>
-    <span className="text-base sm:text-lg font-bold text-[#F4F4F0] font-mono tabular-nums">
+    <span className="text-base sm:text-lg font-bold text-ink font-mono tabular-nums">
       {value}
     </span>
-    <span className="text-[11px] text-[#8C929C] font-mono font-semibold ml-1.5 tracking-wide uppercase">
+    <span className="text-[11px] text-muted font-mono font-semibold ml-1.5 tracking-wide uppercase">
       {label}
     </span>
   </div>
 );
 
-const StatCard = ({ icon, label, value, subtitle, iconColor = "text-[#A8ADB6]" }) => {
+const StatCard = ({ icon, label, value, subtitle, iconColor = "text-subtle" }) => {
   const Icon = icon;
   return (
-    <div className="bg-[#141518] rounded-[4px] p-4 sm:p-5 border border-[#2B2E36] hover:border-[#3A3E48] transition-colors">
-      <div className="w-8 h-8 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] flex items-center justify-center mb-3">
+    <div className="bg-surface rounded-[10px] p-4 sm:p-5 border border-line hover:border-edge transition-colors">
+      <div className="w-8 h-8 rounded-[10px] bg-well border border-line flex items-center justify-center mb-3">
         <Icon className={`w-4 h-4 ${iconColor}`} />
       </div>
-      <p className="text-xl sm:text-2xl font-bold text-[#F4F4F0] font-mono mb-1 tabular-nums">
+      <p className="text-xl sm:text-2xl font-bold text-ink font-mono mb-1 tabular-nums">
         {value}
       </p>
-      <p className="text-[11px] font-mono font-bold text-[#A8ADB6] uppercase tracking-wider mb-0.5">
+      <p className="text-[11px] font-mono font-bold text-subtle uppercase tracking-wider mb-0.5">
         {label}
       </p>
-      <p className="text-[11px] text-[#8C929C] hidden xs:block">{subtitle}</p>
+      <p className="text-[11px] text-muted hidden xs:block">{subtitle}</p>
     </div>
   );
 };
@@ -1001,13 +988,13 @@ const ContributionBar = ({ label, count, total, color, icon }) => {
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2 font-medium">
           <span>{icon}</span>
-          <span className="text-[11px] font-mono font-semibold tracking-wider uppercase text-[#F4F4F0]">
+          <span className="text-[11px] font-mono font-semibold tracking-wider uppercase text-ink">
             {label}
           </span>
         </div>
-        <span className="text-xs font-mono text-[#A8ADB6] tabular-nums">{count}</span>
+        <span className="text-xs font-mono text-subtle tabular-nums">{count}</span>
       </div>
-      <div className="w-full h-2 bg-[#0B0C0E] border border-[#22242A] rounded-[2px] overflow-hidden">
+      <div className="w-full h-2 bg-well border border-hairline rounded-[5px] overflow-hidden">
         <div
           className={`h-full ${color} transition-all duration-500`}
           style={{ width: `${percentage}%` }}
@@ -1021,18 +1008,18 @@ const QuickActionButton = ({ icon, label, description, onClick }) => (
   <button
     type="button"
     onClick={onClick}
-    className="w-full flex items-center gap-3 sm:gap-4 p-3 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] hover:border-[#DAFA9C]/60 hover:bg-[#17181B] transition-colors group cursor-pointer"
+    className="w-full flex items-center gap-3 sm:gap-4 p-3 bg-well border border-line rounded-[10px] hover:border-action/60 hover:bg-tint transition-colors group cursor-pointer"
   >
-    <div className="w-8 h-8 rounded-[4px] bg-[#141518] border border-[#2B2E36] text-[#A8ADB6] flex items-center justify-center group-hover:text-[#DAFA9C] transition-colors shrink-0">
+    <div className="w-8 h-8 rounded-[10px] bg-surface border border-line text-subtle flex items-center justify-center group-hover:text-action transition-colors shrink-0">
       {icon}
     </div>
     <div className="flex-1 text-left min-w-0">
-      <p className="text-[#F4F4F0] font-mono font-semibold text-xs uppercase tracking-wider">
+      <p className="text-ink font-mono font-semibold text-xs uppercase tracking-wider">
         {label}
       </p>
-      <p className="text-xs text-[#8C929C] truncate mt-0.5">{description}</p>
+      <p className="text-xs text-muted truncate mt-0.5">{description}</p>
     </div>
-    <div className="text-[#8C929C] group-hover:text-[#DAFA9C] transition-colors shrink-0 text-sm font-mono">
+    <div className="text-muted group-hover:text-action transition-colors shrink-0 text-sm font-mono">
       →
     </div>
   </button>
@@ -1132,17 +1119,17 @@ const ContributionHeatmap = ({ contributions, username }) => {
   const getLevelColor = (level) => {
     switch (level) {
       case 0:
-        return "bg-[#161b22]";
+        return "bg-tint";
       case 1:
-        return "bg-[#0e4429]";
+        return "bg-positive/25";
       case 2:
-        return "bg-[#006d32]";
+        return "bg-positive/50";
       case 3:
-        return "bg-[#26a641]";
+        return "bg-positive/75";
       case 4:
-        return "bg-[#39d353]";
+        return "bg-positive";
       default:
-        return "bg-[#161b22]";
+        return "bg-tint";
     }
   };
 
@@ -1288,7 +1275,7 @@ const ContributionHeatmap = ({ contributions, username }) => {
     <div className="relative">
       <div className="flex gap-2">
         {/* Fixed Day Labels */}
-        <div className="flex flex-col gap-[3px] text-[11px] font-mono text-[#8C929C] justify-around pr-1 shrink-0 mt-[20px]">
+        <div className="flex flex-col gap-[3px] text-[11px] font-mono text-muted justify-around pr-1 shrink-0 mt-[20px]">
           <div style={{ height: "12px" }}>Mon</div>
           <div style={{ height: "12px" }} />
           <div style={{ height: "12px" }}>Wed</div>
@@ -1302,7 +1289,7 @@ const ContributionHeatmap = ({ contributions, username }) => {
         <div className="flex gap-3 overflow-x-auto pb-2 heatmap-scroll">
           {monthGroups.map((group, groupIdx) => (
             <div key={groupIdx} className="flex flex-col">
-              <div className="text-[11px] font-mono text-[#8C929C] mb-1.5 h-3.5">
+              <div className="text-[11px] font-mono text-muted mb-1.5 h-3.5">
                 {group.label}
               </div>
               <div className="flex gap-[3px]">
@@ -1311,7 +1298,7 @@ const ContributionHeatmap = ({ contributions, username }) => {
                     {days.map((day, dayIndex) => (
                       <div
                         key={dayIndex}
-                        className={`w-3 h-3 rounded-[2px] ${getLevelColor(day.level)} hover:ring-2 hover:ring-[#DAFA9C]/60 transition-all cursor-pointer relative`}
+                        className={`w-3 h-3 rounded-[5px] ${getLevelColor(day.level)} hover:ring-2 hover:ring-action/60 transition-all cursor-pointer relative`}
                         onMouseEnter={(e) => {
                           const rect = e.target.getBoundingClientRect();
                           setHoveredDay({
@@ -1333,7 +1320,7 @@ const ContributionHeatmap = ({ contributions, username }) => {
       {/* Tooltip */}
       {hoveredDay && hoveredDay.rect && (
         <div
-          className="fixed z-50 bg-[#17181B] border border-[#3A3E48] rounded-[4px] px-3 py-2 text-xs text-[#F4F4F0] shadow-xl pointer-events-none whitespace-nowrap"
+          className="fixed z-50 bg-tint border border-edge rounded-[10px] px-3 py-2 text-xs text-ink shadow-xl pointer-events-none whitespace-nowrap"
           style={{
             left: `${hoveredDay.rect.left + hoveredDay.rect.width / 2}px`,
             top: `${hoveredDay.rect.top - 8}px`,
@@ -1343,7 +1330,7 @@ const ContributionHeatmap = ({ contributions, username }) => {
           <div className="font-mono font-semibold tabular-nums">
             {hoveredDay.count} {hoveredDay.count === 1 ? "contribution" : "contributions"}
           </div>
-          <div className="text-[#8C929C] text-[11px] mt-0.5">
+          <div className="text-muted text-[11px] mt-0.5">
             {formatTooltipDate(hoveredDay.date)}
           </div>
         </div>

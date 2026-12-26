@@ -1,514 +1,104 @@
-import React, { useState, useEffect, useRef } from "react";
+import { ValleyHero, Companion, Pixel } from "../components/Valley";
+import { lazy, Suspense, useRef, useState } from "react";
+import FeaturedIssues from "../components/FeaturedIssues";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion as Motion } from "framer-motion";
+import { useInView } from "../hooks/useInView";
 import { useAuth } from "../contexts/AuthContext";
-import ComparisonSection from "../components/ComparisonSection";
 import TimelineFeatures from "../components/TimelineFeatures";
 import ContributionKitShowcase from "../components/ContributionKitShowcase";
 import ContributionTree from "../components/ContributionTree";
 import TrustedByMarquee from "../components/TrustedByMarquee";
-import AddProjectModal from "../components/AddProjectModal";
-import { ArrowRight, Check, Copy, ExternalLink, Plus, Terminal } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { ALL_BADGES } from "../utils/badgeSystem";
-import { LANGUAGES } from "../../scripts/seo/languages.mjs";
+
+const AddProjectModal = lazy(() => import("../components/AddProjectModal"));
 
 const FEATURED_BADGES = ALL_BADGES.filter((badge) =>
   ["first-contribution", "first-merge", "contributor-100"].includes(badge.id)
 );
 
-const DISPATCH_QUEUE = [
-  {
-    id: "react-31402",
-    repo: "facebook/react",
-    issueNum: "#31402",
-    title: "Restore keyboard focus trap in strict Suspense test",
-    stack: "TypeScript",
-    status: "READY",
-    estTime: "EST. 45 MIN",
-    summary:
-      "Plain summary: add a regression unit test asserting keyboard focus stays inside the dialog node when an inner async child suspends twice.",
-    commands: [
-      "git clone --depth=1 https://github.com/facebook/react",
-      "yarn install --frozen-lockfile",
-      "yarn test ReactSuspense-test.js",
-    ],
-    files: [
-      "packages/react-reconciler/src/ReactFiberCommitWork.js",
-      "packages/react-dom/src/__tests__/ReactSuspense-test.js",
-    ],
-  },
-  {
-    id: "fastapi-12894",
-    repo: "tiangolo/fastapi",
-    issueNum: "#12894",
-    title: "Clarify async dependency cleanup docs example",
-    stack: "Python",
-    status: "READY",
-    estTime: "EST. 30 MIN",
-    summary:
-      "Plain summary: update the yield-dependency teardown snippet under Advanced Dependencies to pass pytest strict async fixture checks.",
-    commands: [
-      "git clone --depth=1 https://github.com/tiangolo/fastapi",
-      "pip install -e .[dev]",
-      "pytest tests/test_tutorial/test_dependencies/",
-    ],
-    files: [
-      "docs/en/docs/tutorial/dependencies/dependencies-with-yield.md",
-      "docs_src/dependencies/tutorial008_an_py39.py",
-    ],
-  },
-  {
-    id: "nextjs-71920",
-    repo: "vercel/next.js",
-    issueNum: "#71920",
-    title: "Handle empty locale segment in static export check",
-    stack: "TypeScript",
-    status: "READY",
-    estTime: "EST. 60 MIN",
-    summary:
-      "Plain summary: guard against an empty string in normalized locale prefixes before running static HTML path resolution.",
-    commands: [
-      "git clone --depth=1 https://github.com/vercel/next.js",
-      "pnpm install --frozen-lockfile",
-      "pnpm test-unit test/unit/normalize-locale-path.test.ts",
-    ],
-    files: [
-      "packages/next/src/shared/lib/i18n/normalize-locale-path.ts",
-      "test/unit/normalize-locale-path.test.ts",
-    ],
-  },
-  {
-    id: "tailwind-15038",
-    repo: "tailwindlabs/tailwindcss",
-    issueNum: "#15038",
-    title: "Fix focus-visible variant order in container plugin",
-    stack: "Rust / TS",
-    status: "CLAIMED",
-    estTime: "EST. 50 MIN",
-    summary:
-      "Plain summary: align variant sorting weights so focus-visible rules consistently emit after hover utilities inside @container blocks.",
-    commands: [
-      "git clone --depth=1 https://github.com/tailwindlabs/tailwindcss",
-      "pnpm install",
-      "pnpm --filter tailwindcss test variant-order",
-    ],
-    files: [
-      "packages/tailwindcss/src/variants.ts",
-      "packages/tailwindcss/src/variants.test.ts",
-    ],
-  },
-  {
-    id: "supabase-30118",
-    repo: "supabase/supabase",
-    issueNum: "#30118",
-    title: "Add CLI validation hint for missing local studio port",
-    stack: "Go / TS",
-    status: "READY",
-    estTime: "EST. 35 MIN",
-    summary:
-      "Plain summary: print an actionable warning and fallback port suggestion when Docker binds an occupied local studio port.",
-    commands: [
-      "git clone --depth=1 https://github.com/supabase/cli",
-      "go test ./internal/start/...",
-      "go run . start --help",
-    ],
-    files: [
-      "internal/start/start.go",
-      "internal/start/start_test.go",
-    ],
-  },
+// Maintainer-reported milestones. These are lower bounds, not live counters.
+const milestones = [
+  ["buddy", "3,000", "Developers using FirstIssue.dev"],
+  ["cabin", "30", "Community projects submitted"],
+  ["balloon", "100", "PRs merged by new users"],
 ];
 
-const WALKTHROUGH_POSTER_URL =
-  "https://res.cloudinary.com/dl3czd3ib/video/upload/f_auto,q_auto,w_1440,c_limit,so_0/v1795534742/Screen_Recording_2026-11-24_205943_hwbvkn.jpg";
-const WALKTHROUGH_OPTIMIZED_URL =
-  "https://res.cloudinary.com/dl3czd3ib/video/upload/f_auto,q_auto:good,vc_auto,w_1440,c_limit,ac_none/v1795534742/Screen_Recording_2026-11-24_205943_hwbvkn.mp4";
-const WALKTHROUGH_RAW_URL =
-  "https://res.cloudinary.com/dl3czd3ib/video/upload/v1795534742/Screen_Recording_2026-11-24_205943_hwbvkn.mp4";
-
-const AUTO_CYCLE_MS = 4500;
+function CommunityImpact() {
+  return (
+    <section className="community-impact" aria-label="FirstIssue.dev community milestones">
+      <div className="valley-wrap">
+        <dl>
+          {milestones.map(([sprite, value, label]) => (
+            <div key={label}>
+              <dt><Pixel name={sprite} />{label}</dt>
+              <dd>{value}<span>+</span></dd>
+            </div>
+          ))}
+        </dl>
+        <p>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 16 16" shapeRendering="crispEdges">
+            <path fill="currentColor" d="M7 15V9H4V8H2V6H1V3h4v1h2v2h1V4h2V2h2V1h4v4h-1v2h-2v1H9v7z" />
+            <path fill="#80c858" d="M2 4h3v1h1v1h1v2H6V7H4V6H2zm8 2V5h1V4h2V2h2v2h-1v1h-2v1z" />
+          </svg>
+          And still counting
+        </p>
+      </div>
+    </section>
+  );
+}
 
 const LandingPage = () => {
   const { user } = useAuth();
-  const [selectedId, setSelectedId] = useState(DISPATCH_QUEUE[0].id);
-  const [isQueuePaused, setIsQueuePaused] = useState(false);
-  const [copiedCmds, setCopiedCmds] = useState(false);
-  const [addProjectOpen, setAddProjectOpen] = useState(false);
-  const walkthroughVideoRef = useRef(null);
-  const [videoSrc, setVideoSrc] = useState(null);
-
-  // Auto-cycle the interactive dispatch queue & kit preview
-  useEffect(() => {
-    if (isQueuePaused) return undefined;
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return undefined;
-    }
-
-    const timer = setInterval(() => {
-      setSelectedId((currentId) => {
-        const currentIndex = DISPATCH_QUEUE.findIndex((item) => item.id === currentId);
-        const nextIndex = (currentIndex + 1) % DISPATCH_QUEUE.length;
-        return DISPATCH_QUEUE[nextIndex].id;
-      });
-    }, AUTO_CYCLE_MS);
-
-    return () => clearInterval(timer);
-  }, [isQueuePaused]);
-
-  useEffect(() => {
-    const videoEl = walkthroughVideoRef.current;
-    if (!videoEl || typeof IntersectionObserver === "undefined") {
-      setVideoSrc(WALKTHROUGH_OPTIMIZED_URL);
-      return undefined;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const [entry] = entries;
-        if (!entry) return;
-
-        if (entry.isIntersecting) {
-          setVideoSrc((prev) => prev || WALKTHROUGH_OPTIMIZED_URL);
-          const playPromise = videoEl.play();
-          if (playPromise && typeof playPromise.catch === "function") {
-            playPromise.catch(() => {});
-          }
-        } else if (!videoEl.paused) {
-          videoEl.pause();
-        }
-      },
-      { rootMargin: "400px 0px", threshold: 0.05 }
-    );
-
-    observer.observe(videoEl);
-    return () => observer.disconnect();
-  }, []);
-
-  const selectedDispatch =
-    DISPATCH_QUEUE.find((item) => item.id === selectedId) || DISPATCH_QUEUE[0];
-
-  const handleCopyCommands = () => {
-    navigator.clipboard.writeText(selectedDispatch.commands.join("\n"));
-    setCopiedCmds(true);
-    setTimeout(() => setCopiedCmds(false), 1800);
-  };
+  const badges = useRef(null);
+  const showBadges = useInView(badges, { once: true });
+  // Keep the form mounted after its first open so a draft survives closing.
+  const [addProjectOpen, setAddProjectOpen] = useState(null);
 
   return (
-    <main className="min-h-screen bg-[#0F0F0F] text-[#F4F4F0] overflow-x-hidden">
-      {/* Hero + Live Merge Dispatch Board */}
-      <section className="pt-[88px] sm:pt-[96px] pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col gap-8">
-          {/* Asymmetric Editorial Grid (7 / 5) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
-            <div className="lg:col-span-7">
-              <h1 className="text-[clamp(2.25rem,4.5vw,3.875rem)] font-bold tracking-[-0.035em] leading-[1.02] text-[#F4F4F0] text-balance">
-                Ship your first merged open-source pull request.
-              </h1>
-            </div>
-
-            <div className="lg:col-span-5 flex flex-col gap-5">
-              <p className="text-base sm:text-[17px] leading-[1.5] text-[#A8ADB6] max-w-[60ch] text-pretty">
-                Find an open issue, get the project running and track your first
-                pull request through review.
-              </p>
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <Link
-                  to="/good-first-issues"
-                  className="px-5 py-3 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] text-sm font-semibold rounded-[4px] transition-colors inline-flex items-center justify-center gap-2 min-h-[44px]"
-                >
-                  <span>Browse issues by language</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-                <a
-                  href="#contribution-kit-showcase"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    document
-                      .getElementById("contribution-kit-showcase")
-                      ?.scrollIntoView({ behavior: "smooth" });
-                  }}
-                  className="px-5 py-3 bg-[#141518] hover:bg-[#1C1E23] border border-[#2B2E36] hover:border-[#3A3E48] text-[#F4F4F0] text-sm font-medium rounded-[4px] transition-colors text-center inline-flex items-center justify-center min-h-[44px]"
-                >
-                  Inspect Contribution Kit
-                </a>
-              </div>
-
-              <div className="font-mono text-xs text-[#8C929C] flex flex-wrap gap-x-6 gap-y-2 tabular-nums">
-                <span>
-                  <strong className="text-[#F4F4F0] font-medium">{LANGUAGES.length}</strong>{" "}
-                  languages
-                </span>
-                <span>
-                  <strong className="text-[#F4F4F0] font-medium">$0</strong>{" "}
-                  core · $9/mo Supporter
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setAddProjectOpen(true)}
-                  className="text-[#DAFA9C] hover:text-[#C7F275] underline underline-offset-4 transition-colors cursor-pointer"
-                >
-                  Maintaining a repo? Add your project →
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Interactive Dispatch Queue + Kit Inspector */}
-          <div
-            className="bg-[#141518] border border-[#2B2E36] rounded-[4px] grid grid-cols-1 lg:grid-cols-12 overflow-hidden"
-            role="region"
-            aria-label="Interactive issue dispatch queue"
-            onMouseEnter={() => setIsQueuePaused(true)}
-            onMouseLeave={() => setIsQueuePaused(false)}
-            onFocus={() => setIsQueuePaused(true)}
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget)) {
-                setIsQueuePaused(false);
-              }
-            }}
-          >
-            {/* Left Queue (7 cols) */}
-            <div className="lg:col-span-7 border-b lg:border-b-0 lg:border-r border-[#2B2E36] flex flex-col">
-              <div className="hidden sm:grid sm:grid-cols-12 px-5 py-3 border-b border-[#2B2E36] bg-[#17181B] font-mono text-xs text-[#8C929C] uppercase tracking-wider">
-                <span className="col-span-3">Repository</span>
-                <span className="col-span-5">Issue Brief</span>
-                <span className="col-span-2">Stack</span>
-                <span className="col-span-2 text-right">Dispatch</span>
-              </div>
-
-              <div className="divide-y divide-[#22242A]">
-                {DISPATCH_QUEUE.map((row) => {
-                  const active = row.id === selectedDispatch.id;
-                  return (
-                    <button
-                      key={row.id}
-                      type="button"
-                      onClick={() => setSelectedId(row.id)}
-                      aria-pressed={active}
-                      className={`relative w-full text-left px-4 sm:px-5 py-3.5 transition-colors cursor-pointer grid grid-cols-1 sm:grid-cols-12 gap-1.5 sm:gap-3 items-center overflow-hidden ${
-                        active
-                          ? "bg-[#1C1E23]"
-                          : "bg-transparent hover:bg-[#17181B]"
-                      }`}
-                    >
-                      {active && !isQueuePaused && (
-                        <Motion.span
-                          key={`${row.id}-progress`}
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: 1 }}
-                          transition={{ duration: AUTO_CYCLE_MS / 1000, ease: "linear" }}
-                          className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#DAFA9C]/60 origin-left pointer-events-none"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span className="sm:col-span-3 font-mono text-xs text-[#F4F4F0] flex items-center gap-2 min-w-0">
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${
-                            active ? "bg-[#DAFA9C]" : "bg-[#3A3E48]"
-                          }`}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{row.repo}</span>
-                      </span>
-
-                      <span className="sm:col-span-5 text-sm text-[#F4F4F0] sm:truncate min-w-0">
-                        <span className="font-mono text-xs text-[#8C929C] mr-1.5 tabular-nums">
-                          {row.issueNum}
-                        </span>
-                        {row.title}
-                      </span>
-
-                      <span className="hidden sm:block sm:col-span-2 font-mono text-xs text-[#A8ADB6]">
-                        {row.stack}
-                      </span>
-
-                      <span className="sm:col-span-2 flex sm:justify-end">
-                        <span
-                          className={`font-mono text-xs px-2 py-0.5 rounded-[4px] border tabular-nums ${
-                            row.status === "READY"
-                              ? "bg-[#34D399]/10 text-[#34D399] border-[#34D399]/30"
-                              : "bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/30"
-                          }`}
-                        >
-                          {row.status}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Right Kit Inspector (5 cols) */}
-            <div className="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between gap-4 bg-[#17181B]">
-              <AnimatePresence mode="wait">
-                <Motion.div
-                  key={selectedDispatch.id}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.22, ease: "easeOut" }}
-                  className="space-y-4"
-                >
-                  <div className="flex flex-wrap justify-between items-center gap-2 pb-3 border-b border-[#22242A]">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Terminal className="w-4 h-4 text-[#DAFA9C] shrink-0" />
-                      <h2 className="text-sm font-semibold text-[#F4F4F0] truncate">
-                        Contribution Kit · {selectedDispatch.repo}{" "}
-                        {selectedDispatch.issueNum}
-                      </h2>
-                    </div>
-                    <span className="font-mono text-xs text-[#DAFA9C] tabular-nums shrink-0">
-                      {selectedDispatch.estTime}
-                    </span>
-                  </div>
-
-                  <p className="text-sm leading-relaxed text-[#A8ADB6] max-w-[60ch] text-pretty">
-                    {selectedDispatch.summary}
-                  </p>
-
-                  <div className="bg-[#0B0C0E] border-y border-[#22242A] -mx-5 sm:-mx-6 overflow-hidden">
-                    <div className="flex items-center justify-between px-5 sm:px-6 py-2 border-b border-[#22242A] bg-[#141518]">
-                      <span className="font-mono text-xs text-[#8C929C] uppercase tracking-wider">
-                        Setup Commands
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleCopyCommands}
-                        className="inline-flex items-center gap-1 font-mono text-xs text-[#A8ADB6] hover:text-[#DAFA9C] transition-colors cursor-pointer"
-                      >
-                        {copiedCmds ? (
-                          <>
-                            <Check className="w-3 h-3 text-[#34D399]" />
-                            <span className="text-[#34D399]">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3 h-3" />
-                            <span>Copy</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    <pre className="px-5 sm:px-6 py-3.5 font-mono text-xs leading-relaxed text-[#F4F4F0] overflow-x-auto">
-                      <code>{selectedDispatch.commands.join("\n")}</code>
-                    </pre>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <p className="font-mono text-xs text-[#8C929C] uppercase tracking-wider">
-                      Candidate Files
-                    </p>
-                    <div className="flex flex-col gap-1 font-mono text-xs text-[#DAFA9C]">
-                      {selectedDispatch.files.map((file) => (
-                        <span key={file} className="truncate" title={file}>
-                          {file}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </Motion.div>
-              </AnimatePresence>
-
-              <div className="pt-3 border-t border-[#22242A] flex items-center justify-end gap-3">
-                <Link
-                  to="/explore"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#DAFA9C] hover:text-[#C7F275] transition-colors shrink-0"
-                >
-                  <span>Open full queue</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
+    <main className="min-h-screen bg-paper text-ink overflow-x-hidden">
+      <ValleyHero />
+      <CommunityImpact />
+      <FeaturedIssues />
       {/* Trusted By Marquee */}
       <TrustedByMarquee />
 
-      {/* Product Walkthrough Clip */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 border-b border-[#22242A]">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F0] text-balance">
-                From issue triage to merged PR verification.
-              </h2>
-            </div>
-            <Link
-              to="/explore"
-              className="text-xs font-mono text-[#A8ADB6] hover:text-[#DAFA9C] transition-colors inline-flex items-center gap-1 shrink-0"
-            >
-              <span>Launch live workspace</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="video-animated-border transform-gpu">
-            <div className="rounded-[4.5px] overflow-hidden bg-[#0B0C0E]">
-              <video
-                ref={walkthroughVideoRef}
-                src={videoSrc || undefined}
-                poster={WALKTHROUGH_POSTER_URL}
-                preload={videoSrc ? "auto" : "none"}
-                onLoadedData={(e) => {
-                  const playPromise = e.currentTarget.play();
-                  if (playPromise && typeof playPromise.catch === "function") {
-                    playPromise.catch(() => {});
-                  }
-                }}
-                onError={() => {
-                  if (videoSrc !== WALKTHROUGH_RAW_URL) {
-                    setVideoSrc(WALKTHROUGH_RAW_URL);
-                  }
-                }}
-                aria-label="FirstIssue.dev Workspace Walkthrough"
-                className="w-full h-auto object-contain block"
-                autoPlay
-                loop
-                muted
-                playsInline
-                disablePictureInPicture
-                disableRemotePlayback
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Core Feature Modules */}
       <TimelineFeatures />
 
       {/* Contribution Kit Deep Dive */}
       <ContributionKitShowcase />
-
+      <section className="valley-wrap my-16 flex flex-col sm:flex-row gap-7 items-center bg-tint rounded-3xl p-8 sm:p-12">
+        <div className="shrink-0"><Companion /></div>
+        <div className="flex-1">
+          <h2 className="text-3xl sm:text-4xl font-bold">Meet FirstMate</h2>
+          <p className="text-subtle mt-3 max-w-xl">Ask how to set up a project, understand a failing test, or work through a merge conflict.</p>
+        </div>
+        <Link className="valley-button" to="/firstmate">Ask FirstMate <ArrowRight size={18} /></Link>
+      </section>
       {/* Interactive Community Contribution Tree */}
       <div id="user-count-section">
         <ContributionTree />
       </div>
 
-      <section className="py-14 px-4 sm:px-6 lg:px-8 border-t border-[#22242A] bg-[#0F0F0F]">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+      <section className="py-14 px-4 sm:px-6 lg:px-8 border-t border-hairline bg-paper">
+        <div className="max-w-[1240px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
           <div className="space-y-3">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F0]">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
               Celebrate your first merge.
             </h2>
-            <p className="text-sm text-[#A8ADB6] max-w-[55ch] leading-relaxed">
+            <p className="text-sm text-subtle max-w-[55ch] leading-relaxed">
               Earn badges as you contribute to open source. Save your favorites as images or add them to your GitHub profile README.
             </p>
-            <Link to="/badges" className="inline-flex items-center gap-2 text-sm font-medium text-[#DAFA9C] hover:underline">
+            <Link to="/badges" className="inline-flex items-center gap-2 text-sm font-medium text-action hover:underline">
               Explore all {ALL_BADGES.length} badges <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            {FEATURED_BADGES.map((badge) => (
+          <div ref={badges} className="featured-badges flex flex-wrap sm:flex-nowrap justify-center items-end gap-3"
+            data-visible={showBadges}>
+            {FEATURED_BADGES.map((badge, index) => (
               <Link key={badge.id} to={`/badges/${badge.id}`}
-                className="group flex flex-col items-center gap-2 text-center text-xs text-[#CFD2DD] hover:text-[#DAFA9C]">
+                style={{ animationDelay: index * 180 + "ms" }}
+                className="group w-[30%] flex flex-col items-center gap-2 text-center text-xs text-subtle hover:text-action">
                 <img src={badge.image} alt="" width="136" height="136" loading="lazy"
                   className="motion-safe:transition-transform motion-safe:group-hover:-translate-y-1" />
                 {badge.name}
@@ -518,31 +108,28 @@ const LandingPage = () => {
         </div>
       </section>
 
-      {/* Platform Comparison */}
-      <ComparisonSection />
-
       {/* Maintainer & Community Project Submission */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 border-t border-[#22242A] bg-[#0F0F0F]">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <section className="py-16 px-4 sm:px-6 lg:px-8 border-t border-hairline bg-paper">
+        <div className="max-w-[1240px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-6 space-y-4">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F0] text-balance">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink text-balance">
               Open your repository to first-time contributors.
             </h2>
-            <p className="text-sm sm:text-base text-[#A8ADB6] max-w-[56ch] leading-relaxed text-pretty">
-              Maintainers and students can list active open-source projects on FirstIssue.dev so contributors find your starter issues with setup steps, health signals, and zero spam.
+            <p className="text-sm sm:text-base text-subtle max-w-[56ch] leading-relaxed text-pretty">
+              Startup teams, maintainers, and students can list active open-source projects on FirstIssue.dev so contributors find your starter issues with setup steps, health signals, and zero spam.
             </p>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => setAddProjectOpen(true)}
-                className="px-5 py-3 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] text-sm font-semibold rounded-[4px] transition-colors inline-flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
+                className="px-5 py-3 bg-action hover:bg-action-hover text-on-action text-sm font-semibold rounded-[10px] transition-colors inline-flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add Your Project</span>
               </button>
               <Link
                 to="/explore?tab=community"
-                className="px-5 py-3 bg-[#141518] hover:bg-[#1C1E23] border border-[#2B2E36] hover:border-[#3A3E48] text-[#F4F4F0] text-sm font-medium rounded-[4px] transition-colors inline-flex items-center justify-center gap-2 min-h-[44px]"
+                className="px-5 py-3 bg-surface hover:bg-wash border border-line hover:border-edge text-ink text-sm font-medium rounded-[10px] transition-colors inline-flex items-center justify-center gap-2 min-h-[44px]"
               >
                 <span>Browse Community Repos</span>
                 <ArrowRight className="w-4 h-4" />
@@ -550,22 +137,22 @@ const LandingPage = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-6 bg-[#141518] border border-[#2B2E36] rounded-[4px] divide-y divide-[#22242A]">
+          <div className="lg:col-span-6 divide-y border-y border-line divide-line">
             <div className="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2.5">
-                  <span className="font-mono text-xs px-2 py-0.5 rounded-[4px] bg-[#34D399]/10 text-[#34D399] border border-[#34D399]/30">
+                  <span className="font-mono text-xs px-2 py-0.5 rounded-[10px] bg-positive/10 text-positive border border-positive/30">
                     AUTO-CHECKED
                   </span>
-                  <h3 className="text-sm font-semibold text-[#F4F4F0]">
+                  <h3 className="text-sm font-semibold text-ink">
                     Instant In-App Submission
                   </h3>
                 </div>
-                <p className="text-xs text-[#A8ADB6] leading-relaxed max-w-[52ch]">
+                <p className="text-xs text-subtle leading-relaxed max-w-[52ch]">
                   Paste your GitHub repository URL. We verify OSI license, recent commits (≤6 mo), CONTRIBUTING.md, and ≥3 open beginner issues live via GitHub API.
                 </p>
               </div>
-              <span className="font-mono text-xs text-[#8C929C] tabular-nums shrink-0">
+              <span className="font-mono text-xs text-muted tabular-nums shrink-0">
                 ~10 sec
               </span>
             </div>
@@ -573,18 +160,18 @@ const LandingPage = () => {
             <div className="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2.5">
-                  <span className="font-mono text-xs px-2 py-0.5 rounded-[4px] bg-[#DAFA9C]/10 text-[#DAFA9C] border border-[#DAFA9C]/30">
+                  <span className="font-mono text-xs px-2 py-0.5 rounded-[10px] bg-action/10 text-action border border-action/30">
                     PR REGISTRY
                   </span>
-                  <h3 className="text-sm font-semibold text-[#F4F4F0]">
+                  <h3 className="text-sm font-semibold text-ink">
                     Submit via GitHub Pull Request
                   </h3>
                 </div>
-                <p className="text-xs text-[#A8ADB6] leading-relaxed max-w-[52ch]">
-                  Add your repo to <code className="font-mono text-[#F4F4F0]">data/community-projects.json</code> with our PR checklist—great for earning a merged OSS contribution too.
+                <p className="text-xs text-subtle leading-relaxed max-w-[52ch]">
+                  Add your repo to <code className="font-mono text-ink">data/community-projects.json</code> with our PR checklist—great for earning a merged OSS contribution too.
                 </p>
               </div>
-              <span className="font-mono text-xs text-[#8C929C] shrink-0">
+              <span className="font-mono text-xs text-muted shrink-0">
                 Git PR
               </span>
             </div>
@@ -592,21 +179,40 @@ const LandingPage = () => {
         </div>
       </section>
 
+      <section className="valley-wrap py-16">
+        <h2 className="text-3xl sm:text-4xl font-bold mb-6">Frequently asked questions</h2>
+        <details className="py-5 border-t border-line">
+          <summary className="text-lg font-semibold">How do I find my first open source issue?</summary>
+          <p className="text-subtle leading-relaxed mt-3 max-w-3xl">Sign in with GitHub on FirstIssue.dev, open Explore or AI Smart Match, confirm your stack and work goal, and pick an unclaimed issue with a strong Repo Health score. Open its Contribution Kit for exact setup commands and likely files to edit.</p>
+        </details>
+        <details className="py-5 border-t border-line">
+          <summary className="text-lg font-semibold">What is AI Smart Match on FirstIssue.dev?</summary>
+          <p className="text-subtle leading-relaxed mt-3 max-w-3xl">Smart Match scans your public GitHub repositories and manifests, lets you confirm your top 1-3 technologies, desired work type (bug fixes, UI/frontend, docs, tests, or small features), time budget, and fast-merging maintainer preference, then ranks active issues with personalized AI explanations.</p>
+        </details>
+        <details className="py-5 border-t border-line">
+          <summary className="text-lg font-semibold">Can open-source maintainers submit their own projects?</summary>
+          <p className="text-subtle leading-relaxed mt-3 max-w-3xl">Yes. Maintainers can submit their GitHub repository via 'Add your project'. Approved Community Projects are automatically indexed so their beginner-friendly issues appear in Explore and Smart Match.</p>
+        </details>
+        <details className="py-5 border-t border-line">
+          <summary className="text-lg font-semibold">Is FirstIssue.dev free to use?</summary>
+          <p className="text-subtle leading-relaxed mt-3 max-w-3xl">Core issue discovery, Community Projects, GitHub contribution tracking, 20 contribution badges, Proof of Work, live Projects showcase, and public profiles are free ($0 forever). An optional $9/mo Supporter plan unlocks the full 20-issue Smart Match queue, unlimited Contribution Kits, Pre-Submit diff review, and unlimited FirstMate AI.</p>
+        </details>
+      </section>
       {/* Final Conversion CTA */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-[#22242A] bg-[#0F0F0F]">
-        <div className="max-w-6xl mx-auto bg-[#141518] border border-[#2B2E36] rounded-[4px] p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <section className="py-20 px-4 sm:px-6 lg:px-8 border-t border-hairline bg-paper">
+        <div className="max-w-6xl mx-auto bg-surface border border-line rounded-[10px] p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-5">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F0] text-balance">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink text-balance">
               Open your first verified pull request this week.
             </h2>
-            <p className="text-sm sm:text-base text-[#A8ADB6] max-w-[58ch] leading-relaxed text-pretty">
+            <p className="text-sm sm:text-base text-subtle max-w-[58ch] leading-relaxed text-pretty">
               Core issue discovery, bookmarking, status tracking, and GitHub-verified PR cards stay $0.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center pt-1">
               <Link
                 to={user ? "/explore" : "/login"}
-                className="px-6 py-3 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold text-sm transition-colors inline-flex items-center justify-center gap-2 min-h-[44px]"
+                className="px-6 py-3 bg-action hover:bg-action-hover text-on-action rounded-[10px] font-semibold text-sm transition-colors inline-flex items-center justify-center gap-2 min-h-[44px]"
               >
                 <span>{user ? "Open Workspace" : "Sign in with GitHub"}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -614,22 +220,22 @@ const LandingPage = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-[#22242A] pt-6 lg:pt-0 lg:pl-8 font-mono text-xs space-y-3 text-[#A8ADB6]">
-            <div className="flex items-start justify-between gap-4 pb-2.5 border-b border-[#22242A]">
-              <span className="text-[#8C929C]">1. Pick ticket</span>
-              <span className="text-[#F4F4F0] text-right">
+          <div className="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-hairline pt-6 lg:pt-0 lg:pl-8 font-mono text-xs space-y-3 text-subtle">
+            <div className="flex items-start justify-between gap-4 pb-2.5 border-b border-hairline">
+              <span className="text-muted">1. Pick ticket</span>
+              <span className="text-ink text-right">
                 Filter unclaimed starter issues
               </span>
             </div>
-            <div className="flex items-start justify-between gap-4 pb-2.5 border-b border-[#22242A]">
-              <span className="text-[#8C929C]">2. Local kit</span>
-              <span className="text-[#DAFA9C] text-right">
+            <div className="flex items-start justify-between gap-4 pb-2.5 border-b border-hairline">
+              <span className="text-muted">2. Local kit</span>
+              <span className="text-action text-right">
                 Copy setup &amp; candidate files
               </span>
             </div>
             <div className="flex items-start justify-between gap-4">
-              <span className="text-[#8C929C]">3. Ship &amp; prove</span>
-              <span className="text-[#34D399] text-right">
+              <span className="text-muted">3. Ship &amp; prove</span>
+              <span className="text-positive text-right">
                 Sync merged PR digest
               </span>
             </div>
@@ -637,11 +243,15 @@ const LandingPage = () => {
         </div>
       </section>
 
-      <AddProjectModal
-        isOpen={addProjectOpen}
-        onClose={() => setAddProjectOpen(false)}
-        user={user}
-      />
+      {addProjectOpen !== null && (
+        <Suspense fallback={<span role="status">Loading project form…</span>}>
+          <AddProjectModal
+            isOpen={addProjectOpen}
+            onClose={() => setAddProjectOpen(false)}
+            user={user}
+          />
+        </Suspense>
+      )}
     </main>
   );
 };

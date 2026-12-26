@@ -4,7 +4,6 @@
  * https://www.imsglobal.org/sites/default/files/Badges/OBv2p0Final/index.html
  */
 
-import { checkHasTaughtFirstMate, getTaughtFirstMateDate } from '../hooks/queries/useHasTaughtFirstMate';
 
 // Badge Definitions following Open Badges Standard
 export const BADGE_DEFINITIONS = {
@@ -22,7 +21,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats) => stats.total >= 1,
     rarity: 'common',
     color: 'blue'
   },
@@ -41,7 +39,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats) => stats.merged >= 1,
     rarity: 'common',
     color: 'emerald'
   },
@@ -60,7 +57,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats) => stats.total >= 5,
     rarity: 'common',
     color: 'lime'
   },
@@ -79,7 +75,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats) => stats.total >= 10,
     rarity: 'uncommon',
     color: 'indigo'
   },
@@ -98,7 +93,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats) => stats.total >= 25,
     rarity: 'rare',
     color: 'pink'
   },
@@ -117,7 +111,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats) => stats.total >= 50,
     rarity: 'epic',
     color: 'amber'
   },
@@ -136,7 +129,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats) => stats.total >= 100,
     rarity: 'legendary',
     color: 'red'
   },
@@ -155,7 +147,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats) => stats.merged >= 5,
     rarity: 'uncommon',
     color: 'emerald'
   },
@@ -174,7 +165,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats) => stats.merged >= 10,
     rarity: 'rare',
     color: 'emerald'
   },
@@ -193,7 +183,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats) => stats.merged >= 25,
     rarity: 'epic',
     color: 'emerald'
   },
@@ -212,7 +201,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats, contributions) => calculateStreak(contributions) >= 7,
     rarity: 'uncommon',
     color: 'orange'
   },
@@ -231,7 +219,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats, contributions) => calculateStreak(contributions) >= 30,
     rarity: 'epic',
     color: 'orange'
   },
@@ -250,7 +237,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats) => stats.merged >= 5 && stats.closed === 0,
     rarity: 'legendary',
     color: 'yellow'
   },
@@ -269,7 +255,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats) => stats.signupIndex > 0 && stats.signupIndex <= 150,
     rarity: 'legendary',
     color: 'cyan'
   },
@@ -288,7 +273,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats, contributions, attestations) => attestations && attestations.length >= 1,
     rarity: 'common',
     color: 'emerald'
   },
@@ -307,7 +291,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats, contributions, attestations) => attestations && attestations.length >= 10,
     rarity: 'rare',
     color: 'cyan'
   },
@@ -326,7 +309,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats, contributions, attestations) => attestations && attestations.length >= 20,
     rarity: 'epic',
     color: 'orange'
   },
@@ -345,7 +327,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats, contributions, attestations, projects) => Array.isArray(projects) && projects.length >= 1,
     rarity: 'common',
     color: 'lime'
   },
@@ -364,7 +345,6 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats, contributions, attestations, projects) => Array.isArray(projects) && projects.length >= 5,
     rarity: 'rare',
     color: 'amber'
   },
@@ -383,161 +363,46 @@ export const BADGE_DEFINITIONS = {
       email: 'badges@firstissue.dev'
     },
     type: 'BadgeClass',
-    requirement: (stats) => Boolean(stats && (stats.hasTaughtFirstMate || checkHasTaughtFirstMate(stats.userId))),
     rarity: 'rare',
     color: 'lime'
   }
 };
 
-// Calculate contribution streak
-function calculateStreak(contributions) {
-  if (!contributions || contributions.length === 0) return 0;
-
-  const dates = contributions
-    .map(c => {
-      // Use the actual GitHub activity date, NOT the row's DB `created_at`
-      // (which is the sync/insert time — every contribution synced in one batch
-      // would share it, collapsing real multi-day streaks down to 1).
-      const source = c.pr_merged_at || c.pr_created_at || c.assigned_at || c.created_at;
-      if (!source) return null;
-      const date = new Date(source);
-      return isNaN(date.getTime()) ? null : date.toISOString().split('T')[0];
-    })
-    .filter(Boolean);
-
-  if (dates.length === 0) return 0;
-
-  const uniqueDates = [...new Set(dates)].sort();
-  
-  let maxStreak = 1;
-  let currentStreak = 1;
-
-  for (let i = 1; i < uniqueDates.length; i++) {
-    const prevDate = new Date(uniqueDates[i - 1]);
-    const currDate = new Date(uniqueDates[i]);
-    const diffDays = Math.floor((currDate - prevDate) / (1000 * 60 * 60 * 24));
-
-    if (diffDays === 1) {
-      currentStreak++;
-      maxStreak = Math.max(maxStreak, currentStreak);
-    } else {
-      currentStreak = 1;
-    }
-  }
-
-  return maxStreak;
-}
-
-// Check which badges a user has earned
-export function checkEarnedBadges(stats, contributions = [], attestations = [], projects = []) {
-  const earnedBadges = [];
-
-  // Derive a stable "earned at" timestamp from the contributions data
-  // Use the earliest contribution date as a base, or fallback to now
-  const sortedDates = contributions
-    .map(c => c.created_at || c.pr_created_at)
-    .filter(Boolean)
-    .sort();
-
-  const baseDate = sortedDates.length > 0 ? sortedDates[0] : new Date().toISOString();
-
-  Object.entries(BADGE_DEFINITIONS).forEach(([key, badge]) => {
-    if (badge.requirement(stats, contributions, attestations, projects)) {
-      // Use a stable earnedAt: the date of the Nth contribution that triggered this badge,
-      // or the base date for badges that don't depend on contribution count
-      let earnedAt = baseDate;
-
-      // For count-based badges, use the date of the contribution that triggered it
-      if (stats.merged > 0 && key.toLowerCase().includes('merge')) {
-        const mergedContribs = contributions
-          .filter(c => c.pr_status === 'merged' && c.pr_merged_at)
-          .sort((a, b) => new Date(a.pr_merged_at) - new Date(b.pr_merged_at));
-        if (mergedContribs.length > 0) {
-          earnedAt = mergedContribs[mergedContribs.length - 1].pr_merged_at;
-        }
-      } else if (key.includes('PROOF_OF_WORK') && attestations && attestations.length > 0) {
-        const sortedAttestations = [...attestations].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-        if (key === 'PROOF_OF_WORK_1' && sortedAttestations[0]) {
-          earnedAt = sortedAttestations[0].created_at;
-        } else if (key === 'PROOF_OF_WORK_10' && sortedAttestations[9]) {
-          earnedAt = sortedAttestations[9].created_at;
-        } else if (key === 'PROOF_OF_WORK_20' && sortedAttestations[19]) {
-          earnedAt = sortedAttestations[19].created_at;
-        } else {
-          earnedAt = sortedAttestations[sortedAttestations.length - 1].created_at;
-        }
-      } else if (key.startsWith('PROJECT_') && projects && projects.length > 0) {
-        const sortedProjects = [...projects].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-        if (key === 'PROJECT_BUILDER_1' && sortedProjects[0]?.created_at) {
-          earnedAt = sortedProjects[0].created_at;
-        } else if (key === 'PROJECT_ARCHITECT_5' && sortedProjects[4]?.created_at) {
-          earnedAt = sortedProjects[4].created_at;
-        } else if (sortedProjects[sortedProjects.length - 1]?.created_at) {
-          earnedAt = sortedProjects[sortedProjects.length - 1].created_at;
-        }
-      } else if (key === 'FIRSTMATE_MENTOR') {
-        earnedAt = getTaughtFirstMateDate(stats?.userId);
-      } else if (sortedDates.length > 0) {
-        // For other badges, use the most recent contribution date as the earned date
-        earnedAt = sortedDates[sortedDates.length - 1];
-      }
-
-      earnedBadges.push({
-        ...badge,
-        earnedAt: earnedAt,
-        issuedOn: earnedAt,
-      });
-    }
-  });
-
-  return earnedBadges;
-}
-
-// Get badge rarity info
 export function getBadgeRarityInfo(rarity) {
   const rarityConfig = {
     common: {
       label: 'Common',
-      color: 'text-[#A8ADB6]',
-      bgColor: 'bg-[#17181B]',
-      borderColor: 'border-[#2B2E36]'
+      color: 'text-subtle',
+      bgColor: 'bg-tint',
+      borderColor: 'border-line'
     },
     uncommon: {
       label: 'Uncommon',
-      color: 'text-[#34D399]',
-      bgColor: 'bg-[#34D399]/10',
-      borderColor: 'border-[#34D399]/30'
+      color: 'text-positive',
+      bgColor: 'bg-positive/10',
+      borderColor: 'border-positive/30'
     },
     rare: {
       label: 'Rare',
-      color: 'text-sky-400',
+      color: 'text-info',
       bgColor: 'bg-sky-500/10',
       borderColor: 'border-sky-500/30'
     },
     epic: {
       label: 'Epic',
-      color: 'text-orange-400',
+      color: 'text-warning',
       bgColor: 'bg-orange-500/10',
       borderColor: 'border-orange-500/30'
     },
     legendary: {
       label: 'Legendary',
-      color: 'text-[#F59E0B]',
-      bgColor: 'bg-[#F59E0B]/10',
-      borderColor: 'border-[#F59E0B]/30'
+      color: 'text-warning',
+      bgColor: 'bg-warning/10',
+      borderColor: 'border-warning/30'
     }
   };
 
   return rarityConfig[rarity] || rarityConfig.common;
-}
-
-// Get next badge to unlock
-export function getNextBadgeToUnlock(stats, contributions = [], attestations = [], projects = []) {
-  const allBadges = Object.values(BADGE_DEFINITIONS);
-  const unearnedBadges = allBadges.filter(badge => !badge.requirement(stats, contributions, attestations, projects));
-  
-  // Sort by difficulty/requirement
-  return unearnedBadges[0] || null;
 }
 
 export const ALL_BADGES = Object.values(BADGE_DEFINITIONS);

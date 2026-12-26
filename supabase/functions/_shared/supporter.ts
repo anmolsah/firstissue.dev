@@ -35,6 +35,7 @@ export const FREE_SMART_MATCH_RUNS = 2;
 export async function isActiveSupporter(
   supabase: SupabaseClient,
   userId: string,
+  strict = false,
 ): Promise<boolean> {
   const { data, error } = await supabase
     .from("supporters")
@@ -43,6 +44,7 @@ export async function isActiveSupporter(
     .in("status", ["active", "cancelled"])
     .maybeSingle();
 
+  if (error && strict) throw new Error("Could not verify Supporter status. Please retry.");
   if (error || !data) return false;
   if (data.expires_at && new Date(data.expires_at) < new Date()) return false;
   return true;

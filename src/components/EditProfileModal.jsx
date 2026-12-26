@@ -219,11 +219,11 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
       aria-modal="true"
       aria-labelledby="edit-profile-modal-title"
     >
-      <div className="bg-[#141518] border border-[#2B2E36] rounded-[4px] w-full max-w-lg shadow-2xl flex flex-col max-h-[90vh]">
-        <div className="flex items-center justify-between p-5 border-b border-[#22242A] flex-shrink-0">
+      <div className="bg-surface border border-line rounded-[10px] w-full max-w-lg shadow-2xl flex flex-col max-h-[90vh]">
+        <div className="flex items-center justify-between p-5 border-b border-hairline flex-shrink-0">
           <h2
             id="edit-profile-modal-title"
-            className="text-xs font-mono font-semibold text-[#F4F4F0] uppercase tracking-wider"
+            className="text-xs font-mono font-semibold text-ink uppercase tracking-wider"
           >
             Edit Profile
           </h2>
@@ -231,7 +231,7 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
             type="button"
             onClick={onClose}
             aria-label="Close edit profile modal"
-            className="p-1.5 text-[#A8ADB6] hover:text-[#F4F4F0] hover:bg-[#1C1E23] rounded-[4px] transition-colors cursor-pointer"
+            className="p-1.5 text-subtle hover:text-ink hover:bg-wash rounded-[10px] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -240,13 +240,13 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <div className="p-5 space-y-4 overflow-y-auto flex-1">
             {error && (
-              <div className="p-3 bg-[#F87171]/10 border border-[#F87171]/30 rounded-[4px] text-[#F87171] text-xs font-medium">
+              <div className="p-3 bg-danger/10 border border-danger/30 rounded-[10px] text-danger text-xs font-medium">
                 {error}
               </div>
             )}
 
             {success && (
-              <div className="p-3 bg-[#34D399]/10 border border-[#34D399]/30 rounded-[4px] text-[#34D399] text-xs font-medium flex items-center gap-2">
+              <div className="p-3 bg-positive/10 border border-positive/30 rounded-[10px] text-positive text-xs font-medium flex items-center gap-2">
                 <Check className="w-3.5 h-3.5" />
                 Profile updated.
               </div>
@@ -255,7 +255,7 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
             <div>
               <label
                 htmlFor="edit-profile-name"
-                className="block text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+                className="block text-xs font-semibold text-subtle uppercase tracking-wider mb-1.5"
               >
                 Full Name
               </label>
@@ -266,14 +266,14 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
                 value={formData.name}
                 onChange={handleChange}
                 placeholder="Your full name"
-                className="w-full px-3 py-2 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors text-xs"
+                className="w-full px-3 py-2 bg-well border border-line rounded-[10px] text-ink placeholder-muted focus:outline-none focus:border-action transition-colors text-xs"
               />
             </div>
 
             <div>
               <label
                 htmlFor="edit-profile-bio"
-                className="block text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+                className="block text-xs font-semibold text-subtle uppercase tracking-wider mb-1.5"
               >
                 Bio
               </label>
@@ -285,9 +285,9 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
                 placeholder="Short engineering bio"
                 rows={3}
                 maxLength={160}
-                className="w-full px-3 py-2 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors resize-none text-xs"
+                className="w-full px-3 py-2 bg-well border border-line rounded-[10px] text-ink placeholder-muted focus:outline-none focus:border-action transition-colors resize-none text-xs"
               />
-              <p className="text-xs text-[#8C929C] mt-1 font-mono tabular-nums">
+              <p className="text-xs text-muted mt-1 font-mono tabular-nums">
                 {formData.bio.length}/160 characters
               </p>
             </div>
@@ -301,22 +301,22 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
             />
 
             {/* Optional Social Profiles */}
-            <div className="pt-2 border-t border-[#22242A] space-y-3">
+            <div className="pt-2 border-t border-hairline space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider">
+                <span className="text-xs font-semibold text-subtle uppercase tracking-wider">
                   Social Profiles
                 </span>
-                <span className="text-[11px] font-mono text-[#8C929C]">Optional</span>
+                <span className="text-[11px] font-mono text-muted">Optional</span>
               </div>
 
               <div>
                 <label
                   htmlFor="edit-profile-linkedin"
-                  className="flex items-center gap-2 text-xs font-medium text-[#F4F4F0] mb-1.5"
+                  className="flex items-center gap-2 text-xs font-medium text-ink mb-1.5"
                 >
                   <LinkedInOfficialLogo className="w-3.5 h-3.5 shrink-0" />
                   <span>LinkedIn</span>
-                  <span className="text-[11px] text-[#8C929C] font-normal">(optional)</span>
+                  <span className="text-[11px] text-muted font-normal">(optional)</span>
                 </label>
                 <input
                   id="edit-profile-linkedin"
@@ -325,18 +325,18 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
                   value={formData.linkedin_url}
                   onChange={handleChange}
                   placeholder="https://linkedin.com/in/yourprofile or username"
-                  className="w-full px-3 py-2 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors text-xs"
+                  className="w-full px-3 py-2 bg-well border border-line rounded-[10px] text-ink placeholder-muted focus:outline-none focus:border-action transition-colors text-xs"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="edit-profile-twitter"
-                  className="flex items-center gap-2 text-xs font-medium text-[#F4F4F0] mb-1.5"
+                  className="flex items-center gap-2 text-xs font-medium text-ink mb-1.5"
                 >
                   <XTwitterOfficialLogo className="w-3.5 h-3.5 shrink-0" />
                   <span>X (Twitter)</span>
-                  <span className="text-[11px] text-[#8C929C] font-normal">(optional)</span>
+                  <span className="text-[11px] text-muted font-normal">(optional)</span>
                 </label>
                 <input
                   id="edit-profile-twitter"
@@ -345,7 +345,7 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
                   value={formData.twitter_url}
                   onChange={handleChange}
                   placeholder="https://x.com/yourhandle or @yourhandle"
-                  className="w-full px-3 py-2 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors text-xs"
+                  className="w-full px-3 py-2 bg-well border border-line rounded-[10px] text-ink placeholder-muted focus:outline-none focus:border-action transition-colors text-xs"
                 />
               </div>
             </div>
@@ -353,7 +353,7 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
             <div>
               <label
                 htmlFor="edit-profile-college"
-                className="block text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+                className="block text-xs font-semibold text-subtle uppercase tracking-wider mb-1.5"
               >
                 College or University
               </label>
@@ -364,14 +364,14 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
                 value={formData.college}
                 onChange={handleChange}
                 placeholder="Your school or university"
-                className="w-full px-3 py-2 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors text-xs"
+                className="w-full px-3 py-2 bg-well border border-line rounded-[10px] text-ink placeholder-muted focus:outline-none focus:border-action transition-colors text-xs"
               />
             </div>
 
             <div>
               <label
                 htmlFor="edit-profile-location"
-                className="block text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+                className="block text-xs font-semibold text-subtle uppercase tracking-wider mb-1.5"
               >
                 Location
               </label>
@@ -382,14 +382,14 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
                 value={formData.location}
                 onChange={handleChange}
                 placeholder="City, Country"
-                className="w-full px-3 py-2 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors text-xs"
+                className="w-full px-3 py-2 bg-well border border-line rounded-[10px] text-ink placeholder-muted focus:outline-none focus:border-action transition-colors text-xs"
               />
             </div>
 
             <div>
               <label
                 htmlFor="edit-profile-company"
-                className="block text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+                className="block text-xs font-semibold text-subtle uppercase tracking-wider mb-1.5"
               >
                 Company or Lab
               </label>
@@ -400,14 +400,14 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
                 value={formData.company}
                 onChange={handleChange}
                 placeholder="Organization"
-                className="w-full px-3 py-2 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors text-xs"
+                className="w-full px-3 py-2 bg-well border border-line rounded-[10px] text-ink placeholder-muted focus:outline-none focus:border-action transition-colors text-xs"
               />
             </div>
 
             <div>
               <label
                 htmlFor="edit-profile-website"
-                className="block text-xs font-semibold text-[#A8ADB6] uppercase tracking-wider mb-1.5"
+                className="block text-xs font-semibold text-subtle uppercase tracking-wider mb-1.5"
               >
                 Website
               </label>
@@ -418,29 +418,29 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
                 value={formData.website}
                 onChange={handleChange}
                 placeholder="https://yoursite.dev"
-                className="w-full px-3 py-2 bg-[#0B0C0E] border border-[#2B2E36] rounded-[4px] text-[#F4F4F0] placeholder-[#8C929C] focus:outline-none focus:border-[#DAFA9C] transition-colors text-xs"
+                className="w-full px-3 py-2 bg-well border border-line rounded-[10px] text-ink placeholder-muted focus:outline-none focus:border-action transition-colors text-xs"
               />
             </div>
 
-            <div className="p-3 bg-[#17181B] border border-[#22242A] rounded-[4px]">
-              <p className="text-xs text-[#A8ADB6]">
-                <strong className="text-[#F4F4F0]">Note:</strong> Updates apply only to your FirstIssue.dev profile; your GitHub account details remain unchanged.
+            <div className="p-3 bg-tint border border-hairline rounded-[10px]">
+              <p className="text-xs text-subtle">
+                <strong className="text-ink">Note:</strong> Updates apply only to your FirstIssue.dev profile; your GitHub account details remain unchanged.
               </p>
             </div>
           </div>
 
-          <div className="flex gap-3 p-5 border-t border-[#22242A] flex-shrink-0 bg-[#0F0F0F]">
+          <div className="flex gap-3 p-5 border-t border-hairline flex-shrink-0 bg-paper">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 bg-[#141518] hover:bg-[#1C1E23] border border-[#2B2E36] text-[#A8ADB6] hover:text-[#F4F4F0] rounded-[4px] text-xs font-semibold transition-colors cursor-pointer"
+              className="flex-1 py-2.5 bg-surface hover:bg-wash border border-line text-subtle hover:text-ink rounded-[10px] text-xs font-semibold transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving || success}
-              className="flex-1 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+              className="flex-1 py-2.5 bg-action hover:bg-action-hover text-on-action rounded-[10px] text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
               {saving ? (
                 <>

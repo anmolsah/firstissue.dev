@@ -132,6 +132,8 @@ git remote -v
 
 ## 2. The Golden Rebase Routine
 
+![Fork sync cycle: git fetch upstream brings new commits to your computer, git rebase upstream/main replays your branch on top, git push --force-with-lease updates your fork (origin), and a pull request proposes the branch to upstream.](https://firstissue.dev/docs-images/advanced-git-workflows/fork-sync-flow.svg)
+
 ```bash
 # 1. Fetch latest changes from the parent project:
 git fetch upstream
@@ -311,6 +313,8 @@ Need to switch branches to review a PR or fix an urgent bug without committing y
 
 ## 1. Labeled Stashing
 
+![Git stash flow: git stash push -u moves modified and untracked files into stash@{0}, leaving a clean working directory so you can switch branches; git stash pop restores the files and removes the entry.](https://firstissue.dev/docs-images/advanced-git-workflows/git-stash-flow.svg)
+
 ```bash
 # Save untracked and modified files with a clear label:
 git stash push -u -m "wip: stripe checkout modal"
@@ -385,8 +389,8 @@ While developing a feature, your local git log often fills up with 'wip', 'fix t
 ## 1. Starting an Interactive Rebase
 
 ```bash
-# Rebase the last 4 commits on your current branch:
-git rebase -i HEAD~4
+# Rebase the last 3 commits on your current branch:
+git rebase -i HEAD~3
 ```
 
 Git opens your default terminal editor showing the list of commits from oldest to newest with action keywords:
@@ -404,6 +408,8 @@ fixup h7i8j9k remove debug logs
 # f, fixup = like squash, but discard this commit's log message
 # d, drop = remove commit
 ```
+
+![Before and after an interactive rebase: commits A (pick), B (squash) and C (fixup) on top of a base commit become one new commit, A prime, on the same base with the changes from all three.](https://firstissue.dev/docs-images/advanced-git-workflows/interactive-rebase-squash.svg)
 
 > [!INFO] Squash vs Fixup
 > Use 'squash' when you want to combine messages, and 'fixup' when the commit is just a small bugfix or typo whose individual message isn't worth keeping.
@@ -1313,6 +1319,44 @@ git push origin main
 
 ---
 
+## From an easy issue to a first pull request
+
+[Read this guide](https://firstissue.dev/docs/finding-issues/first-contribution-plan)
+
+## How do I start if I don't know a programming language?
+
+Try asking FirstMate for “easy documentation issues” or “beginner issues in community projects.” A useful first contribution might be fixing a broken setup command, checking a code example, or adding a missing troubleshooting step. Choose a problem you can reproduce and describe in one sentence.
+
+If you know a language, ask for it by name. “Find beginner Python issues” is a useful start. Narrow the results with “only trusted repos” or ask for “more”. Community projects, startup organizations, trusted repositories and trending issues are different ways to find work. Popularity alone tells you little about difficulty.
+
+## How do I choose between two good first issues?
+
+Read each issue and the repository's CONTRIBUTING guide. Prefer the one where you can answer all three questions.
+
+1. What is the smallest example that shows the problem?
+2. What should change for the user?
+3. What command, screenshot or example would show that the fix works?
+
+A ticket asking for a sample configuration to match a documented option is usually easier to verify than one asking for an entire settings redesign. If both issues look unclear, ask a focused question or choose another.
+
+## Is the issue available?
+
+Open the latest issue thread. Check the state, assignees, linked pull requests and recent comments. Search open pull requests for the issue number. Zero comments alone does not establish availability. Some projects welcome a direct pull request. Others require assignment or a maintainer's approval.
+
+If the project asks for a comment, adapt this example.
+
+> I reproduced the missing setup step on a clean checkout. I can update the example and test it on a second checkout. Is anyone already working on this?
+
+## What do I do after choosing an issue?
+
+Open the exact issue inside FirstIssue.dev and review its Contribution Kit. Compare suggested commands and paths with the repository's current documentation. Use the project's required runtime and package manager. Keep secrets out of examples, logs and commits.
+
+Run the documented test or example before making changes. Record what fails. Make one focused change and repeat the same check. Review the staged changes with `git diff --cached` and follow the project's pull request template. Include the issue number, what changed, how you checked it and anything you could not verify.
+
+If another contributor already opened a fix, offer to reproduce or test it. A useful review can be a contribution too.
+
+---
+
 ## Evaluating Projects
 
 [Read this guide](https://firstissue.dev/docs/finding-issues/project-evaluation)
@@ -1408,6 +1452,20 @@ Choose how recently the issue was updated:
 - Last week - Recently active projects
 - Last month - Still maintained projects
 - Older - Might be stale, proceed with caution
+
+## How to Pick Your First Issue Without Getting Overwhelmed
+
+Before choosing your first open-source issue, use this quick checklist:
+
+1. **Check repository activity:** Look at the date of the latest commit to make sure the repository is actively maintained.
+
+2. **Check issue availability:** Make sure nobody is already assigned to the issue and there is no open pull request linked to it.
+
+3. **Read contribution guidelines:** Read the `CONTRIBUTING.md` file and project setup instructions before starting.
+
+4. **Communicate before starting:** Leave a polite comment on the issue expressing your interest before beginning work.
+
+5. **Start small:** Choose beginner-friendly tasks such as documentation improvements, typo fixes, or beginner-labeled UI and testing issues.
 
 ---
 
@@ -1527,6 +1585,76 @@ gpg --armor --export YOUR_GPG_KEY_ID
 git config --global user.signingkey YOUR_GPG_KEY_ID
 git config --global commit.gpgsign true
 ```
+
+---
+
+## Open-Source Glossary for Beginners
+
+[Read this guide](https://firstissue.dev/docs/getting-started/open-source-glossary)
+
+Open-source projects use a lot of terms that can be confusing when you are making your first contribution. Use this glossary as a quick reference while reading issues, contribution guides, and pull-request discussions.
+
+## Glossary
+
+### Branch
+A separate line of development inside a Git repository. Contributors usually create a branch for one change so their work can be reviewed before it is merged.
+
+### Changelog
+A file that records notable changes between project releases. It helps users and maintainers understand what was added, fixed, changed, or removed.
+
+### Cherry-pick
+A Git command that applies one existing commit from another branch onto your current branch. It is useful when you need a specific change without merging the entire source branch.
+
+### Clone
+A local copy of a remote Git repository, usually created with `git clone`. A clone includes the repository's Git history, not just the latest files.
+
+### Commit
+A saved snapshot of changes in Git, identified by a unique hash and accompanied by a message. A commit records work in your local repository; it does not automatically send that work to GitHub.
+
+### Conflict
+A situation where Git cannot automatically combine changes, often because two branches changed the same part of a file. A contributor must inspect the affected files, choose the intended result, and complete the merge or rebase.
+
+### Draft pull request (Draft PR)
+A pull request marked as not ready for final review. It lets contributors share work in progress and invite early feedback without signalling that the change is complete.
+
+### Fork
+A copy of another GitHub repository under your own GitHub account or organization. Contributors commonly make changes in their fork and propose them back to the original repository through a pull request.
+
+### Issue
+A discussion or tracking item on a repository, often used to report a bug, request a feature, ask a question, or coordinate a task. Read the description and existing comments before starting work.
+
+### Label
+A tag attached to an issue or pull request to describe its type, priority, status, or suitability for contributors. Examples include `bug`, `documentation`, `help wanted`, and `good first issue`.
+
+### Maintainer
+A person or team responsible for guiding a project, reviewing contributions, managing releases, and looking after the repository. Maintainers may have different levels of permission and are not necessarily the original authors.
+
+### Merge
+The process of combining changes from one branch into another. When a pull request is merged, its proposed changes become part of the target branch.
+
+### Origin
+The conventional name Git gives to the remote repository from which a local repository was cloned. If you cloned your own fork, `origin` normally points to your fork, not the original project.
+
+### Pull request (PR)
+A request to review and integrate changes from one branch into another on GitHub. A PR provides a place to discuss the diff, run checks, request changes, and approve the work before merging.
+
+### Rebase
+A Git operation that replays commits on top of a different base commit, often to update a feature branch with the latest target-branch changes. Rebasing can change commit hashes, so avoid rebasing commits that other people are already using unless the team agrees.
+
+### Remote
+A named reference to a repository hosted elsewhere, such as GitHub. A local repository can have multiple remotes, commonly `origin` for your fork and `upstream` for the original project.
+
+### Repository (repo)
+A project workspace tracked by Git. A repository contains files and their version history, and on GitHub it can also include issues, pull requests, discussions, releases, and project settings.
+
+### Stash
+A Git feature for temporarily putting aside uncommitted changes so you can switch tasks or branches. Stashed changes are kept locally until you apply or pop them.
+
+### Upstream
+The conventional name contributors often give to the original repository that their fork came from. Fetching from `upstream` lets you bring the original project's latest changes into your local workflow.
+
+> [!TIP] Remember the fork workflow
+> In a common GitHub contribution setup, `origin` points to your fork and `upstream` points to the original repository. Check `git remote -v` rather than assuming the names or URLs are correct.
 
 ---
 
@@ -3100,6 +3228,10 @@ GSoC runs annually from January through November. Understanding the key mileston
 5. June - August: Official coding period (midterm evaluation at week 6, final evaluation at week 12). Extended projects can run up to 22 weeks.
 6. September - November: Results announced, completion certificates, and final stipends disbursed.
 
+![GSoC preparation and project timeline, from exploring organizations to project completion](https://firstissue.dev/docs-images/open-source-programs/gsoc-timeline.svg)
+
+*The month ranges are illustrative; use the official GSoC calendar for the current year's deadlines.*
+
 ## 2. The 3-Month Preparation Strategy
 
 Don't wait until organizations are announced! More than 70% of participating organizations return each year (e.g., Apache Software Foundation, Linux Foundation, Python Software Foundation, CNCF, KDE, Mozilla).
@@ -3137,6 +3269,10 @@ Hacktoberfest is celebrated every October by DigitalOcean and community partners
 
 > [!WARNING] Avoid Spam Contributions
 > PRs that only fix typos in README files, reformat spaces, or submit automated changes are marked as spam by maintainers. Two spam flags lead to permanent disqualification across Hacktoberfest.
+
+![Hacktoberfest quality-first contribution workflow, from checking the rules to responding to review](https://firstissue.dev/docs-images/open-source-programs/hacktoberfest-workflow.svg)
+
+*Hacktoberfest rules and qualifying contribution types can change; check the official guidance for the current year.*
 
 ## 2. Linux Foundation Mentorship (LFX)
 
@@ -3541,6 +3677,35 @@ git push origin <your-branch>
 
 > [!INFO] Patience is Key
 > Remember that most maintainers are volunteers with day jobs. Give them time to respond, especially on weekends and holidays.
+
+---
+
+## When a first pull request fails checks or needs changes
+
+[Read this guide](https://firstissue.dev/docs/troubleshooting/first-pr-checks-and-review)
+
+## My pull request has a red check. Where do I start?
+
+Open the failed job and find the first failed step. A final exit code gives much less information than the first error. Save the job name, the failing command and a few relevant lines. Remove credentials, private URLs and personal information before asking for help.
+
+- **Waiting for approval** means the workflow or deployment may need a maintainer's permission. Ask politely if they need anything from you. Never request secrets or elevated access.
+- **Dependency installation failed** means the test might never have started. Compare the runtime and package manager with the lockfile and CI configuration.
+- **Formatting or lint failure** usually points to a file and line. Run the project's documented check. Review the diff before committing automatic fixes.
+- **Test failed** means you should compare the expected result, actual result and smallest input that reproduces the failure. Run the same test on an unchanged checkout if you suspect a pre-existing problem.
+
+## How do I respond to requested changes?
+
+Read every comment before editing. If an instruction is ambiguous, restate the behavior you intend to implement and ask whether it meets the maintainer's goal. Separate unrelated suggestions into a follow-up issue if the maintainer agrees.
+
+Check your branch with `git status --short --branch`. Update the same pull request branch, run the focused check again, and push a new commit following the repository's contribution policy. Avoid rewriting public history unless the project specifically requests it.
+
+A useful reply names the change and the evidence.
+
+> I added a test for an empty search result. It failed before the fix and now passes. I also ran the search tests locally. I couldn't reproduce the Windows job, so I will check the next CI run.
+
+## What if my pull request has no response?
+
+Read the project's review guidelines, check whether maintainers asked for changes, and make sure the pull request is ready for review. Follow the project's normal waiting period. Send one concise follow-up with a link and any new evidence. Avoid tagging multiple unrelated maintainers.
 
 ---
 

@@ -1,3 +1,4 @@
+import { scoreMergedPR } from "../_shared/impactScore.js";
 import { storedGitHubToken } from "../_shared/githubConnection.ts";
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createAdminClient, createUserClient } from "../_shared/supabaseClient.ts";
@@ -6,10 +7,28 @@ import { isActiveSupporter, FREE_ATTESTATION_LIMIT } from "../_shared/supporter.
 import {
   linkedIssuesByPR,
   loadUserDiscoverySignals,
+  normalizeGitHubUrl,
   resolveFirstIssueAttribution,
 } from "../_shared/attribution.ts";
 
 const GITHUB_API_BASE = 'https://api.github.com';
+
+function validatePullRequest(pr: any, number: number, githubId?: string) {
+  if (!githubId || String(pr?.user?.id) !== githubId) {
+    return { status: 403, error: "PR author must match your linked GitHub account." };
+  }
+  const repoName = pr.base?.repo?.full_name;
+  const url = normalizeGitHubUrl(pr.html_url);
+  if (!repoName || !url || url !== ("https://github.com/" + repoName + "/pull/" + number).toLowerCase() ||
+      pr.number !== number || !pr.node_id || !Number.isFinite(Date.parse(pr.created_at))) {
+    return { status: 503, error: "GitHub returned incomplete pull request details. Please retry." };
+  }
+  if (pr.merged !== true || !Number.isFinite(Date.parse(pr.merged_at)) ||
+      Date.parse(pr.merged_at) < Date.parse(pr.created_at)) {
+    return { status: 400, error: "Verification failed: GitHub has not confirmed a merge." };
+  }
+  return null;
+}
 
 async function generateQuantifiedImpact(prData: any, repoData: any) {
   const apiKey = Deno.env.get("OPENROUTER_API_KEY");
@@ -68,7 +87,18 @@ Repo Topics: ${(repoData.topics || []).join(", ")}
       content = content.replace(/^\`\`\`json\n/, "").replace(/\n\`\`\`$/, "");
     }
     
-    return JSON.parse(content);
+    const summary = JSON.parse(content);
+    if (typeof summary?.headline !== "string" || !summary.headline.trim() ||
+        typeof summary.impact_summary !== "string" || !summary.impact_summary.trim()) return null;
+    const strings = (value: unknown) => Array.isArray(value)
+      ? value.filter(item => typeof item === "string" && item.trim()) : [];
+    return {
+      headline: summary.headline,
+      impact_summary: summary.impact_summary,
+      problem_solved: typeof summary.problem_solved === "string" ? summary.problem_solved : "",
+      technical_highlights: strings(summary.technical_highlights),
+      tech_stack: strings(summary.tech_stack),
+    };
   } catch (err) {
     console.error("Failed to generate AI impact:", err);
     return null;
@@ -101,6 +131,7 @@ serve(async (req: Request) => {
       });
     }
     const userId = user.id;
+    const githubId = user.identities?.find((i) => i.provider === "github")?.id;
 
     // Service-role client for entitlement checks and the privileged insert.
     const supabaseAdmin = createAdminClient();
@@ -124,7 +155,8 @@ serve(async (req: Request) => {
         .eq('user_id', userId)
         .single();
 
-      if (fetchErr || !existing) {
+      if (fetchErr && fetchErr.code !== "PGRST116") throw fetchErr;
+      if (!existing) {
         return new Response(JSON.stringify({ error: "Attestation not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
@@ -133,9 +165,15 @@ serve(async (req: Request) => {
       const prRes = await fetch(`${GITHUB_API_BASE}/repos/${owner}/${repo}/pulls/${existing.pr_number}`, { headers: ghHeaders });
       if (!prRes.ok) throw new Error("Failed to fetch PR from GitHub");
       const prData = await prRes.json();
+      const invalid = validatePullRequest(prData, Number(existing.pr_number), githubId);
+      if (invalid) return Response.json({ error: invalid.error }, { status: invalid.status, headers: corsHeaders });
+      if (existing.verified_github_id && String(existing.verified_github_id) !== githubId) {
+        return Response.json({ error: "This proof belongs to another GitHub identity." },
+          { status: 403, headers: corsHeaders });
+      }
 
       const repoRes = await fetch(`${GITHUB_API_BASE}/repos/${owner}/${repo}`, { headers: ghHeaders });
-      let repoData = {};
+      let repoData = { stargazers_count: existing.repo_stars };
       if (repoRes.ok) {
         repoData = await repoRes.json();
       }
@@ -151,16 +189,17 @@ serve(async (req: Request) => {
         problem_solved: aiImpact.problem_solved,
         technical_highlights: aiImpact.technical_highlights,
         tech_stack: aiImpact.tech_stack,
-        repo_stars: repoData.stargazers_count || 0,
-        additions: prData.additions || 0,
-        deletions: prData.deletions || 0,
-        changed_files: prData.changed_files || 0
+        repo_stars: repoData.stargazers_count ?? existing.repo_stars,
+        additions: prData.additions ?? existing.additions,
+        deletions: prData.deletions ?? existing.deletions,
+        changed_files: prData.changed_files ?? existing.changed_files
       };
 
       const { error: updateErr } = await supabaseAdmin
         .from('user_attestations')
         .update(updatePayload)
-        .eq('id', attestationId);
+        .eq('id', attestationId)
+        .eq('user_id', userId);
 
       if (updateErr) throw updateErr;
 
@@ -169,14 +208,15 @@ serve(async (req: Request) => {
       });
     }
 
-    if (!prUrl) {
-      return new Response(JSON.stringify({ error: "Missing prUrl" }), {
+    const urlMatch = normalizeGitHubUrl(prUrl).match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/pull\/(\d+)$/);
+    if (!urlMatch || !Number.isSafeInteger(Number(urlMatch[3]))) {
+      return new Response(JSON.stringify({ error: "Invalid GitHub PR URL format" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" }
       });
     }
 
     // ── Enforce the freemium limit server-side ──
-    if (!(await isActiveSupporter(supabaseAdmin, userId))) {
+    if (!(await isActiveSupporter(supabaseAdmin, userId, true))) {
       const { count, error: countError } = await supabaseAdmin
         .from("user_attestations")
         .select("id", { count: "exact", head: true })
@@ -197,14 +237,6 @@ serve(async (req: Request) => {
       }
     }
 
-    // Parse PR URL
-    const urlMatch = prUrl.match(/^https:\/\/github\.com\/([\w-]+)\/([\w.-]+)\/pull\/([1-9]\d*)\/?(?:[?#].*)?$/i);
-    if (!urlMatch) {
-      return new Response(JSON.stringify({ error: "Invalid GitHub PR URL format" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" }
-      });
-    }
-
     const [, owner, repo, pullNumber] = urlMatch;
 
     const prRes = await fetch(`${GITHUB_API_BASE}/repos/${owner}/${repo}/pulls/${pullNumber}`, { headers: ghHeaders });
@@ -222,46 +254,34 @@ serve(async (req: Request) => {
 
     const prData = await prRes.json();
 
-    const githubId = user.identities?.find((i) => i.provider === "github")?.id;
-    const repoName = prData.base?.repo?.full_name;
-    if (!githubId || String(prData.user?.id) !== githubId || !repoName ||
-        prData.number !== Number(pullNumber)) {
-      return new Response(JSON.stringify({ error: "PR author must match your linked GitHub account." }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" }
-      });
-    }
+    const invalid = validatePullRequest(prData, Number(pullNumber), githubId);
+    if (invalid) return Response.json({ error: invalid.error }, { status: invalid.status, headers: corsHeaders });
+    const repoName = prData.base.repo.full_name;
 
-    if (!prData.merged) {
-      return new Response(JSON.stringify({ error: "Verification failed: Pull request is not merged" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" }
-      });
+    const { data: duplicate, error: lookupError } = await supabaseAdmin.from("user_attestations")
+      .select("id").eq("user_id", userId).eq("repo_name", repoName)
+      .eq("pr_number", Number(pullNumber)).maybeSingle();
+    if (lookupError) throw lookupError;
+    if (duplicate) {
+      return Response.json({ error: "You have already minted a proof for this Pull Request" },
+        { status: 400, headers: corsHeaders });
     }
 
     const additions = prData.additions || 0;
     const deletions = prData.deletions || 0;
     const changed_files = prData.changed_files || 0;
-    const comments = prData.comments || 0;
-    const reviewComments = prData.review_comments || 0;
-    
-    let baseScore = 10 + Math.floor(additions / 10) + Math.floor(deletions / 20) + ((comments + reviewComments) * 5);
-    baseScore = Math.min(baseScore, 100);
 
     const repoRes = await fetch(`${GITHUB_API_BASE}/repos/${owner}/${repo}`, { headers: ghHeaders });
     let repoStars = 0;
     let primaryLanguage = "Unknown";
-    let repoData = {};
+    let repoData: { stargazers_count?: number; language?: string } = {};
     if (repoRes.ok) {
       repoData = await repoRes.json();
       repoStars = repoData.stargazers_count || 0;
       primaryLanguage = repoData.language || "Unknown";
     }
 
-    let bonus = 0;
-    if (repoStars > 10000) bonus = 50;
-    else if (repoStars > 1000) bonus = 30;
-    else if (repoStars > 100) bonus = 10;
-
-    const totalImpactScore = baseScore + bonus;
+    const totalImpactScore = scoreMergedPR(prData, repoStars);
 
     const timestampStr = new Date().toISOString();
     const encoder = new TextEncoder();
@@ -271,13 +291,17 @@ serve(async (req: Request) => {
     const txHash = '0x' + hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
     const attestationIdStr = 'att_' + txHash.substring(2, 18);
 
-    // AI Generation + FirstIssue.dev discovery attribution in parallel
-    const [links, aiImpact, discoverySignals] = await Promise.all([
+    // Confirm attribution before spending AI credits or writing a permanent proof.
+    const [links, discoverySignals] = await Promise.all([
       linkedIssuesByPR([prData], ghToken),
-      generateQuantifiedImpact(prData, repoData),
       loadUserDiscoverySignals(supabaseAdmin, userId),
     ]);
 
+    if (!links.has(prData.node_id)) {
+      return new Response(JSON.stringify({ error: "Could not confirm linked issues. Please retry verification." }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const aiImpact = await generateQuantifiedImpact(prData, repoData);
     const attribution = resolveFirstIssueAttribution(
       discoverySignals, links.get(prData.node_id) ?? [], prData.created_at
     );
@@ -313,6 +337,9 @@ serve(async (req: Request) => {
       .insert(attestationData);
 
     if (insertError) {
+      if (insertError.code === "P1001") {
+        return Response.json({ error: "Free Proof of Work limit reached." }, { status: 403, headers: corsHeaders });
+      }
       if (insertError.code === '23505') {
         return new Response(JSON.stringify({ error: "You have already minted a proof for this Pull Request" }), {
           status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" }
@@ -327,7 +354,7 @@ serve(async (req: Request) => {
 
   } catch (error: any) {
     console.error("verify-contribution error:", error);
-    return new Response(JSON.stringify({ error: error.message }), { 
+    return new Response(JSON.stringify({ error: "Verification is temporarily unavailable. Please retry." }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } 
     });
   }

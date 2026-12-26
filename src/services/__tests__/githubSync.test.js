@@ -1,9 +1,18 @@
-/**
- * Test file for GitHub Sync Service
- * Run with: npm test githubSync.test.js
- */
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { transformSync } from 'esbuild';
 
-import { parseGitHubUrl, getContributionStatus, getStatusConfig } from '../githubSync';
+// Load the actual service and Edge parser without starting Deno or contacting Supabase.
+function load(path, extra = '') {
+    const src = readFileSync(new URL(path, import.meta.url), 'utf8');
+    const { code } = transformSync(src + extra, { loader: 'ts', format: 'cjs' });
+    const module = {};
+    new Function('module', 'require', code)(module, () => ({ serve() {} }));
+    return module.exports;
+}
+const { getContributionStatus, getStatusConfig } = load('../githubSync.js');
+const { parseGitHubUrl } = load('../../../supabase/functions/github-sync/index.ts', '\nexport { parseGitHubUrl };');
 
 describe('GitHub Sync Service', () => {
     describe('parseGitHubUrl', () => {
@@ -11,7 +20,7 @@ describe('GitHub Sync Service', () => {
             const url = 'https://github.com/facebook/react/issues/12345';
             const result = parseGitHubUrl(url);
 
-            expect(result).toEqual({
+            assert.deepEqual(result, {
                 owner: 'facebook',
                 repo: 'react',
                 type: 'issues',
@@ -23,7 +32,7 @@ describe('GitHub Sync Service', () => {
             const url = 'https://github.com/vercel/next.js/pull/67890';
             const result = parseGitHubUrl(url);
 
-            expect(result).toEqual({
+            assert.deepEqual(result, {
                 owner: 'vercel',
                 repo: 'next.js',
                 type: 'pull',
@@ -35,7 +44,7 @@ describe('GitHub Sync Service', () => {
             const url = 'https://example.com/invalid';
             const result = parseGitHubUrl(url);
 
-            expect(result).toBeNull();
+            assert.equal(result, null);
         });
     });
 
@@ -47,7 +56,7 @@ describe('GitHub Sync Service', () => {
             };
 
             const status = getContributionStatus(contribution);
-            expect(status).toBe('merged');
+            assert.equal(status, 'merged');
         });
 
         test('should return "in_progress" for open PR', () => {
@@ -56,7 +65,7 @@ describe('GitHub Sync Service', () => {
             };
 
             const status = getContributionStatus(contribution);
-            expect(status).toBe('in_progress');
+            assert.equal(status, 'in_progress');
         });
 
         test('should return "closed" for closed PR without merge', () => {
@@ -66,7 +75,7 @@ describe('GitHub Sync Service', () => {
             };
 
             const status = getContributionStatus(contribution);
-            expect(status).toBe('closed');
+            assert.equal(status, 'closed');
         });
 
         test('should return "applied" for assigned issue', () => {
@@ -75,14 +84,14 @@ describe('GitHub Sync Service', () => {
             };
 
             const status = getContributionStatus(contribution);
-            expect(status).toBe('applied');
+            assert.equal(status, 'applied');
         });
 
         test('should return "saved" by default', () => {
             const contribution = {};
 
             const status = getContributionStatus(contribution);
-            expect(status).toBe('saved');
+            assert.equal(status, 'saved');
         });
     });
 
@@ -90,7 +99,7 @@ describe('GitHub Sync Service', () => {
         test('should return correct config for merged status', () => {
             const config = getStatusConfig('merged');
 
-            expect(config).toEqual({
+            assert.deepEqual(config, {
                 label: 'Merged',
                 icon: '✅',
                 color: 'text-emerald-400',
@@ -101,7 +110,7 @@ describe('GitHub Sync Service', () => {
         test('should return saved config for unknown status', () => {
             const config = getStatusConfig('unknown');
 
-            expect(config.label).toBe('Saved');
+            assert.equal(config.label, 'Saved');
         });
     });
 });

@@ -47,5 +47,22 @@
     "language": "Rust",
     "description": "Frame-first columnar analytics engine with a SQLite-compatible surface, WASM builds and an MCP server. 20 good first issues open and a CONTRIBUTING guide for new contributors."
   },
-  {"repo": "NAMAN-VERMA-02/wirecheck", "category": "DevTools", "language": "Python", "description": "Offline Python static analysis for missing members, bad calls, unwired modules and placeholder code. A beginner-friendly documentation issue is open."}
+  {
+    "repo": "NAMAN-VERMA-02/wirecheck",
+    "category": "DevTools",
+    "language": "Python",
+    "description": "Offline Python static analysis for missing members, bad calls, unwired modules and placeholder code. A beginner-friendly documentation issue is open."
+  },
+  {
+    "repo": "DavidVoitenko/proxy-workbench",
+    "category": "DevTools",
+    "language": "Python",
+    "description": "Finds free proxies, checks them on the site you need and lets you use them right away."
+  },
+  {
+    "repo": "AryanPatelx/free-model-aggregator",
+    "category": "DevTools",
+    "language": "TypeScript",
+    "description": "MIT Node.js 24 toolkit for offline AI chat format conversion (OpenAI, Anthropic, Gemini) and live routing through Ollama or OpenRouter, with offline unit tests and beginner-friendly issues."
+  }
 ]

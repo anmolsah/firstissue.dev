@@ -33,6 +33,7 @@ export function useContributionKit() {
     const res = await fetch(FN_URL, {
       method: 'POST',
       headers: await authHeaders(),
+      signal: AbortSignal.timeout(95000),
       body: JSON.stringify(payload),
     });
 
@@ -45,6 +46,9 @@ export function useContributionKit() {
       err.limit = json.limit;
       err.used = json.used;
       throw err;
+    }
+    if (payload.action === 'generate' ? !json?.kit?.summary : !json?.review?.summary) {
+      throw new Error('Incomplete response. Please retry.');
     }
     return json;
   };

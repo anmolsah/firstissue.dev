@@ -8,7 +8,7 @@ import GoodFirstIssuesPage from "../../src/pages/GoodFirstIssuesPage";
 export function render(path, snapshot) {
   return renderToStaticMarkup(
     <MemoryRouter initialEntries={[path]}>
-      <div className="min-h-screen flex flex-col bg-[#0F0F0F] text-[#F4F4F0]">
+      <div className="min-h-screen flex flex-col bg-paper text-ink">
         <Navbar />
         <div className="flex-1">
           <Routes>

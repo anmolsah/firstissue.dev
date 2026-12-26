@@ -53,7 +53,7 @@ function buildDocsCatalog() {
       title: meta?.title || sectionSlug,
       description: meta?.description || "",
       icon: ICON_MAP[meta?.icon] || FileText,
-      color: meta?.color || "text-[#DAFA9C]",
+      color: meta?.color || "text-action",
       order: typeof meta?.order === "number" ? meta.order : 999,
       articles: [],
     };
@@ -72,7 +72,7 @@ function buildDocsCatalog() {
         title: sectionSlug,
         description: "",
         icon: FileText,
-        color: "text-[#DAFA9C]",
+        color: "text-action",
         order: 999,
         articles: [],
       };

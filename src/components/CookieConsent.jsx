@@ -31,28 +31,28 @@ const CookieConsent = () => {
     <div
       role="region"
       aria-label="Cookie preferences"
-      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-[90] animate-in-pop"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-[90] animate-in-pop"
     >
-      <div className="relative bg-[#17181B] border border-[#2B2E36] rounded-[4px] p-5 shadow-2xl">
+      <div className="relative bg-tint border border-line rounded-[10px] p-5 shadow-2xl max-h-[calc(100dvh-1rem-max(1rem,env(safe-area-inset-bottom)))] overflow-y-auto">
         <button
           type="button"
           onClick={() => setIsVisible(false)}
           aria-label="Close cookie banner"
-          className="absolute top-3.5 right-3.5 p-1.5 text-[#8C929C] hover:text-[#F4F4F0] hover:bg-[#1C1E23] rounded-[4px] transition-colors"
+          className="absolute top-3.5 right-3.5 p-1.5 text-muted hover:text-ink hover:bg-wash rounded-[10px] transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
 
         <div className="pr-7 space-y-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#F4F4F0]">
-            <ShieldCheck className="w-4 h-4 text-[#DAFA9C] shrink-0" />
+          <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+            <ShieldCheck className="w-4 h-4 text-action shrink-0" />
             <span>Session &amp; preferences cookies</span>
           </div>
-          <p className="text-xs text-[#A8ADB6] leading-relaxed">
+          <p className="text-xs text-subtle leading-relaxed">
             We store essential session and filter preferences locally so you stay signed in. Read our{" "}
             <Link
               to="/privacy"
-              className="text-[#DAFA9C] hover:text-[#C7F275] underline underline-offset-4 transition-colors"
+              className="text-action hover:text-action-hover underline underline-offset-4 transition-colors"
             >
               Privacy Policy
             </Link>
@@ -60,18 +60,18 @@ const CookieConsent = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 mt-4">
+        <div className="flex flex-wrap items-center gap-2.5 mt-4">
           <button
             type="button"
             onClick={handleDecline}
-            className="flex-1 px-3.5 py-2 rounded-[4px] bg-[#141518] border border-[#2B2E36] hover:border-[#3A3E48] text-[#A8ADB6] hover:text-[#F4F4F0] text-xs font-medium transition-colors"
+            className="flex-1 px-3.5 py-2 rounded-[10px] bg-surface border border-line hover:border-edge text-subtle hover:text-ink text-xs font-medium transition-colors"
           >
             Essential only
           </button>
           <button
             type="button"
             onClick={handleAccept}
-            className="flex-1 px-4 py-2 rounded-[4px] bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] text-xs font-semibold transition-colors"
+            className="flex-1 px-4 py-2 rounded-[10px] bg-action hover:bg-action-hover text-on-action text-xs font-semibold transition-colors"
           >
             Accept
           </button>

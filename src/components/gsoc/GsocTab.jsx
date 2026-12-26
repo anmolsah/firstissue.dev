@@ -38,10 +38,10 @@ import { getLoadedGsocData, loadGsocData } from "./gsocData";
  */
 
 const TIER_STYLES = {
-  confirmed: "text-[#0F0F0F] bg-[#DAFA9C] border-[#DAFA9C]",
-  "very-likely": "text-[#34D399] bg-[#34D399]/10 border-[#34D399]/40",
-  likely: "text-[#DAFA9C] bg-[#DAFA9C]/10 border-[#DAFA9C]/40",
-  possible: "text-[#F59E0B] bg-[#F59E0B]/10 border-[#F59E0B]/40",
+  confirmed: "text-on-action bg-action border-action",
+  "very-likely": "text-positive bg-positive/10 border-positive/40",
+  likely: "text-action bg-action/10 border-action/40",
+  possible: "text-warning bg-warning/10 border-warning/40",
 };
 const TIER_LABELS = {
   confirmed: "Confirmed",
@@ -286,16 +286,16 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="bg-[#141518] border border-[#2B2E36] rounded-[4px] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-surface border border-line rounded-[10px] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-[4px] bg-[#0B0C0E] border border-[#2B2E36] flex items-center justify-center shrink-0">
-            <Award className="w-5 h-5 text-[#F59E0B]" />
+          <div className="w-10 h-10 rounded-[10px] bg-well border border-line flex items-center justify-center shrink-0">
+            <Award className="w-5 h-5 text-warning" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-[#F4F4F0]">
+            <h2 className="text-lg font-semibold text-ink">
               Google Summer of Code {GSOC_SECTION.year}
             </h2>
-            <p className="text-xs text-[#A8ADB6] mt-1 max-w-2xl leading-relaxed">
+            <p className="text-xs text-subtle mt-1 max-w-2xl leading-relaxed">
               {isForecast
                 ? `Organizations likely to take part, ranked by their ${years[0] ?? ""}–${years.at?.(-1) ?? ""} GSoC history, and their open beginner issues. Start contributing now — mentors pick people they already know.`
                 : `Organizations accepted into GSoC ${GSOC_SECTION.year} and their open beginner issues.`}
@@ -304,17 +304,17 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {nextMilestone && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] text-xs text-[#F4F4F0]">
-              <CalendarClock className="w-3.5 h-3.5 text-[#F59E0B]" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] bg-well border border-hairline text-xs text-ink">
+              <CalendarClock className="w-3.5 h-3.5 text-warning" />
               <span>
-                {nextMilestone.label}: <span className="font-mono text-[#DAFA9C]">{formatDate(nextMilestone.date)}</span>
-                <span className="text-[#8C929C]"> · {daysUntil(nextMilestone.date)}d</span>
+                {nextMilestone.label}: <span className="font-mono text-action">{formatDate(nextMilestone.date)}</span>
+                <span className="text-muted"> · {daysUntil(nextMilestone.date)}d</span>
               </span>
             </span>
           )}
           <Link
             to={`${docsBase}/preparation-roadmap`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-action hover:bg-action-hover text-on-action rounded-[10px] text-xs font-semibold transition-colors"
           >
             <BookOpen className="w-3.5 h-3.5" />
             Prep guide
@@ -323,15 +323,15 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
       </div>
 
       {isForecast && (
-        <p className="text-xs text-[#8C929C] leading-relaxed">
+        <p className="text-xs text-muted leading-relaxed">
           Google publishes the official {GSOC_SECTION.year} list on{" "}
-          <span className="text-[#F4F4F0]">{formatDate(GSOC_SECTION.timeline.find((m) => m.id === "orgsAnnounced")?.date)}</span>.
+          <span className="text-ink">{formatDate(GSOC_SECTION.timeline.find((m) => m.id === "orgsAnnounced")?.date)}</span>.
           Until then this is a forecast from the{" "}
           <a
             href="https://summerofcode.withgoogle.com/archive"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#DAFA9C] hover:underline"
+            className="text-action hover:underline"
           >
             official GSoC archive
           </a>
@@ -340,7 +340,7 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
       )}
 
       {/* View switch */}
-      <div className="bg-[#141518] p-1 rounded-[4px] inline-flex border border-[#2B2E36]">
+      <div className="bg-surface p-1 rounded-[10px] inline-flex border border-line">
         {[
           { id: "orgs", label: `Organizations${orgs.length ? ` (${orgs.length})` : ""}` },
           { id: "issues", label: "Issues" },
@@ -349,10 +349,10 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
             key={v.id}
             type="button"
             onClick={() => setView(v.id)}
-            className={`px-3 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 rounded-[10px] text-xs font-medium transition-colors cursor-pointer ${
               view === v.id
-                ? "bg-[#1C1E23] text-[#F4F4F0] border border-[#2B2E36] font-semibold"
-                : "text-[#A8ADB6] hover:text-[#F4F4F0] border border-transparent"
+                ? "bg-wash text-ink border border-line font-semibold"
+                : "text-subtle hover:text-ink border border-transparent"
             }`}
           >
             {v.label}
@@ -361,11 +361,11 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
       </div>
 
       {loadingData ? (
-        <div className="flex items-center gap-2 text-xs text-[#8C929C] py-10 justify-center">
-          <Loader2 className="w-4 h-4 animate-spin text-[#DAFA9C]" /> Loading GSoC organizations…
+        <div className="flex items-center gap-2 text-xs text-muted py-10 justify-center">
+          <Loader2 className="w-4 h-4 animate-spin text-action" /> Loading GSoC organizations…
         </div>
       ) : dataError ? (
-        <p className="text-xs text-[#F87171] py-10 text-center">Could not load the GSoC organization list.</p>
+        <p className="text-xs text-danger py-10 text-center">Could not load the GSoC organization list.</p>
       ) : view === "orgs" ? (
         <OrgsView
           {...{ query, setQuery, tier, setTier, tierCounts, category, setCategory, categories, sort, setSort }}
@@ -382,7 +382,7 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
               aria-label="GSoC organization"
               value={issueOrgSlug}
               onChange={(e) => setIssueOrgSlug(e.target.value)}
-              className="bg-[#141518] border border-[#2B2E36] rounded-[4px] py-2 px-3 text-xs text-[#F4F4F0] focus:outline-none focus:border-[#DAFA9C] md:w-72"
+              className="bg-surface border border-line rounded-[10px] py-2 px-3 text-xs text-ink focus:outline-none focus:border-action md:w-72"
             >
               <option value="">All likely GSoC orgs ({githubOrgs.length} on GitHub)</option>
               {githubOrgs.map((o) => (
@@ -397,10 +397,10 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
                   key={l.id || "any"}
                   type="button"
                   onClick={() => setIssueLabel(l.id)}
-                  className={`px-2.5 py-1.5 rounded-[4px] border text-xs font-medium transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-[10px] border text-xs font-medium transition-colors cursor-pointer ${
                     issueLabel === l.id
-                      ? "bg-[#DAFA9C]/12 border-[#DAFA9C]/60 text-[#DAFA9C]"
-                      : "bg-[#141518] border-[#22242A] text-[#A8ADB6] hover:border-[#3A3E48] hover:text-[#F4F4F0]"
+                      ? "bg-action/12 border-action/60 text-action"
+                      : "bg-surface border-hairline text-subtle hover:border-edge hover:text-ink"
                   }`}
                 >
                   {l.label}
@@ -411,7 +411,7 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
               aria-label="Issue language"
               value={issueLanguage}
               onChange={(e) => setIssueLanguage(e.target.value)}
-              className="bg-[#141518] border border-[#2B2E36] rounded-[4px] py-2 px-3 text-xs text-[#F4F4F0] focus:outline-none focus:border-[#DAFA9C] md:w-40"
+              className="bg-surface border border-line rounded-[10px] py-2 px-3 text-xs text-ink focus:outline-none focus:border-action md:w-40"
             >
               {ISSUE_LANGUAGES.map((lang) => (
                 <option key={lang || "any"} value={lang}>
@@ -419,18 +419,18 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
                 </option>
               ))}
             </select>
-            {fetchingIssues && !isFetchingNextPage && <Loader2 className="w-4 h-4 animate-spin text-[#DAFA9C]" />}
+            {fetchingIssues && !isFetchingNextPage && <Loader2 className="w-4 h-4 animate-spin text-action" />}
           </div>
 
           {selectedIssueOrg && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[4px] bg-[#141518] border border-[#DAFA9C]/45 font-mono text-[#F4F4F0]">
-                <span className="text-[#DAFA9C]">Org:</span> {selectedIssueOrg.name}
+              <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-[10px] bg-surface border border-action/45 font-mono text-ink">
+                <span className="text-action">Org:</span> {selectedIssueOrg.name}
                 <button
                   type="button"
                   onClick={() => setIssueOrgSlug("")}
                   aria-label="Show issues from all GSoC orgs"
-                  className="text-[#8C929C] hover:text-[#F4F4F0] cursor-pointer"
+                  className="text-muted hover:text-ink cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -440,7 +440,7 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
                   href={selectedIssueOrg.ideasUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[#DAFA9C] hover:underline"
+                  className="inline-flex items-center gap-1 text-action hover:underline"
                 >
                   Latest ideas list <ExternalLink className="w-3 h-3" />
                 </a>
@@ -449,22 +449,22 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
           )}
 
           {issues.length > 0 && (
-            <p className="text-xs font-mono text-[#8C929C] tabular-nums">
+            <p className="text-xs font-mono text-muted tabular-nums">
               {issues.length} open issues from {issueOrgCount} GSoC {issueOrgCount === 1 ? "org" : "orgs"}
             </p>
           )}
 
           {!enabled ? (
-            <p className="text-xs text-[#8C929C] py-10 text-center">Sign in to browse GSoC issues.</p>
+            <p className="text-xs text-muted py-10 text-center">Sign in to browse GSoC issues.</p>
           ) : loadingIssues && issues.length === 0 ? (
-            <div className="flex items-center gap-2 text-xs text-[#8C929C] py-10 justify-center">
-              <Loader2 className="w-4 h-4 animate-spin text-[#DAFA9C]" /> Searching GSoC org repositories…
+            <div className="flex items-center gap-2 text-xs text-muted py-10 justify-center">
+              <Loader2 className="w-4 h-4 animate-spin text-action" /> Searching GSoC org repositories…
             </div>
           ) : issues.length === 0 ? (
-            <div className="text-center py-14 bg-[#141518] border border-[#2B2E36] rounded-[4px]">
-              <Search className="w-8 h-8 text-[#8C929C] mx-auto mb-3" />
-              <h3 className="text-base font-semibold text-[#F4F4F0] mb-1">No matching issues right now</h3>
-              <p className="text-xs text-[#8C929C]">
+            <div className="text-center py-14 bg-surface border border-line rounded-[10px]">
+              <Search className="w-8 h-8 text-muted mx-auto mb-3" />
+              <h3 className="text-base font-semibold text-ink mb-1">No matching issues right now</h3>
+              <p className="text-xs text-muted">
                 {selectedIssueOrg && !selectedIssueOrg.github
                   ? "This org does not track issues on GitHub. Check its code host and ideas list."
                   : hasNextPage
@@ -477,9 +477,9 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
               {issues.map((issue) => (
                 <div key={issue.html_url} className="flex flex-col gap-1.5">
                   {issue._gsocOrg && (
-                    <span className="text-[11px] font-mono text-[#8C929C] truncate">
-                      GSoC org: <span className="text-[#F4F4F0]">{issue._gsocOrg.name}</span>
-                      <span className="text-[#8C929C]"> · {TIER_LABELS[issue._gsocOrg.tier]}</span>
+                    <span className="text-[11px] font-mono text-muted truncate">
+                      GSoC org: <span className="text-ink">{issue._gsocOrg.name}</span>
+                      <span className="text-muted"> · {TIER_LABELS[issue._gsocOrg.tier]}</span>
                     </span>
                   )}
                   {renderIssue(issue)}
@@ -494,12 +494,12 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
                 type="button"
                 onClick={() => fetchNextPage()}
                 disabled={isFetchingNextPage}
-                className="flex items-center gap-2 px-5 py-2.5 bg-[#141518] border border-[#2B2E36] hover:border-[#3A3E48] text-[#F4F4F0] rounded-[4px] transition-colors disabled:opacity-50 text-xs font-semibold cursor-pointer min-h-[40px]"
+                className="flex items-center gap-2 px-5 py-2.5 bg-surface border border-line hover:border-edge text-ink rounded-[10px] transition-colors disabled:opacity-50 text-xs font-semibold cursor-pointer min-h-[40px]"
               >
                 {isFetchingNextPage ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <RefreshCw className="w-4 h-4 text-[#A8ADB6]" />
+                  <RefreshCw className="w-4 h-4 text-subtle" />
                 )}
                 {isFetchingNextPage ? "Loading..." : selectedIssueOrg ? "Load more issues" : "Load issues from more orgs"}
               </button>
@@ -531,14 +531,14 @@ const OrgsView = ({
   <div className="space-y-4">
     <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
       <div className="relative w-full lg:w-72">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8C929C]" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
         <input
           type="text"
           aria-label="Filter GSoC organizations"
           placeholder="Search name or tech (python, rust, ml)…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full bg-[#141518] border border-[#2B2E36] rounded-[4px] py-2 pl-9 pr-3 text-xs text-[#F4F4F0] focus:outline-none focus:border-[#DAFA9C] transition-colors placeholder:text-[#8C929C]"
+          className="w-full bg-surface border border-line rounded-[10px] py-2 pl-9 pr-3 text-xs text-ink focus:outline-none focus:border-action transition-colors placeholder:text-muted"
         />
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -548,13 +548,13 @@ const OrgsView = ({
               key={t}
               type="button"
               onClick={() => setTier(t)}
-              className={`px-2.5 py-1.5 rounded-[4px] border text-xs font-medium transition-colors cursor-pointer tabular-nums ${
+              className={`px-2.5 py-1.5 rounded-[10px] border text-xs font-medium transition-colors cursor-pointer tabular-nums ${
                 tier === t
-                  ? "bg-[#DAFA9C]/12 border-[#DAFA9C]/60 text-[#DAFA9C]"
-                  : "bg-[#141518] border-[#22242A] text-[#A8ADB6] hover:border-[#3A3E48] hover:text-[#F4F4F0]"
+                  ? "bg-action/12 border-action/60 text-action"
+                  : "bg-surface border-hairline text-subtle hover:border-edge hover:text-ink"
               }`}
             >
-              {t === "all" ? "All" : TIER_LABELS[t]} <span className="text-[#8C929C]">{tierCounts[t] || 0}</span>
+              {t === "all" ? "All" : TIER_LABELS[t]} <span className="text-muted">{tierCounts[t] || 0}</span>
             </button>
           )
         )}
@@ -564,7 +564,7 @@ const OrgsView = ({
           aria-label="Category"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="bg-[#141518] border border-[#2B2E36] rounded-[4px] py-2 px-3 text-xs text-[#F4F4F0] focus:outline-none focus:border-[#DAFA9C]"
+          className="bg-surface border border-line rounded-[10px] py-2 px-3 text-xs text-ink focus:outline-none focus:border-action"
         >
           <option value="">All categories</option>
           {categories.map((c) => (
@@ -577,7 +577,7 @@ const OrgsView = ({
           aria-label="Sort organizations"
           value={sort}
           onChange={(e) => setSort(e.target.value)}
-          className="bg-[#141518] border border-[#2B2E36] rounded-[4px] py-2 px-3 text-xs text-[#F4F4F0] focus:outline-none focus:border-[#DAFA9C]"
+          className="bg-surface border border-line rounded-[10px] py-2 px-3 text-xs text-ink focus:outline-none focus:border-action"
         >
           <option value="likelihood">Most likely</option>
           <option value="slots">Most slots</option>
@@ -586,13 +586,24 @@ const OrgsView = ({
       </div>
     </div>
 
-    <p className="text-xs font-mono text-[#8C929C] tabular-nums">{orgs.length} organizations</p>
+    <p className="text-xs font-mono text-muted tabular-nums">{orgs.length} organizations</p>
 
     {orgs.length === 0 ? (
-      <div className="text-center py-14 bg-[#141518] border border-[#2B2E36] rounded-[4px]">
-        <Award className="w-8 h-8 text-[#F59E0B] mx-auto mb-3" />
-        <h3 className="text-base font-semibold text-[#F4F4F0] mb-1">No organizations match</h3>
-        <p className="text-xs text-[#8C929C]">Try a different tech keyword or category.</p>
+      <div className="text-center py-14 bg-surface border border-line rounded-[10px]">
+        <Award className="w-8 h-8 text-warning mx-auto mb-3" />
+        <h3 className="text-base font-semibold text-ink mb-1">No organizations match</h3>
+        <p className="text-xs text-muted">Try a different tech keyword or category.</p>
+        <button
+          type="button"
+          onClick={() => {
+            setQuery("");
+            setTier("all");
+            setCategory("");
+          }}
+          className="mt-4 px-4 py-2 bg-surface border border-line hover:border-edge text-ink rounded-[10px] transition-colors text-xs font-semibold cursor-pointer min-h-[40px]"
+        >
+          Reset filters
+        </button>
       </div>
     ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -607,7 +618,7 @@ const OrgsView = ({
         <button
           type="button"
           onClick={onShowMore}
-          className="px-5 py-2.5 bg-[#141518] border border-[#2B2E36] hover:border-[#3A3E48] text-[#F4F4F0] rounded-[4px] transition-colors text-xs font-semibold cursor-pointer min-h-[40px]"
+          className="px-5 py-2.5 bg-surface border border-line hover:border-edge text-ink rounded-[10px] transition-colors text-xs font-semibold cursor-pointer min-h-[40px]"
         >
           Show more ({orgs.length - limit} left)
         </button>
@@ -622,10 +633,10 @@ const OrgCard = ({ org, years, onFindIssues }) => {
   const tech = [...new Set([...org.techTags, ...org.projectTechTags].map((t) => t.toLowerCase()))].slice(0, 6);
 
   return (
-    <div className="bg-[#141518] border border-[#2B2E36] hover:border-[#3A3E48] rounded-[4px] p-4 flex flex-col justify-between gap-3 transition-colors">
+    <div className="bg-surface border border-line hover:border-edge rounded-[10px] p-4 flex flex-col justify-between gap-3 transition-colors">
       <div>
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-[6px] bg-[#F4F4F0] border border-[#2B2E36] flex items-center justify-center overflow-hidden shrink-0">
+          <div className="w-10 h-10 rounded-[6px] bg-ink border border-line flex items-center justify-center overflow-hidden shrink-0">
             {org.logoUrl && !logoFailed ? (
               <img
                 src={org.logoUrl}
@@ -635,7 +646,7 @@ const OrgCard = ({ org, years, onFindIssues }) => {
                 onError={() => setLogoFailed(true)}
               />
             ) : (
-              <span className="text-sm font-bold text-[#0F0F0F]">{org.name.charAt(0)}</span>
+              <span className="text-sm font-bold text-on-action">{org.name.charAt(0)}</span>
             )}
           </div>
           <div className="min-w-0 flex-1">
@@ -644,18 +655,18 @@ const OrgCard = ({ org, years, onFindIssues }) => {
                 href={org.gsocUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm font-semibold text-[#F4F4F0] hover:text-[#DAFA9C] transition-colors line-clamp-1"
+                className="text-sm font-semibold text-ink hover:text-action transition-colors line-clamp-1"
                 title={`${org.name} on the GSoC site`}
               >
                 {org.name}
               </a>
               <span
-                className={`text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[4px] border shrink-0 ${TIER_STYLES[org.tier]}`}
+                className={`text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-[10px] border shrink-0 ${TIER_STYLES[org.tier]}`}
               >
                 {TIER_LABELS[org.tier]}
               </span>
             </div>
-            <p className="text-xs text-[#A8ADB6] mt-0.5 line-clamp-2 leading-relaxed">{org.tagline}</p>
+            <p className="text-xs text-subtle mt-0.5 line-clamp-2 leading-relaxed">{org.tagline}</p>
           </div>
         </div>
 
@@ -664,7 +675,7 @@ const OrgCard = ({ org, years, onFindIssues }) => {
             {tech.map((t) => (
               <span
                 key={t}
-                className="text-[11px] font-mono px-1.5 py-0.5 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] text-[#A8ADB6]"
+                className="text-[11px] font-mono px-1.5 py-0.5 rounded-[10px] bg-well border border-hairline text-subtle"
               >
                 {t}
               </span>
@@ -672,12 +683,12 @@ const OrgCard = ({ org, years, onFindIssues }) => {
           </div>
         )}
 
-        <div className="flex items-center gap-3 mt-3 text-[11px] font-mono text-[#8C929C] tabular-nums">
+        <div className="flex items-center gap-3 mt-3 text-[11px] font-mono text-muted tabular-nums">
           <span className="flex gap-0.5" title={`Took part in ${org.years.join(", ")}`}>
             {years.map((y) => (
               <span
                 key={y}
-                className={`px-1 rounded-[3px] ${org.years.includes(y) ? "bg-[#34D399]/15 text-[#34D399]" : "text-[#4A4E58]"}`}
+                className={`px-1 rounded-[3px] ${org.years.includes(y) ? "bg-positive/15 text-positive" : "text-edge"}`}
               >
                 &apos;{String(y).slice(2)}
               </span>
@@ -687,13 +698,13 @@ const OrgCard = ({ org, years, onFindIssues }) => {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-2.5 border-t border-[#22242A] text-[11px] font-mono">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-2.5 border-t border-hairline text-[11px] font-mono">
         {org.ideasUrl && (
           <a
             href={org.ideasUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[#A8ADB6] hover:text-[#F4F4F0]"
+            className="inline-flex items-center gap-1 text-subtle hover:text-ink"
           >
             <Lightbulb className="w-3 h-3" /> Ideas
           </a>
@@ -703,7 +714,7 @@ const OrgCard = ({ org, years, onFindIssues }) => {
             href={org.sourceCode}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[#A8ADB6] hover:text-[#F4F4F0]"
+            className="inline-flex items-center gap-1 text-subtle hover:text-ink"
           >
             <Github className="w-3 h-3" /> Code
           </a>
@@ -713,7 +724,7 @@ const OrgCard = ({ org, years, onFindIssues }) => {
             href={chat.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[#A8ADB6] hover:text-[#F4F4F0]"
+            className="inline-flex items-center gap-1 text-subtle hover:text-ink"
           >
             <MessageSquare className="w-3 h-3" /> Community
           </a>
@@ -722,7 +733,7 @@ const OrgCard = ({ org, years, onFindIssues }) => {
           <button
             type="button"
             onClick={() => onFindIssues(org)}
-            className="ml-auto inline-flex items-center gap-1 text-[#DAFA9C] hover:underline cursor-pointer"
+            className="ml-auto inline-flex items-center gap-1 text-action hover:underline cursor-pointer"
           >
             Find issues →
           </button>

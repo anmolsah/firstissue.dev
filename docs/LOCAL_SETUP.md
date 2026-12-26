@@ -53,4 +53,12 @@ npm run build:app
 
 For UI changes, check the affected page at mobile and desktop widths. Include screenshots or brief test notes in your pull request.
 
+### Try the Community feed query in Neon
+
+Working on issue ranking? We recommend [Neon](https://neon.com/) for an optional SQL check that runs in your browser. Follow the [self-hosting walkthrough](SELF_HOSTING.md#test-community-issue-ranking-with-neon) to run the query with sample data. You can skip this step for UI changes.
+
+For a quick regression check, change the fictional `demo/web` issue from `true` to `false` in the sample and run it again. Only `demo/api#12` and `demo/api#11` should remain. Include the order you observed in your pull request if you change the ranking logic.
+
+This checks the query in isolation. Keep your Supabase settings from [step 2](#2-configure-the-frontend) for testing the full application.
+
 [Contributing guide](CONTRIBUTING.md) · [Back to the README](../README.md)

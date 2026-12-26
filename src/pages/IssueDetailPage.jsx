@@ -28,7 +28,7 @@ async function loadIssue(target, userId, signal) {
 }
 
 export default function IssueDetailPage({ target, userId }) {
-  const { repo, number, url } = target;
+  const { repo, number, url, source = "seo" } = target;
   const { signInWithGitHub } = useAuth();
   const [kitOpen, setKitOpen] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
@@ -71,8 +71,8 @@ export default function IssueDetailPage({ target, userId }) {
   useEffect(() => {
     if (!issue || !userId || tracked.current === userId + url) return;
     tracked.current = userId + url;
-    trackIssueClick({ issueUrl: url, source: "seo", repo, action: "view_issue" });
-  }, [issue, userId, url, repo]);
+    trackIssueClick({ issueUrl: url, source, repo, action: "view_issue" });
+  }, [issue, userId, url, repo, source]);
 
   return (
     <div className="flex min-h-screen">
@@ -80,10 +80,10 @@ export default function IssueDetailPage({ target, userId }) {
       <main className="min-w-0 flex-1 px-4 sm:px-8 pt-8 pb-24">
         <div className="max-w-3xl mx-auto [overflow-wrap:anywhere]">
           <Link to={"/explore?" + new URLSearchParams({ repo })}
-            className="inline-flex items-center gap-2 text-sm text-[#A8ADB6] hover:text-[#DAFA9C]">
+            className="inline-flex items-center gap-2 text-sm text-subtle hover:text-action">
             <ArrowLeft size={16} aria-hidden /> Explore repository issues
           </Link>
-          <p className="mt-8 mb-3 font-mono text-sm text-[#DAFA9C]">{repo} #{number}</p>
+          <p className="mt-8 mb-3 font-mono text-sm text-action">{repo} #{number}</p>
           {isPending && <p role="status">Loading issue…</p>}
           {!issue && !isPending && (
             <div role="alert">
@@ -91,7 +91,7 @@ export default function IssueDetailPage({ target, userId }) {
                 : error?.message || "We couldn’t load this issue. Please try again."}</p>
               <button type="button" disabled={isFetching || retryBlocked || reconnecting}
                 onClick={error?.reconnect ? reconnect : () => refetch()}
-                className="mt-4 text-[#DAFA9C] hover:underline disabled:opacity-60">
+                className="mt-4 text-action hover:underline disabled:opacity-60">
                 {error?.reconnect ? "Reconnect GitHub" : isFetching ? "Retrying…" : "Try again"}
               </button>
             </div>
@@ -99,25 +99,25 @@ export default function IssueDetailPage({ target, userId }) {
           {issue && (
             <article>
               <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{issue.title}</h1>
-              <div className="flex flex-wrap gap-2 items-center mt-4 text-xs text-[#A8ADB6]">
-                <span className="capitalize font-semibold text-[#F4F4F0]">{issue.state}</span>
+              <div className="flex flex-wrap gap-2 items-center mt-4 text-xs text-subtle">
+                <span className="capitalize font-semibold text-ink">{issue.state}</span>
                 {issue.labels.map(label => (
-                  <span key={label.id} className="border border-[#2B2E36] rounded px-2 py-1">{label.name}</span>
+                  <span key={label.id} className="border border-line rounded px-2 py-1">{label.name}</span>
                 ))}
               </div>
               <div className="my-6 flex flex-wrap gap-3 text-sm font-semibold">
                 <button type="button" onClick={() => setKitOpen(true)}
-                  className="inline-flex gap-2 items-center px-4 py-2 rounded bg-[#DAFA9C] text-[#0F0F0F] hover:bg-[#C7F275]">
+                  className="inline-flex gap-2 items-center px-4 py-2 rounded bg-action text-on-action hover:bg-action-hover">
                   <Wrench size={16} aria-hidden /> Contribution Kit
                 </button>
-                <a href={withUTM(url, { medium: "seo", content: "issue_detail" })}
+                <a href={withUTM(url, { medium: source, content: "issue_detail" })}
                   target="_blank" rel="noopener noreferrer"
-                  onClick={() => trackIssueClick({ issueUrl: url, source: "seo", repo, action: "external_link" })}
-                  className="inline-flex gap-2 items-center px-4 py-2 rounded border border-[#2B2E36] hover:border-[#DAFA9C]">
+                  onClick={() => trackIssueClick({ issueUrl: url, source, repo, action: "external_link" })}
+                  className="inline-flex gap-2 items-center px-4 py-2 rounded border border-line hover:border-action">
                   Continue on GitHub <ExternalLink size={15} aria-hidden />
                 </a>
               </div>
-              <div className="whitespace-pre-wrap leading-7 bg-[#141518] border border-[#2B2E36] rounded p-5">
+              <div className="whitespace-pre-wrap leading-7 bg-surface border border-line rounded p-5">
                 {issue.body || "No description provided."}
               </div>
               {kitOpen && (

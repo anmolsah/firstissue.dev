@@ -1,6 +1,8 @@
+import { documentRecord } from './indexing.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TARGETS, parseSource } from '../scrape_docs.js';
+import { TARGETS, parseSource, buildExternalDocument, withProtectedSections } from '../scrape_docs.js';
+import { externalGuides } from './external-guides.mjs';
 import { fetchSource, MissingDocument, summarizeRun } from './source-fetch.mjs';
 
 const target = TARGETS.find(t => t.url.endsWith('/git-basics/set-up-git'));
@@ -61,4 +63,75 @@ test('isolated missing pages warn, widespread losses and indexing failures fail'
   assert.equal(summarizeRun({ ...counts, failed: 1 }).fatal, true);
   assert.equal(summarizeRun({ ...counts, unchanged: 0, missing: 12 }).fatal, true);
   assert.equal(summarizeRun({ ...counts, unchanged: 0, updated: 0 }).fatal, true);
+});
+
+test('the reviewed expansion covers coding, setup, collaboration and contributor articles', () => {
+  assert.ok(externalGuides.length >= 200);
+  const hosts = new Set(['github.blog', 'opensource.com', 'git-scm.com', 'go.dev', 'doc.rust-lang.org', 'docs.github.com',
+    'raw.githubusercontent.com', 'cli.github.com']);
+  for (const t of externalGuides) {
+    const url = new URL(t.url);
+    assert.ok(hosts.has(url.hostname));
+    assert.equal(url.username + url.password + url.port + url.search + url.hash, '');
+    assert.ok(TARGETS.includes(t));
+  }
+  for (const key of ['git-config', 'gh_pr_checks', 'reviewer/comments', 'npm-ci', 'pull-requests',
+    'typescript', 'react', 'pytest', 'using_promises', 'perfect-pull-request']) {
+    assert.ok(externalGuides.some(t => t.url.toLowerCase().includes(key)), key);
+  }
+});
+
+test('Git and CLI pages exclude navigation, scripts and footer even without a closing main tag', () => {
+  for (const type of ['git-scm', 'git-book', 'gh-cli']) {
+    const opening = type === 'gh-cli' ? '<main id="main">' : '<div id="main" data-pagefind-body>';
+    const input = '<title>Reference</title><h2>Contents</h2>Noise' + opening +
+      '<h2>Setup</h2><script>Noise</script><pre><code>git status</code></pre><footer>Noise</footer>';
+    const chunks = parseSource({type}, input);
+    assert.equal(chunks.length, 1);
+    assert.match(chunks[0].content, /git status/);
+    assert.doesNotMatch(chunks[0].content, /Noise/);
+    assert.throws(() => parseSource({type}, '<title>Sign in</title>'), /Missing/);
+  }
+});
+
+test('article citations retain byline and exclude comments and unrelated page content', () => {
+  for (const [host, marker] of [['github.blog','markdown-body'], ['opensource.com','field--name-body']]) {
+    const t = {type:'article', url:'https://' + host + '/example'};
+    const body = '<meta name="author" content="Author"><h1>Title</h1><div class="' + marker + '">' +
+      '<div><p>Start</p></div><h2>Review</h2><p>' + 'Check the tests. '.repeat(12) + '</p></div><p>Comments</p>';
+    const doc = buildExternalDocument(t, body);
+    assert.equal(doc.chunks.length, 2);
+    assert.ok(doc.chunks.every(c => c.title.includes('Author') && c.title.includes(host)));
+    assert.doesNotMatch(JSON.stringify(doc), /Comments/);
+    assert.throws(() => buildExternalDocument(t, body.slice(0, -30)), /Incomplete/);
+  }
+});
+
+test('source examples containing Markdown headings stay intact', () => {
+  const body = ['---', 'title: setup', '---', '## Install', '```sh', '## This is a comment',
+    'npm ci', '```', '## Run', 'npm test'].join('\n');
+  const chunks = parseSource({type:'raw-md',url:'https://example.org/setup.md'}, body);
+  assert.equal(chunks.length, 2);
+  assert.match(chunks[0].content, /comment\nnpm ci/);
+  assert.doesNotMatch(chunks[0].content, /title:/);
+});
+
+test('reviewed sections survive heading collisions and remain stable across refreshes', () => {
+  const source = 'https://example.org/reference';
+  const current = { title: 'Examples', content: 'New upstream examples' };
+  const first = { title: 'Examples', content: 'Previous examples' };
+  const second = { title: 'Resolution', content: 'Conflict resolution steps' };
+  const pins = [
+    { source, ...second, position_index: 2 },
+    { source, ...first, position_index: 1 },
+    { source, ...second, position_index: 2 },
+    { source: source + '-other', title: 'Wrong URL', content: 'Unrelated' },
+  ];
+  const fresh = documentRecord(source, source, [current]);
+  const expected = documentRecord(source, source, [current, first, second]);
+  assert.deepEqual(withProtectedSections(fresh, pins), expected);
+  assert.deepEqual(withProtectedSections(expected, pins), expected);
+  assert.deepEqual(withProtectedSections(fresh, []), fresh);
+  const restored = documentRecord(source, source, [current, { ...first, title: 'Restored' }, second]);
+  assert.deepEqual(withProtectedSections(restored, pins), restored);
 });

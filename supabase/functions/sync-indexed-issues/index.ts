@@ -97,14 +97,16 @@ async function syncPrEntriesToCommunityTable(
     const nowIso = new Date().toISOString();
 
     try {
-      const { data: existing } = await adminClient
+      const { data: existing, error: lookupError } = await adminClient
         .from("community_projects")
         .select("id")
-        .ilike("repo_full_name", canonicalFullName)
+        .eq("repo_full_name", canonicalFullName)
         .maybeSingle();
 
+      if (lookupError) throw lookupError;
+      if (existing?.id && !repoMeta) continue;
       if (existing?.id) {
-        await adminClient
+        const { error } = await adminClient
           .from("community_projects")
           .update({
             description: repoMeta?.description || entry.description || null,
@@ -119,8 +121,9 @@ async function syncPrEntriesToCommunityTable(
             updated_at: nowIso,
           })
           .eq("id", existing.id);
+        if (error) throw error;
       } else {
-        await adminClient.from("community_projects").insert({
+        const { error } = await adminClient.from("community_projects").insert({
           repo_full_name: canonicalFullName,
           owner: repoMeta?.owner?.login || fallbackOwner,
           repo_name: repoMeta?.name || fallbackName,
@@ -137,9 +140,11 @@ async function syncPrEntriesToCommunityTable(
           submission_note: "Synced from data/community-projects.json",
           updated_at: nowIso,
         });
+        if (error) throw error;
       }
-    } catch (err) {
-      console.warn(`[sync-indexed-issues] community_projects sync skipped for ${canonicalFullName}:`, err);
+    } catch {
+      console.warn("Community metadata sync skipped", canonicalFullName);
+      continue;
     }
 
     synced.push({
@@ -185,76 +190,42 @@ serve(async (req: Request) => {
       ...(ghToken ? { Authorization: `Bearer ${ghToken}` } : {}),
     };
 
-    const targets: Array<{
-      repoFullName: string;
-      sourceType: "community" | "trusted";
-      language: string | null;
-      stars: number | null;
-      pushedAt: string | null;
-    }> = [];
-    const seen = new Set<string>();
-
-    // 0. Sync PR-added repos from data/community-projects.json first so they are always indexed
-    const prEntries = await loadPrCommunityEntries(body.prCommunityRepos);
-    const syncedPrRepos = await syncPrEntriesToCommunityTable(adminClient, prEntries, ghHeaders);
-    for (const prRepo of syncedPrRepos) {
-      const key = prRepo.repoFullName.toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      targets.push({
-        repoFullName: prRepo.repoFullName,
-        sourceType: "community",
-        language: prRepo.language,
-        stars: prRepo.stars,
-        pushedAt: prRepo.pushedAt,
-      });
+    // PR submissions join the same rotation as form submissions. Metadata
+    // updates must not influence issue refresh priority.
+    const entries = await loadPrCommunityEntries(body.prCommunityRepos);
+    const registered = await syncPrEntriesToCommunityTable(adminClient, entries, ghHeaders);
+    const [community, trusted] = await Promise.all([
+      adminClient.from("community_projects")
+        .select("id,repo_full_name,language,stars,last_pushed_at").eq("status", "approved")
+        .order("issue_index_attempted_at", { nullsFirst: true }).order("id").limit(limit),
+      adminClient.from("trusted_repos")
+        .select("id,github_url,organization,name,language,stars").eq("is_active", true)
+        .order("issue_index_attempted_at", { nullsFirst: true }).order("id").limit(limit),
+    ]);
+    if (community.error || trusted.error) throw new Error("Cannot read indexing queues");
+    const candidates = (community.data || []).map(row => ({
+      ...row, repoFullName: extractOwnerRepo(row.repo_full_name), sourceType: "community" as const,
+    }));
+    const { data: approved, error: namesError } = await adminClient.from("community_projects")
+      .select("repo_full_name").eq("status", "approved");
+    if (namesError) throw new Error("Cannot check repository ownership");
+    const names = new Set(approved.map(row => row.repo_full_name.toLowerCase()));
+    const trustedRows = (trusted.data || []).map(row => ({
+      ...row, repoFullName: extractOwnerRepo(row.github_url, row.organization, row.name),
+      last_pushed_at: null, sourceType: "trusted" as const,
+    }));
+    // Community indexing uses more labels. Never replace its rows with the
+    // narrower trusted search, even when the community repo is on a later page.
+    const skipped = trustedRows.filter(row => !row.repoFullName || names.has(row.repoFullName.toLowerCase()));
+    if (skipped.length) {
+      const { error } = await adminClient.from("trusted_repos")
+        .update({ issue_index_attempted_at: new Date().toISOString() }).in("id", skipped.map(row => row.id));
+      if (error) throw new Error("Cannot advance duplicate trusted entries");
     }
-
-    // 1. Prioritize approved community_projects from DB
-    const { data: communityRows } = await adminClient
-      .from("community_projects")
-      .select("repo_full_name, language, stars, last_pushed_at")
-      .eq("status", "approved")
-      .order("updated_at", { ascending: false })
-      .limit(limit);
-
-    for (const row of communityRows || []) {
-      if (targets.length >= limit) break;
-      const slug = extractOwnerRepo(row.repo_full_name);
-      if (!slug || seen.has(slug.toLowerCase())) continue;
-      seen.add(slug.toLowerCase());
-      targets.push({
-        repoFullName: slug,
-        sourceType: "community",
-        language: row.language || null,
-        stars: typeof row.stars === "number" ? row.stars : null,
-        pushedAt: row.last_pushed_at || null,
-      });
-    }
-
-    // 2. Fill remaining quota with active trusted_repos
-    if (targets.length < limit) {
-      const { data: trustedRows } = await adminClient
-        .from("trusted_repos")
-        .select("github_url, organization, name, language, stars")
-        .eq("is_active", true)
-        .order("stars", { ascending: false })
-        .limit(limit);
-
-      for (const row of trustedRows || []) {
-        if (targets.length >= limit) break;
-        const slug = extractOwnerRepo(row.github_url, row.organization, row.name);
-        if (!slug || seen.has(slug.toLowerCase())) continue;
-        seen.add(slug.toLowerCase());
-        targets.push({
-          repoFullName: slug,
-          sourceType: "trusted",
-          language: row.language || null,
-          stars: typeof row.stars === "number" ? row.stars : null,
-          pushedAt: null,
-        });
-      }
-    }
+    const curated = trustedRows.filter(row => !skipped.includes(row));
+    const communitySlots = Math.max(1, limit - Math.ceil(limit / 5));
+    const targets = [...candidates.slice(0, communitySlots), ...curated, ...candidates.slice(communitySlots)]
+      .filter(row => row.repoFullName).slice(0, limit);
 
     let reposSynced = 0;
     let issuesIndexed = 0;
@@ -264,11 +235,11 @@ serve(async (req: Request) => {
     for (const target of targets) {
       const res = await indexRepoBeginnerIssues({
         adminClient,
-        repoFullName: target.repoFullName,
+        repoFullName: target.repoFullName!,
         sourceType: target.sourceType,
         language: target.language,
         repoStars: target.stars,
-        repoPushedAt: target.pushedAt,
+        repoPushedAt: target.last_pushed_at,
         ghHeaders,
         maxIssues: maxIssuesPerRepo,
       });
@@ -278,22 +249,14 @@ serve(async (req: Request) => {
       } else {
         reposSynced += 1;
         issuesIndexed += res.indexed;
-
-        // Keep good_first_issue_count fresh on community_projects cards
-        if (target.sourceType === "community") {
-          try {
-            await adminClient
-              .from("community_projects")
-              .update({
-                good_first_issue_count: res.indexed,
-                updated_at: new Date().toISOString(),
-              })
-              .ilike("repo_full_name", target.repoFullName);
-          } catch {
-            // Non-critical metadata update
-          }
-        }
       }
+      // Rotate even on failures so one unavailable repo cannot block the queue.
+      const table = target.sourceType === "community" ? "community_projects" : "trusted_repos";
+      const { error } = await adminClient.from(table).update({
+        issue_index_attempted_at: new Date().toISOString(),
+        ...(table === "community_projects" && !res.error ? { good_first_issue_count: res.indexed } : {}),
+      }).eq("id", target.id);
+      if (error) throw new Error("Could not advance indexing queue");
 
       await new Promise((r) => setTimeout(r, 2100));
     }
@@ -305,15 +268,15 @@ serve(async (req: Request) => {
 
     return new Response(
       JSON.stringify({
-        success: true,
-        prCommunityReposSynced: syncedPrRepos.length,
+        success: reposSynced > 0,
+        prCommunityReposSynced: registered.length,
         reposAttempted: targets.length,
         reposSynced,
         issuesIndexed,
         totalOpenIndexedIssues: totalOpenIndexedIssues ?? null,
         errors: errors.slice(0, 10),
       }),
-      { headers: { "Content-Type": "application/json" } }
+      { status: reposSynced ? 200 : 503, headers: { "Content-Type": "application/json" } }
     );
   } catch (err: any) {
     console.error("[sync-indexed-issues] error:", err);

@@ -1,3 +1,4 @@
+import { externalGuides } from './kb/external-guides.mjs';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { fetchSource, MissingDocument, summarizeRun } from './kb/source-fetch.mjs';
@@ -8,6 +9,7 @@ import { documentRecord, prepareDocuments, splitText } from './kb/indexing.mjs';
 // TARGET LIST — All documentation URLs to scrape and index
 // =============================================================================
 export const TARGETS = [
+  ...externalGuides,
   // ─── Git Command Manuals (git-scm.com/docs) ──────────────────────────────
   { url: 'https://git-scm.com/docs/git-commit',      type: 'git-scm', category: 'Git Commands' },
   { url: 'https://git-scm.com/docs/git-push',        type: 'git-scm', category: 'Git Commands' },
@@ -220,14 +222,11 @@ export const TARGETS = [
 
 // Helper to clean HTML and translate to markdown
 function cleanHtmlToMarkdown(html) {
-  let text = html;
-
-  // Replace <code>...</code> with `...`
-  text = text.replace(/<code>([\s\S]*?)<\/code>/gi, '`$1`');
-
-  // Replace <pre><code>...</code></pre> with ```...```
-  text = text.replace(/<pre>[\s\S]*?<code>([\s\S]*?)<\/code>[\s\S]*?<\/pre>/gi, '\n```\n$1\n```\n');
-  text = text.replace(/<pre>([\s\S]*?)<\/pre>/gi, '\n```\n$1\n```\n');
+  let text = html.replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(script|style|svg|nav|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi, (_, snippet) =>
+      '\n\x60\x60\x60\n' + snippet.replace(/<\/?code\b[^>]*>/gi, '').trim() + '\n\x60\x60\x60\n')
+    .replace(/<code\b[^>]*>([\s\S]*?)<\/code>/gi, '\x60$1\x60');
 
   // Replace list items <li>...</li> with - ...
   text = text.replace(/<li>([\s\S]*?)<\/li>/gi, '\n- $1');
@@ -256,13 +255,19 @@ function cleanHtmlToMarkdown(html) {
 // PARSERS — One for each site type
 // =============================================================================
 
+// Exclude the book's navigation chapters and Git's site-wide footer.
+function gitArticle(html) {
+  const main = html.match(/<div\b[^>]*\bid=["']main["'][^>]*>/i);
+  if (!main) throw new Error('Missing Git article');
+  return html.slice(main.index + main[0].length).split(/<footer\b|<div id="(?:footer|nav)"|<div class="bottom-nav"/i)[0];
+}
+
 // Git-SCM HTML Parser (for /docs/git-*)
 function parseGitScmHtml(html) {
   const titleMatch = html.match(/<title>(.*?)<\/title>/i);
   const pageTitle = titleMatch ? titleMatch[1].replace(' - Git documentation', '').trim() : 'Git Command';
 
-  const mainContentMatch = html.match(/<div id="main"[\s\S]*?>([\s\S]*?)<\/div>\s*?<div id="footer">/i);
-  const contentHtml = mainContentMatch ? mainContentMatch[1] : html;
+  const contentHtml = gitArticle(html);
 
   const sectionRegex = /<h2[^>]*>([\s\S]*?)<\/h2>([\s\S]*?)(?=<h2|$)/gi;
   const chunks = [];
@@ -296,10 +301,11 @@ function parseGitScmHtml(html) {
 // GitHub CLI HTML Parser (for cli.github.com/manual)
 function parseGithubCliHtml(html) {
   const titleMatch = html.match(/<title>(.*?)<\/title>/i);
-  const pageTitle = titleMatch ? titleMatch[1].replace(' | GitHub CLI Manual', '').trim() : 'GitHub CLI';
+  const pageTitle = cleanHtmlToMarkdown(html.match(/<main\b[^>]*>[\s\S]*?<h[12]\b[^>]*>([\s\S]*?)<\/h[12]>/i)?.[1] || titleMatch?.[1] || 'GitHub CLI');
 
-  const bodyMatch = html.match(/<main[\s\S]*?>([\s\S]*?)<\/main>/i) || html.match(/<article[\s\S]*?>([\s\S]*?)<\/article>/i);
-  const contentHtml = bodyMatch ? bodyMatch[1] : html;
+  const bodyMatch = html.match(/<main\b[^>]*>([\s\S]*?)(?:<\/main>|<footer\b)/i) || html.match(/<article[\s\S]*?>([\s\S]*?)<\/article>/i);
+  if (!bodyMatch) throw new Error('Missing CLI article');
+  const contentHtml = bodyMatch[1];
 
   const sectionRegex = /<(h2|h3)[^>]*>([\s\S]*?)<\/\1>([\s\S]*?)(?=<h2|<h3|$)/gi;
   const chunks = [];
@@ -381,11 +387,8 @@ function parseGitBookHtml(html) {
     ? titleMatch[1].replace(/^Git\s*-\s*/, '').trim()
     : 'Pro Git';
 
-  // Content is inside <div class="sect1"> or <div id="main">
-  const mainMatch = html.match(/<div class="sect1">([\s\S]*?)(?:<div id="nav"|<div id="footer"|$)/i);
-  const contentHtml = mainMatch ? mainMatch[1] : html;
+  const contentHtml = gitArticle(html);
 
-  // Split by h2 and h3 sections
   const sectionRegex = /<(h2|h3)[^>]*>([\s\S]*?)<\/\1>([\s\S]*?)(?=<h2|<h3|<div class="sect|$)/gi;
   const chunks = [];
   let match;
@@ -423,10 +426,15 @@ function parseMarkdownIntoChunks(markdown, pageTitle) {
   const chunks = [];
   let currentHeader = pageTitle;
   let currentChunk = [];
+  let delimiter = '';
 
   for (const line of lines) {
-    // Split on h2 (##) headings
-    if (line.startsWith('## ') || line.startsWith('### ')) {
+    const fence = line.match(/^ {0,3}(\x60{3,}|~{3,})/);
+    if (fence) {
+      if (!delimiter) delimiter = fence[1];
+      else if (line.trim() === delimiter) delimiter = '';
+    }
+    if (!delimiter && /^#{2,3} /.test(line)) {
       if (currentChunk.length > 0) {
         const text = currentChunk.join('\n').trim();
         if (text.length > 0) {
@@ -480,8 +488,39 @@ function cleanMarkdownFrontmatter(markdown) {
 // =============================================================================
 // Main Scrape & Index Pipeline
 // =============================================================================
+// Extract the article body, excluding comments, recommended posts, sidebars
+// and scripts. Both publishers nest other divs inside the body.
+function parseArticle(html, url) {
+  const site = new URL(url).hostname;
+  const marker = site === 'github.blog' ? 'markdown-body' : 'field--name-body';
+  const opening = html.match(new RegExp('<div[^>]*class="[^"]*\\b' + marker + '\\b[^"]*"[^>]*>', 'i'));
+  const title = cleanHtmlToMarkdown(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || '');
+  const author = html.match(/<meta name="author" content="([^"]+)"/i)?.[1];
+  if (!opening || !title) throw new Error('Article layout changed');
+  const body = html.slice(opening.index + opening[0].length);
+  let depth = 1;
+  for (const tag of body.matchAll(/<\/?div\b[^>]*>/gi)) {
+    depth += tag[0][1] === '/' ? -1 : 1;
+    if (depth) continue;
+    const markdown = cleanHtmlToMarkdown(body.slice(0, tag.index)
+      .replace(/<(h[23])\b[^>]*>([\s\S]*?)<\/\1>/gi, '\n\n## $2\n\n'));
+    return parseMarkdownIntoChunks(markdown, [title, author, site].filter(Boolean).join(' — '));
+  }
+  throw new Error('Incomplete article');
+}
+
 export function parseSource(target, body) {
   switch (target.type) {
+    case 'manual': {
+      const content = target.url.startsWith('https://go.dev/')
+        ? body.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)
+        : body.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+      if (!content) throw new Error('Missing manual body');
+      const markdown = cleanHtmlToMarkdown(content[1].replace(/<\/pre\s+>/gi, '</pre>')
+        .replace(/<(h[23])\b[^>]*>([\s\S]*?)<\/\1>/gi, '\n\n## $2\n\n'));
+      return parseMarkdownIntoChunks(markdown, body.match(/<title>([^<]+)<\/title>/i)?.[1] || target.url);
+    }
+    case 'article': return parseArticle(body, target.url);
     case 'git-scm': return parseGitScmHtml(body);
     case 'gh-cli': return parseGithubCliHtml(body);
     case 'opensource-guide': return parseOpenSourceGuideHtml(body);
@@ -497,7 +536,11 @@ export function parseSource(target, body) {
       body = cleanMarkdownFrontmatter(body);
       break;
     case 'raw-md':
-      if (target.url.includes('/google/gsocguides/')) body = cleanMarkdownFrontmatter(body);
+      if (!target.title && body.startsWith('---')) {
+        const title = body.match(/^title: (.+)$/m)?.[1];
+        if (title) target = { ...target, title };
+      }
+      body = body.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').replace(/<!--[\s\S]*?-->/g, '');
       break;
     case 'github-docs': break;
     default: throw new Error('Unsupported documentation format');
@@ -507,14 +550,51 @@ export function parseSource(target, body) {
   return parseMarkdownIntoChunks(body, title);
 }
 
+export function buildExternalDocument(target, body) {
+  const parts = parseSource(target, body).flatMap(chunk => splitText(chunk.content).map(content => ({
+    title: chunk.title?.trim() || target.url, content,
+  })));
+  if (parts.reduce((sum, part) => sum + part.content.length, 0) < 100) {
+    throw new Error('Insufficient article text');
+  }
+  return documentRecord(target.url, target.url, parts);
+}
+
+// Always construct the final document before comparing digests. Preserve the
+// reviewed versions even when upstream reuses a heading for different content.
+export function withProtectedSections(doc, pins) {
+  const kept = pins.filter(pin => pin.source === doc.source)
+    .sort((a, b) => a.position_index - b.position_index);
+  if (!kept.length) return doc;
+  const seen = new Set(doc.chunks.map(c => c.content));
+  const chunks = [...doc.chunks];
+  for (const { title, content } of kept) {
+    if (seen.has(content)) continue;
+    chunks.push({ title, content });
+    seen.add(content);
+  }
+  return documentRecord(doc.source, doc.path, chunks);
+}
+
 async function scrapeAndIndex() {
-  // Offline parser tests run before Supabase dependencies are installed.
-  const { connectIndex, readInventory, publish } = await import('./kb/store.mjs');
+  // Never silently turn a preview flag or typo into a production sync.
+  const args = process.argv.slice(2);
+  if (args.includes('--dry-run')) {
+    if (args.some(arg => !['--dry-run', '--new', '--json'].includes(arg))) {
+      throw new Error('Use npm run check:external-docs for filtered previews');
+    }
+    await import('./kb/check-external.mjs');
+    return;
+  }
+  if (args.some(a => a !== '--new' && !/^--category=\S/.test(a))) {
+    throw new Error('Expected --new, --category=<name> or --dry-run');
+  }
   const categoryArg = process.argv.find((a) => a.startsWith('--category='));
-  const categoryFilter = categoryArg ? categoryArg.split('=')[1].trim().toLowerCase() : '';
-  const activeTargets = categoryFilter
-    ? TARGETS.filter((t) => t.category.toLowerCase().includes(categoryFilter))
-    : TARGETS;
+  const categoryFilter = categoryArg ? categoryArg.slice(11).trim().toLowerCase() : '';
+  const activeTargets = (args.includes('--new') ? externalGuides : TARGETS)
+    .filter(t => t.category.toLowerCase().includes(categoryFilter));
+  if (!activeTargets.length) throw new Error('No matching external documents');
+  const { connectIndex, readInventory, publish } = await import('./kb/store.mjs');
 
   console.log('=== Starting Web Documentation Scraper ===');
   console.log(`Total targets: ${activeTargets.length} pages across ${[...new Set(activeTargets.map(t => t.category))].length} categories\n`);
@@ -529,6 +609,10 @@ async function scrapeAndIndex() {
 
   const { client, key } = connectIndex();
   const previous = new Map((await readInventory(client)).map(row => [row.source, row]));
+  const { data: pins, error } = await client.rpc('kb_external_pins');
+  if (error || !Array.isArray(pins)) {
+    throw new Error('Cannot verify protected sections. Check the external KB preservation migration.');
+  }
   const counts = { updated: 0, unchanged: 0, missing: 0, failed: 0, chunks: 0 };
 
   for (let idx = 0; idx < activeTargets.length; idx++) {
@@ -536,18 +620,17 @@ async function scrapeAndIndex() {
     console.log(`[${idx + 1}/${activeTargets.length}] [${target.category}] Fetching: ${target.url}...`);
 
     try {
-      const chunks = parseSource(target, await fetchSource(target));
-      const parts = chunks.flatMap(chunk => splitText(chunk.content).map(content => ({
-        title: chunk.title?.trim() || target.url, content,
-      })));
-      const doc = documentRecord(target.url, target.url, parts);
+      const doc = withProtectedSections(buildExternalDocument(target, await fetchSource(target)), pins);
+      const parts = doc.chunks;
       const old = previous.get(target.url);
       if (old?.digest === doc.digest && old.chunk_count === parts.length) {
         counts.unchanged++;
         console.log('  Unchanged. Skipping.');
       } else {
         const [prepared] = await prepareDocuments([doc], key);
-        await publish(client, 'replace_external_kb', { p_document: prepared });
+        await publish(client, 'replace_external_kb', {
+          p_document: { ...prepared, expected_digest: old?.digest ?? null, expected_count: old?.chunk_count ?? 0 },
+        });
         counts.updated++;
         counts.chunks += parts.length;
       }

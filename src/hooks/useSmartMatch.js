@@ -61,6 +61,7 @@ export const useSmartMatch = (username, token, { userId, preferences, isSupporte
     try {
       await queryClient.fetchQuery({
         queryKey: targetKey,
+        retry: false,
         queryFn: () =>
           runSmartMatch(username, token, import.meta.env.VITE_SUPABASE_URL, {
             userId,

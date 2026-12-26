@@ -8,13 +8,14 @@ import { supabase } from "../lib/supabase";
 /**
  * Sync user's GitHub contributions
  */
-export const syncGitHubContributions = async (userId) => {
+export const syncGitHubContributions = async () => {
     try {
         const { data, error } = await supabase.functions.invoke('github-sync');
 
         if (error) {
             console.error("Supabase edge function error:", error);
-            throw new Error(error.message || "Failed to trigger sync");
+            const body = await error.context?.json?.().catch(() => null);
+            throw new Error(body?.error || error.message || "Failed to trigger sync");
         }
         
         if (!data?.success) {
@@ -81,8 +82,8 @@ export const getStatusConfig = (status) => {
         in_progress: {
             label: 'In Progress',
             icon: '🔨',
-            color: 'text-[#DAFA9C]',
-            bg: 'bg-[#DAFA9C]/15',
+            color: 'text-action',
+            bg: 'bg-action/15',
         },
         merged: {
             label: 'Merged',

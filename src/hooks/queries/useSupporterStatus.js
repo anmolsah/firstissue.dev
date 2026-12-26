@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 
@@ -62,6 +63,6 @@ export function useSupporterStatus(userId) {
     isSupporter: query.data?.isSupporter ?? false,
     supporterData: query.data?.supporterData ?? null,
     loading: query.isLoading,
-    refreshStatus: () => queryClient.invalidateQueries({ queryKey: supporterKeys.status(userId) }),
+    refreshStatus: useCallback(() => queryClient.invalidateQueries({ queryKey: supporterKeys.status(userId) }), [queryClient, userId]),
   };
 }

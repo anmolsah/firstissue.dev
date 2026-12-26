@@ -1,3 +1,4 @@
+import { badgeSummaryKey } from "../services/badgeCredentials";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 
@@ -37,7 +38,7 @@ export function usePublicProfileAndAttestations(githubUsername) {
   return useQuery({
     queryKey: ['publicProfile', githubUsername],
     queryFn: async () => {
-      if (!githubUsername) return null;
+      if (!/^[a-z0-9-]{1,39}$/i.test(githubUsername || '')) return null;
 
       const fullCols =
         'id, github_username, github_avatar_url, name, bio, linkedin_url, twitter_url, open_to_work, open_to_work_blurb';
@@ -167,7 +168,8 @@ export function useVerifyContribution() {
 
       return data?.data || data;
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: badgeSummaryKey(variables.userId) });
       queryClient.invalidateQueries({ queryKey: ['attestations'] });
       queryClient.invalidateQueries({ queryKey: ['publicProfile'] });
     }

@@ -78,7 +78,7 @@ export async function fetchHasTaughtFirstMate(userId) {
     if (hasRemote) {
       try {
         localStorage.setItem(`firstmate_has_taught_${userId}`, 'true');
-      } catch {}
+      } catch { /* Storage is optional in private browsing. */ }
     }
 
     return hasRemote || localTaught;

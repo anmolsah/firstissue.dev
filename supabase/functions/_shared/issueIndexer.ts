@@ -53,7 +53,7 @@ async function searchGitHubRepoIssues(
   query: string,
   perPage: number,
   ghHeaders: Record<string, string>
-): Promise<{ items: any[]; error?: string }> {
+): Promise<{ items: any[]; complete?: boolean; error?: string }> {
   const url = `${GITHUB_API_BASE}/search/issues?q=${encodeURIComponent(
     query
   )}&sort=updated&order=desc&per_page=${Math.min(50, Math.max(1, perPage))}`;
@@ -67,7 +67,11 @@ async function searchGitHubRepoIssues(
     };
   }
   const data = await res.json();
-  return { items: Array.isArray(data?.items) ? data.items : [] };
+  if (data?.incomplete_results || !Array.isArray(data?.items) ||
+      !Number.isInteger(data.total_count) || data.items.some((item: any) => !Number.isInteger(item?.number))) {
+    return { items: [], error: "Incomplete GitHub search response" };
+  }
+  return { items: data.items, complete: data.items.length === data.total_count };
 }
 
 function isCleanOpenIssue(item: any): boolean {
@@ -116,6 +120,7 @@ export async function indexRepoBeginnerIssues({
       return { indexed: 0, error: primaryRes.error };
     }
 
+    let complete = primaryRes.complete;
     let rawItems = primaryRes.items.filter(isCleanOpenIssue);
     let fallbackUsed = false;
 
@@ -130,7 +135,9 @@ export async function indexRepoBeginnerIssues({
         fallbackCap,
         ghHeaders
       );
-      if (!fallbackRes.error && fallbackRes.items.length > 0) {
+      if (fallbackRes.error) return { indexed: 0, error: fallbackRes.error };
+      complete = complete && fallbackRes.complete;
+      if (fallbackRes.items.length > 0) {
         rawItems = fallbackRes.items.filter(isCleanOpenIssue);
         fallbackUsed = rawItems.length > 0;
       }
@@ -184,26 +191,27 @@ export async function indexRepoBeginnerIssues({
       }
     }
 
-    // Close out stale issues for this repo that are no longer open/unassigned
-    // when we fetched the complete set (i.e. fewer than maxIssues returned).
-    if (rawItems.length < maxIssues) {
+    // Only complete raw results can prove that a prior issue disappeared.
+    if (complete) {
       const activeNumbers = new Set(rows.map((r) => r.issue_number));
-      const { data: existingOpen } = await adminClient
+      const { data: existingOpen, error: readError } = await adminClient
         .from("indexed_issues")
         .select("id, issue_number")
         .eq("source_platform", sourcePlatform)
         .eq("repo_full_name", cleanRepo)
         .eq("is_open", true);
 
+      if (readError) throw readError;
       const staleIds = (existingOpen || [])
         .filter((row: any) => !activeNumbers.has(row.issue_number))
         .map((row: any) => row.id);
 
       if (staleIds.length > 0) {
-        await adminClient
+        const { error } = await adminClient
           .from("indexed_issues")
           .update({ is_open: false, synced_at: nowIso })
-          .in("id", staleIds);
+          .in("id", staleIds).lt("synced_at", nowIso);
+        if (error) throw error;
       }
     }
 

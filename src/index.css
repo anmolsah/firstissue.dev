@@ -1,44 +1,100 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@import "./valley.css";
+@source "./";
+@source "../index.html";
+@source "../scripts/seo/render.jsx";
 
 @custom-media --xs (min-width: 480px);
 
 @theme {
   --breakpoint-xs: 480px;
-  --font-sans: "Host Grotesk", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+@theme inline {
+  --color-paper: var(--bg-ground);
+  --color-surface: var(--bg-surface);
+  --color-tint: var(--bg-elevated);
+  --color-wash: var(--bg-hover);
+  --color-well: var(--bg-inset);
+  --color-hairline: var(--border-subtle);
+  --color-line: var(--border-default);
+  --color-edge: var(--border-strong);
+  --color-ink: var(--text-primary);
+  --color-subtle: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-action: var(--accent);
+  --color-action-hover: var(--accent-hover);
+  --color-on-action: var(--accent-ink);
+  --color-positive: var(--status-ready);
+  --color-warning: var(--status-review);
+  --color-danger: var(--status-error);
+  --color-info: var(--status-info);
 }
 
 :root {
-  --bg-ground: #0f0f0f;
-  --bg-surface: #141518;
-  --bg-elevated: #17181b;
-  --bg-hover: #1c1e23;
-  --bg-inset: #0b0c0e;
-  --border-subtle: #22242a;
-  --border-default: #2b2e36;
-  --border-strong: #3a3e48;
-  --text-primary: #f4f4f0;
-  --text-secondary: #a8adb6;
-  --text-muted: #8c929c;
-  --accent: #dafa9c;
-  --accent-hover: #c7f275;
-  --accent-ink: #0f0f0f;
-  --status-ready: #34d399;
-  --status-review: #f59e0b;
-  --status-error: #f87171;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  color-scheme: light;
+  --bg-ground: #fcfdfa;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f3f6f3;
+  --bg-hover: #e6f1eb;
+  --bg-inset: #f5f8f6;
+  --border-subtle: #e4ebe6;
+  --border-default: #d7e2db;
+  --border-strong: #a8bdb2;
+  --text-primary: #112825;
+  --text-secondary: #495f58;
+  --text-muted: #586d65;
+  --accent: #10654b;
+  --accent-hover: #084733;
+  --accent-ink: #ffffff;
+  --status-ready: #08724f;
+  --status-review: #935408;
+  --status-error: #bb3541;
+  --status-info: #13678c;
+  --hero: #f4fbff;
+  --hero-text: #102928;
+  --hero-em: #08714f;
+  --copy: #355055;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+}
+
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --bg-ground: #0e192b;
+  --bg-surface: #152238;
+  --bg-elevated: #1c2c43;
+  --bg-hover: #233950;
+  --bg-inset: #0b1626;
+  --border-subtle: #27394f;
+  --border-default: #304459;
+  --border-strong: #526882;
+  --text-primary: #ecf5f8;
+  --text-secondary: #bfcedc;
+  --text-muted: #abbacb;
+  --accent: #a0edb8;
+  --accent-hover: #c5ffcb;
+  --accent-ink: #0b2330;
+  --status-ready: #65e1ac;
+  --status-review: #ffc25d;
+  --status-error: #ff939b;
+  --status-info: #7dd3fc;
+  --hero: #0d1729;
+  --hero-text: #f1f6fe;
+  --hero-em: #a6f4bb;
+  --copy: #c6daeb;
 }
 
 html {
   background-color: var(--bg-ground);
   color: var(--text-primary);
-  color-scheme: dark;
 }
 
 body {
-  font-family: "Host Grotesk", system-ui, -apple-system, sans-serif;
+  font-family: "DM Sans", system-ui, -apple-system, sans-serif;
   background-color: var(--bg-ground);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
@@ -50,14 +106,14 @@ pre,
 kbd,
 samp,
 .font-mono {
-  font-family: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: "Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom scrollbar matching soot steel palette */
+/* Scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -109,6 +165,19 @@ textarea:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 0;
   border-color: var(--accent);
+}
+
+/* One focus indicator around the composer instead of a second box inside it. */
+.firstmate-composer input:focus-visible {
+  outline: none;
+  border-color: transparent;
+}
+.firstmate-composer:focus-within {
+  border-color: var(--text-muted);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-secondary) 12%, transparent);
+}
+@media (forced-colors: active) {
+  .firstmate-composer:focus-within { outline: 2px solid Highlight; }
 }
 
 /* Text truncation helpers */
@@ -202,7 +271,7 @@ textarea:focus-visible {
   left: 0;
   right: 0;
   z-index: 40;
-  background: rgba(15, 15, 15, 0.96);
+  background: var(--bg-surface);
   border-top: 1px solid var(--border-default);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -382,7 +451,7 @@ textarea:focus-visible {
   background: linear-gradient(
     105deg,
     transparent 42%,
-    rgba(244, 244, 240, 0.05) 50%,
+    color-mix(in srgb, var(--text-primary) 6%, transparent) 50%,
     transparent 58%
   );
   opacity: 0;
@@ -392,36 +461,6 @@ textarea:focus-visible {
 
 .group:hover .badge-card-shine {
   opacity: 1;
-}
-
-/* Smooth animated theme border for showcase media */
-@property --video-border-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-
-@keyframes video-border-spin {
-  to {
-    --video-border-angle: 360deg;
-  }
-}
-
-.video-animated-border {
-  position: relative;
-  padding: 1.5px;
-  border-radius: 6px;
-  background: conic-gradient(
-    from var(--video-border-angle),
-    var(--border-default) 0deg,
-    var(--border-default) 215deg,
-    rgba(52, 211, 153, 0.7) 265deg,
-    var(--accent) 300deg,
-    rgba(52, 211, 153, 0.7) 330deg,
-    var(--border-default) 360deg
-  );
-  box-shadow: 0 0 36px -14px rgba(218, 250, 156, 0.22);
-  animation: video-border-spin 6s linear infinite;
 }
 
 /* Reduced motion support */

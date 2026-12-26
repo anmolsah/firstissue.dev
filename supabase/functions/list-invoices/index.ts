@@ -90,7 +90,6 @@ serve(async (req: Request) => {
       );
     }
 
-    console.log(`Querying Dodo Payments API: ${url}`);
 
     const dodoResponse = await fetch(url, {
       method: "GET",
@@ -101,8 +100,7 @@ serve(async (req: Request) => {
     });
 
     if (!dodoResponse.ok) {
-      const errorText = await dodoResponse.text();
-      console.error(`Dodo Payments API error (${dodoResponse.status}):`, errorText);
+      console.error(`Dodo Payments API error (${dodoResponse.status})`);
       return new Response(
         JSON.stringify({ error: "Failed to retrieve billing records from provider" }),
         { status: dodoResponse.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }

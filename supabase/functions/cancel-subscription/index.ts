@@ -104,8 +104,7 @@ serve(async (req: Request) => {
     }
 
     if (!dodoResponse.ok) {
-      const errorText = await dodoResponse.text();
-      console.error("Dodo API error:", dodoResponse.status, errorText);
+      console.error("Dodo API error:", dodoResponse.status);
       return new Response(
         JSON.stringify({ error: "Failed to cancel the subscription with the payment provider. Please try again." }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -113,7 +112,7 @@ serve(async (req: Request) => {
     }
 
     const dodoData = await dodoResponse.json();
-    console.log("Dodo subscription cancelled:", JSON.stringify(dodoData));
+
 
     // Pin access-end to the provider's period end so the UI's "access until …"
     // is accurate. Dodo keeps the sub active until next_billing_date when
@@ -131,7 +130,9 @@ serve(async (req: Request) => {
         ...(periodEnd && { expires_at: new Date(periodEnd).toISOString() }),
         updated_at: new Date().toISOString(),
       })
-      .eq("user_id", userId);
+      .eq("user_id", userId)
+      .eq("dodo_subscription_id", subscriptionId)
+      .neq("status", "expired");
 
     // Best-effort audit trail (mirrors the webhook). Never block cancellation
     // on this; the table may not exist until the migration is applied.

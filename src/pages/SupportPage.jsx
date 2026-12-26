@@ -1,3 +1,4 @@
+import { Panorama } from "../components/Valley";
 import React, { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
@@ -38,49 +39,32 @@ const SupportPage = () => {
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
 
-  // Handle return from successful payment
+  // A checkout redirect alone is not evidence of an active subscription.
+  const [activationRetry, setActivationRetry] = useState(0);
+  const [checking, setChecking] = useState(false);
+  const awaitingActivation = searchParams.get("success") === "true" && !!user && !isSupporter;
   useEffect(() => {
-    const success = searchParams.get("success");
-    if (success === "true" && user && !isSupporter && !supporterLoading) {
-      const waitForWebhookActivation = async () => {
-        try {
-          const maxAttempts = 8;
-          const delayMs = 1000;
-
-          for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-            const { data: existing } = await supabase
-              .from("supporters")
-              .select("id, dodo_subscription_id")
-              .eq("user_id", user.id)
-              .eq("status", "active")
-              .single();
-
-            if (existing) {
-              console.log(`Supporter record found on attempt ${attempt}`, existing);
-              toast.success("Welcome, Supporter. Smart Match, unlimited Contribution Kits & Diff Review, unlimited FirstMate, and unlimited Proof of Work are unlocked.");
-              refreshStatus();
-              return;
-            }
-
-            if (attempt < maxAttempts) {
-              await new Promise((r) => setTimeout(r, delayMs));
-            }
-          }
-
-          console.warn("Webhook record not found after polling; awaiting webhook activation");
-          toast.success(
-            "Payment received. Activating Supporter benefits now — they will appear automatically.",
-            { duration: 8000 }
-          );
-          refreshStatus();
-        } catch (err) {
-          console.error("Error in post-payment activation:", err);
-        }
-      };
-
-      waitForWebhookActivation();
+    if (isSupporter && searchParams.get("success") === "true") {
+      toast.success("Welcome, Supporter. Your benefits are now active.", { id: "supporter-active" });
+      setChecking(false);
     }
-  }, [searchParams, user, isSupporter, supporterLoading, refreshStatus]);
+    if (!awaitingActivation || supporterLoading) return;
+    let stopped = false;
+    let timer;
+    let attempts = 0;
+    setChecking(true);
+    const poll = async () => {
+      await refreshStatus().catch(() => {});
+      if (stopped) return;
+      if (++attempts < 8) timer = setTimeout(poll, 1500);
+      else setChecking(false);
+    };
+    poll();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [awaitingActivation, isSupporter, searchParams, supporterLoading, refreshStatus, activationRetry]);
 
   const handleCheckout = async () => {
     if (!user) {
@@ -117,13 +101,13 @@ const SupportPage = () => {
       title: "AI Smart Matching",
       description:
         "Analyzes your GitHub repositories and public activity to score and surface open-source issues matched to your actual stack.",
-      accent: "#DAFA9C",
+      accent: "var(--accent)",
     },
     {
       icon: Wrench,
       title: "Unlimited Contribution Kits & Diff Review",
       description: `Core accounts include ${FREE_MONTHLY_KITS} Contribution Kit${FREE_MONTHLY_KITS === 1 ? "" : "s"} per month. Supporters generate unlimited repo setup kits and run pre-submit AI diff reviews before opening a PR.`,
-      accent: "#F59E0B",
+      accent: "var(--status-review)",
       badge: "INCLUDED",
     },
     {
@@ -131,13 +115,13 @@ const SupportPage = () => {
       title: "Unlimited Proof of Work",
       description:
         "Verify merged pull requests against GitHub APIs and generate unlimited SHA-256 attested cards on your public developer profile.",
-      accent: "#34D399",
+      accent: "var(--status-ready)",
     },
     {
       icon: Bot,
       title: "Unlimited FirstMate Copilot",
       description: `Core accounts include ${FREE_DAILY_COPILOT_MESSAGES} FirstMate messages per day. Supporters ask unlimited questions on git workflows, failing tests, and PR reviews.`,
-      accent: "#A8ADB6",
+      accent: "var(--text-secondary)",
     },
   ];
 
@@ -178,28 +162,59 @@ const SupportPage = () => {
   ];
 
   return (
-    <main className="min-h-screen bg-[#0F0F0F] text-[#F4F4F0] pt-[96px] pb-20">
+    <main className="min-h-screen bg-paper text-ink pt-[96px] pb-20">
       {/* Hero Section */}
-      <section className="px-4 sm:px-6 lg:px-8 pt-6 pb-14">
-        <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#F4F4F0] mb-5 leading-[1.08] text-balance">
-            Ship your first PR — and verify every merge after
-          </h1>
-
-          <p className="text-sm sm:text-base text-[#A8ADB6] mb-8 max-w-[62ch] mx-auto leading-relaxed text-pretty">
-            Most contributors stall between picking an issue and opening a clean pull request. Supporter pairs repository-matched AI discovery with unlimited Contribution Kits, pre-submit PR diff reviews, unlimited FirstMate help, and unlimited SHA-256 Proof of Work credentials.
-          </p>
-
-          {isSupporter ? (
-            <div className="inline-flex flex-col items-center gap-4 bg-[#141518] border border-[#2B2E36] rounded-[4px] p-6 max-w-md w-full">
+      <section className="valley-wrap pb-12">
+        <Panorama kind="heart" cls="feature">
+          <span className="text-action font-mono text-xs tracking-widest uppercase">For individuals</span>
+          <h1 className="mt-4">Help keep FirstIssue free for everyone.</h1>
+          <p>Support the tools behind your first pull request and get more room to use them.</p>
+          <a className="valley-button mt-6" href="#plans">Compare plans ↓</a>
+        </Panorama>
+        <h2 className="text-3xl sm:text-4xl font-bold mt-12 mb-6" id="plans">Choose your plan</h2>
+        <div className="grid md:grid-cols-2 gap-5">
+          <div className="issue-tile p-7 flex flex-col items-start gap-4">
+            <h3 className="font-bold text-xl">Core</h3>
+            <p><strong className="text-4xl">$0</strong> / month</p>
+            <p className="text-subtle">Discover issues, save projects and track your contributions.</p>
+            <ul className="space-y-2 list-disc pl-4 marker:text-action text-sm mb-3">
+              <li>{FREE_SMART_MATCH_RUNS} full Smart Matches</li>
+              <li>{FREE_MONTHLY_KITS} Contribution Kits per month</li>
+              <li>{FREE_DAILY_COPILOT_MESSAGES} FirstMate messages per day</li>
+            </ul>
+            <button className="valley-button secondary mt-auto" onClick={()=>navigate("/explore")}>Explore issues <ArrowRight size={17}/></button>
+          </div>
+          <div className="rounded-2xl border border-action bg-action/5 p-7 flex flex-col items-start gap-4">
+            <h3 className="font-bold text-xl">Supporter</h3>
+            <p><strong className="text-4xl">$9</strong> / month</p>
+            <p className="text-subtle">For developers who want more guidance.</p>
+            <ul className="space-y-2 list-disc pl-4 marker:text-action text-sm mb-3">
+              <li>Unlimited Smart Match and Contribution Kits</li>
+              <li>Pre-submit diff reviews</li>
+              <li>Unlimited FirstMate messages</li>
+            </ul>
+          {awaitingActivation ? (
+            <div role="status" className="text-sm space-y-3">
+              {checking ? "Checking your Supporter access…" : (
+                <>
+                  <p>We haven’t confirmed your subscription yet. If you’ve paid, please don’t pay again.</p>
+                  <button type="button" className="valley-button" onClick={() => setActivationRetry(n => n + 1)}>
+                    Check again
+                  </button>
+                  <a className="block underline" href="mailto:founder@firstissue.dev?subject=Supporter%20activation">Contact support</a>
+                </>
+              )}
+            </div>
+          ) : isSupporter ? (
+            <div className="inline-flex flex-col items-center gap-4 bg-surface border border-line rounded-[10px] p-6 max-w-md w-full">
               {supporterData?.status === "cancelled" ? (
                 <>
-                  <div className="flex items-center gap-2 text-[#F59E0B] text-xs font-semibold font-mono uppercase tracking-wider">
+                  <div className="flex items-center gap-2 text-warning text-xs font-semibold font-mono uppercase tracking-wider">
                     <AlertCircle className="w-4 h-4" />
                     <span>Subscription Ending</span>
                   </div>
                   {supporterData?.expires_at && (
-                    <p className="text-xs text-[#A8ADB6] font-mono tabular-nums">
+                    <p className="text-xs text-subtle font-mono tabular-nums">
                       Access remains active until{" "}
                       {new Date(supporterData.expires_at).toLocaleDateString(undefined, {
                         year: "numeric",
@@ -210,7 +225,7 @@ const SupportPage = () => {
                   )}
                 </>
               ) : (
-                <div className="flex items-center gap-2 text-[#34D399] text-xs font-semibold font-mono uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-positive text-xs font-semibold font-mono uppercase tracking-wider">
                   <ShieldCheck className="w-4 h-4" />
                   <span>Active Supporter Subscription</span>
                 </div>
@@ -218,7 +233,7 @@ const SupportPage = () => {
               <button
                 type="button"
                 onClick={() => navigate("/explore")}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] text-sm font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-action hover:bg-action-hover text-on-action rounded-[10px] text-sm font-semibold transition-colors cursor-pointer"
               >
                 <span>Open Smart Match Workspace</span>
                 <ArrowRight className="w-4 h-4" />
@@ -230,7 +245,7 @@ const SupportPage = () => {
                 type="button"
                 onClick={handleCheckout}
                 disabled={checkoutLoading}
-                className="inline-flex items-center justify-center gap-2.5 px-6 py-3 bg-[#DAFA9C] hover:bg-[#C7F275] text-[#0F0F0F] rounded-[4px] font-semibold text-sm transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer min-h-[44px]"
+                className="inline-flex items-center justify-center gap-2.5 px-6 py-3 bg-action hover:bg-action-hover text-on-action rounded-[10px] font-semibold text-sm transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer min-h-[44px]"
               >
                 {checkoutLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -242,24 +257,29 @@ const SupportPage = () => {
                 </span>
                 {!checkoutLoading && <ArrowRight className="w-4 h-4" />}
               </button>
-              <p className="text-xs text-[#8C929C] font-mono">
+              <p className="text-xs text-muted font-mono">
                 $0 Core plan remains free · Cancel anytime in 1 click
               </p>
             </div>
           )}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 mt-6 font-semibold text-action">
+          <a href="#comparison">Full plan comparison ↓</a>
+          <a href="/sponsorship">Sponsorship for organizations →</a>
         </div>
       </section>
 
       {/* Capabilities Grid */}
-      <section className="py-12 px-4 sm:px-6 lg:px-8 border-t border-[#22242A]">
+      <section className="py-12 px-4 sm:px-6 lg:px-8 border-t border-hairline">
         <div className="max-w-6xl mx-auto">
           <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <h2 className="text-2xl font-semibold tracking-tight text-[#F4F4F0] text-balance">
+              <h2 className="text-2xl font-semibold tracking-tight text-ink text-balance">
                 Built for shipping production PRs
               </h2>
             </div>
-            <p className="text-sm text-[#A8ADB6] text-pretty">
+            <p className="text-sm text-subtle text-pretty">
               Four capabilities that close the gap between issue discovery and proof of merge.
             </p>
           </div>
@@ -268,22 +288,22 @@ const SupportPage = () => {
             {features.map((feature, i) => (
               <div
                 key={i}
-                className="bg-[#141518] border border-[#2B2E36] hover:border-[#3A3E48] rounded-[4px] p-5 transition-colors flex items-start gap-4"
+                className="bg-surface border border-line hover:border-edge rounded-[10px] p-5 transition-colors flex items-start gap-4"
               >
-                <div className="w-9 h-9 rounded-[4px] bg-[#0B0C0E] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-[10px] bg-well flex items-center justify-center shrink-0">
                   <feature.icon className="w-5 h-5" style={{ color: feature.accent }} />
                 </div>
 
                 <div className="space-y-1.5 flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-[#F4F4F0] font-semibold text-sm">{feature.title}</h3>
+                    <h3 className="text-ink font-semibold text-sm">{feature.title}</h3>
                     {feature.badge && (
-                      <span className="text-xs px-1.5 py-0.5 rounded-[4px] border border-[#34D399]/30 bg-[#34D399]/10 text-[#34D399] font-mono font-medium uppercase tracking-wider">
+                      <span className="text-xs px-1.5 py-0.5 rounded-[10px] border border-positive/30 bg-positive/10 text-positive font-mono font-medium uppercase tracking-wider">
                         {feature.badge}
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-[#A8ADB6] leading-relaxed text-pretty">{feature.description}</p>
+                  <p className="text-sm text-subtle leading-relaxed text-pretty">{feature.description}</p>
                 </div>
               </div>
             ))}
@@ -292,16 +312,16 @@ const SupportPage = () => {
       </section>
 
       {/* Proof of Work Spotlight */}
-      <section className="py-12 px-4 sm:px-6 lg:px-8 border-t border-[#22242A]">
+      <section className="py-12 px-4 sm:px-6 lg:px-8 border-t border-hairline">
         <div className="max-w-5xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-center">
             <div className="lg:col-span-3 space-y-5">
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F4F4F0] leading-tight text-balance">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink leading-tight text-balance">
                 Replace resume bullets with{" "}
-                <span className="text-[#DAFA9C]">verified merge records</span>
+                <span className="text-action">verified merge records</span>
               </h2>
 
-              <p className="text-sm sm:text-base text-[#A8ADB6] max-w-[60ch] leading-relaxed text-pretty">
+              <p className="text-sm sm:text-base text-subtle max-w-[60ch] leading-relaxed text-pretty">
                 Verify any merged GitHub pull request to generate a deterministic SHA-256 attestation record and exportable engineering dossier backed by GitHub PR metadata and PostgreSQL verification timestamps.
               </p>
 
@@ -312,9 +332,9 @@ const SupportPage = () => {
                   "Shareable public profile and downloadable PDF résumé",
                   `Core tier: up to ${FREE_ATTESTATION_LIMIT} PRs · Supporter tier: unlimited PRs`,
                 ].map((text, i) => (
-                  <li key={i} className="flex items-start gap-2.5 text-sm text-[#F4F4F0]">
-                    <Check className="w-4 h-4 text-[#34D399] shrink-0 mt-0.5" />
-                    <span className="text-[#A8ADB6]">{text}</span>
+                  <li key={i} className="flex items-start gap-2.5 text-sm text-ink">
+                    <Check className="w-4 h-4 text-positive shrink-0 mt-0.5" />
+                    <span className="text-subtle">{text}</span>
                   </li>
                 ))}
               </ul>
@@ -322,45 +342,45 @@ const SupportPage = () => {
 
             {/* Clean Specimen Card mirroring MetalCard */}
             <div className="lg:col-span-2 flex justify-center">
-              <div className="w-full max-w-[276px] rounded-[4px] overflow-hidden border border-[#F59E0B]/45 bg-[#17181B]">
-                <div className="h-[2px] w-full bg-[#F59E0B]" aria-hidden="true" />
+              <div className="w-full max-w-[276px] rounded-[10px] overflow-hidden border border-warning/45 bg-tint">
+                <div className="h-[2px] w-full bg-warning" aria-hidden="true" />
                 <div className="p-5 flex flex-col gap-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <Code2 className="w-4 h-4 text-[#DAFA9C] shrink-0" />
-                      <span className="text-xs font-mono font-medium text-[#F4F4F0] truncate">
+                      <Code2 className="w-4 h-4 text-action shrink-0" />
+                      <span className="text-xs font-mono font-medium text-ink truncate">
                         anmolsah/firstissue.dev
                       </span>
-                      <CheckCircle className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
+                      <CheckCircle className="w-3.5 h-3.5 text-positive shrink-0" />
                     </div>
                   </div>
 
                   <div>
-                    <h3 className="font-semibold text-sm leading-snug text-[#F4F4F0] mb-3">
-                      <span className="text-[#8C929C] font-mono mr-1.5 tabular-nums">#128</span>
+                    <h3 className="font-semibold text-sm leading-snug text-ink mb-3">
+                      <span className="text-muted font-mono mr-1.5 tabular-nums">#128</span>
                       feat: implement OAuth session validation and diff scoring
                     </h3>
 
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-mono uppercase tracking-wider text-[#8C929C] flex items-center gap-1">
-                        <Star className="w-3 h-3 text-[#F59E0B]" fill="currentColor" />
+                      <span className="text-xs font-mono uppercase tracking-wider text-muted flex items-center gap-1">
+                        <Star className="w-3 h-3 text-warning" fill="currentColor" />
                         Impact
                       </span>
-                      <span className="text-xs font-semibold font-mono tabular-nums text-[#F59E0B]">
-                        98<span className="text-[#8C929C]">/100</span>
+                      <span className="text-xs font-semibold font-mono tabular-nums text-warning">
+                        98<span className="text-muted">/100</span>
                       </span>
                     </div>
-                    <div className="h-1.5 w-full rounded-[2px] bg-[#0B0C0E] overflow-hidden">
-                      <div className="h-full bg-[#F59E0B]" style={{ width: "98%" }} />
+                    <div className="h-1.5 w-full rounded-[5px] bg-well overflow-hidden">
+                      <div className="h-full bg-warning" style={{ width: "98%" }} />
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-[#22242A] bg-[#0B0C0E] -mx-5 -mb-5 px-5 py-3 flex flex-col gap-0.5">
-                    <span className="text-xs font-mono text-[#8C929C] uppercase tracking-wider">
+                  <div className="pt-3 border-t border-hairline bg-well -mx-5 -mb-5 px-5 py-3 flex flex-col gap-0.5">
+                    <span className="text-xs font-mono text-muted uppercase tracking-wider">
                       Attestation SHA-256
                     </span>
-                    <span className="text-xs font-mono text-[#F4F4F0] flex items-center gap-1.5 tabular-nums">
-                      <Github className="w-3.5 h-3.5 text-[#8C929C]" />
+                    <span className="text-xs font-mono text-ink flex items-center gap-1.5 tabular-nums">
+                      <Github className="w-3.5 h-3.5 text-muted" />
                       sha256:8f2a99...c4d1
                     </span>
                   </div>
@@ -372,51 +392,51 @@ const SupportPage = () => {
       </section>
 
       {/* Plan Comparison Table */}
-      <section className="py-12 px-4 sm:px-6 lg:px-8">
+      <section id="comparison" className="py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-2xl font-semibold tracking-tight text-[#F4F4F0] text-center mb-6">
+          <h2 className="text-2xl font-semibold tracking-tight text-ink text-center mb-6">
             Core ($0) vs Supporter ($9/mo)
           </h2>
 
-          <div className="bg-[#141518] border border-[#2B2E36] rounded-[4px] overflow-x-auto">
+          <div className="bg-surface border border-line rounded-[10px] overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[#22242A] bg-[#0B0C0E]">
-                  <th className="p-4 text-xs font-mono uppercase tracking-wider text-[#8C929C]">
+                <tr className="border-b border-hairline bg-well">
+                  <th className="p-4 text-xs font-mono uppercase tracking-wider text-muted">
                     Capability
                   </th>
-                  <th className="p-4 text-xs font-mono uppercase tracking-wider text-[#8C929C] text-center w-32 tabular-nums">
+                  <th className="p-4 text-xs font-mono uppercase tracking-wider text-muted text-center w-32 tabular-nums">
                     Core ($0)
                   </th>
-                  <th className="p-4 text-xs font-mono uppercase tracking-wider text-[#DAFA9C] text-center bg-[#17181B] w-40 tabular-nums">
+                  <th className="p-4 text-xs font-mono uppercase tracking-wider text-action text-center bg-tint w-40 tabular-nums">
                     Supporter ($9/mo)
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {comparisonRows.map((row, i) => (
-                  <tr key={i} className="border-b border-[#22242A] last:border-b-0">
-                    <td className="p-3.5 text-sm text-[#F4F4F0] font-medium">{row.feature}</td>
+                  <tr key={i} className="border-b border-hairline last:border-b-0">
+                    <td className="p-3.5 text-sm text-ink font-medium">{row.feature}</td>
                     <td className="p-3.5 text-xs text-center">
                       {row.free === "Yes" ? (
-                        <Check className="w-4 h-4 text-[#A8ADB6] mx-auto" aria-label="Included" />
+                        <Check className="w-4 h-4 text-subtle mx-auto" aria-label="Included" />
                       ) : row.free === "No" ? (
-                        <Lock className="w-3.5 h-3.5 text-[#8C929C] mx-auto" aria-label="Not included" />
+                        <Lock className="w-3.5 h-3.5 text-muted mx-auto" aria-label="Not included" />
                       ) : (
-                        <span className="text-xs px-2 py-0.5 rounded-[4px] border border-[#2B2E36] text-[#A8ADB6] font-mono tabular-nums inline-block bg-[#0B0C0E]">
+                        <span className="text-xs px-2 py-0.5 rounded-[10px] border border-line text-subtle font-mono tabular-nums inline-block bg-well">
                           {row.free}
                         </span>
                       )}
                     </td>
-                    <td className="p-3.5 text-xs text-center bg-[#17181B]">
+                    <td className="p-3.5 text-xs text-center bg-tint">
                       {row.supporter === "Yes" ? (
-                        <Check className="w-4 h-4 text-[#DAFA9C] mx-auto" aria-label="Included" />
+                        <Check className="w-4 h-4 text-action mx-auto" aria-label="Included" />
                       ) : row.supporter === "Unlimited" ? (
-                        <span className="text-xs px-2 py-0.5 rounded-[4px] border border-[#DAFA9C]/40 text-[#DAFA9C] font-semibold font-mono inline-block bg-[#0B0C0E]">
+                        <span className="text-xs px-2 py-0.5 rounded-[10px] border border-action/40 text-action font-semibold font-mono inline-block bg-well">
                           {row.supporter}
                         </span>
                       ) : (
-                        <span className="text-[#F4F4F0] font-semibold font-mono text-xs tabular-nums">
+                        <span className="text-ink font-semibold font-mono text-xs tabular-nums">
                           {row.supporter}
                         </span>
                       )}
@@ -432,7 +452,7 @@ const SupportPage = () => {
       {/* Frequently Asked Questions */}
       <section className="py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-2xl font-semibold tracking-tight text-[#F4F4F0] text-center mb-6">
+          <h2 className="text-2xl font-semibold tracking-tight text-ink text-center mb-6">
             Frequently Asked Questions
           </h2>
 
@@ -443,18 +463,18 @@ const SupportPage = () => {
               return (
                 <div
                   key={i}
-                  className="bg-[#141518] border border-[#2B2E36] rounded-[4px] overflow-hidden"
+                  className="bg-surface border border-line rounded-[10px] overflow-hidden"
                 >
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => setOpenFaq(isOpen ? null : i)}
-                    className="w-full flex items-center justify-between p-4 text-left cursor-pointer hover:bg-[#17181B] transition-colors min-h-[44px]"
+                    className="w-full flex items-center justify-between p-4 text-left cursor-pointer hover:bg-tint transition-colors min-h-[44px]"
                   >
-                    <span className="text-sm font-medium text-[#F4F4F0] pr-4">{faq.q}</span>
+                    <span className="text-sm font-medium text-ink pr-4">{faq.q}</span>
                     <span
-                      className={`p-1 rounded-[4px] bg-[#0B0C0E] border border-[#22242A] text-[#A8ADB6] transition-transform duration-200 shrink-0 ${
+                      className={`p-1 rounded-[10px] bg-well border border-hairline text-subtle transition-transform duration-200 shrink-0 ${
                         isOpen ? "rotate-180" : ""
                       }`}
                     >
@@ -462,8 +482,8 @@ const SupportPage = () => {
                     </span>
                   </button>
                   {isOpen && (
-                    <div id={panelId} className="px-4 pb-4 pt-3 border-t border-[#22242A]">
-                      <p className="text-sm text-[#A8ADB6] leading-relaxed max-w-[52ch] text-pretty">{faq.a}</p>
+                    <div id={panelId} className="px-4 pb-4 pt-3 border-t border-hairline">
+                      <p className="text-sm text-subtle leading-relaxed max-w-[52ch] text-pretty">{faq.a}</p>
                     </div>
                   )}
                 </div>
@@ -474,13 +494,13 @@ const SupportPage = () => {
       </section>
 
       {/* Non-monetary community support */}
-      <section className="py-10 px-4 sm:px-6 lg:px-8 border-t border-[#22242A]">
+      <section className="py-10 px-4 sm:px-6 lg:px-8 border-t border-hairline">
         <div className="max-w-4xl mx-auto space-y-6">
           <div className="text-center">
-            <h2 className="text-xl font-semibold tracking-tight text-[#F4F4F0] mb-1 text-balance">
+            <h2 className="text-xl font-semibold tracking-tight text-ink mb-1 text-balance">
               Other ways to help
             </h2>
-            <p className="text-sm text-[#A8ADB6]">
+            <p className="text-sm text-subtle">
               Support the open-source community without spending a cent.
             </p>
           </div>
@@ -490,37 +510,37 @@ const SupportPage = () => {
               href="https://github.com/anmolsah/firstissue.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="p-5 bg-[#141518] border border-[#2B2E36] hover:border-[#DAFA9C]/60 rounded-[4px] transition-colors flex flex-col text-left"
+              className="p-5 bg-surface border border-line hover:border-action/60 rounded-[10px] transition-colors flex flex-col text-left"
             >
               <div className="flex items-center gap-2.5 mb-1.5">
-                <Github className="w-4 h-4 text-[#F4F4F0] shrink-0" />
-                <h3 className="text-sm font-semibold text-[#F4F4F0]">Star on GitHub</h3>
+                <Github className="w-4 h-4 text-ink shrink-0" />
+                <h3 className="text-sm font-semibold text-ink">Star on GitHub</h3>
               </div>
-              <p className="text-xs text-[#8C929C] font-mono">Help maintainers discover us</p>
+              <p className="text-xs text-muted font-mono">Help maintainers discover us</p>
             </a>
 
             <a
               href="https://twitter.com/share?text=Check%20out%20FirstIssue.dev%20-%20a%20great%20platform%20for%20finding%20beginner-friendly%20open%20source%20issues!"
               target="_blank"
               rel="noopener noreferrer"
-              className="p-5 bg-[#141518] border border-[#2B2E36] hover:border-[#DAFA9C]/60 rounded-[4px] transition-colors flex flex-col text-left"
+              className="p-5 bg-surface border border-line hover:border-action/60 rounded-[10px] transition-colors flex flex-col text-left"
             >
               <div className="flex items-center gap-2.5 mb-1.5">
-                <Twitter className="w-4 h-4 text-[#A8ADB6] shrink-0" />
-                <h3 className="text-sm font-semibold text-[#F4F4F0]">Share on X</h3>
+                <Twitter className="w-4 h-4 text-subtle shrink-0" />
+                <h3 className="text-sm font-semibold text-ink">Share on X</h3>
               </div>
-              <p className="text-xs text-[#8C929C] font-mono">Share with student devs</p>
+              <p className="text-xs text-muted font-mono">Share with student devs</p>
             </a>
 
             <a
               href="mailto:annifind010@gmail.com?subject=Feedback"
-              className="p-5 bg-[#141518] border border-[#2B2E36] hover:border-[#DAFA9C]/60 rounded-[4px] transition-colors flex flex-col text-left"
+              className="p-5 bg-surface border border-line hover:border-action/60 rounded-[10px] transition-colors flex flex-col text-left"
             >
               <div className="flex items-center gap-2.5 mb-1.5">
-                <Mail className="w-4 h-4 text-[#34D399] shrink-0" />
-                <h3 className="text-sm font-semibold text-[#F4F4F0]">Send Feedback</h3>
+                <Mail className="w-4 h-4 text-positive shrink-0" />
+                <h3 className="text-sm font-semibold text-ink">Send Feedback</h3>
               </div>
-              <p className="text-xs text-[#8C929C] font-mono">Report bugs or request repos</p>
+              <p className="text-xs text-muted font-mono">Report bugs or request repos</p>
             </a>
           </div>
         </div>

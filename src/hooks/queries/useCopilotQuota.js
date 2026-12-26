@@ -83,7 +83,7 @@ export function useCopilotQuota(userId, { enabled = true } = {}) {
   return {
     used: query.data?.used ?? 0,
     limit: query.data?.limit ?? FREE_DAILY_COPILOT_MESSAGES,
-    remaining: query.data?.remaining ?? FREE_DAILY_COPILOT_MESSAGES,
+    remaining: query.isError ? null : query.data?.remaining ?? null,
     loading: query.isLoading,
     applyServerQuota,
     markExhausted,

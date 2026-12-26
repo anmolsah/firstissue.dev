@@ -547,14 +547,14 @@ async function fetchIssues(
     .slice(0, 3)
     .map((l: any) => String(typeof l === "string" ? l : l?.language || "").trim().toLowerCase())
     .filter(Boolean);
-  const cacheKey = `issues:v6:${langList.join('_') || 'any'}:${[...labels].sort().join('_')}`;
+  const cacheKey = `issues:v7:${langList.join('_') || 'any'}:${[...labels].sort().join('_')}`;
 
   // 1. Check Cache (skip when user explicitly requested a fresh re-scan)
   if (!forceRefresh) {
     const cached = await redisGet(cacheKey);
-    if (Array.isArray(cached) && cached.length > 0) {
+    if (Array.isArray(cached?.issues) && cached.issues.length > 0) {
       console.log(`[Cache Hit] Issues for ${langList.join(', ')} with labels ${labels.join(', ')}`);
-      return { issues: cached, widened: false };
+      return { issues: cached.issues, widened: Boolean(cached.widened) };
     }
   }
 
@@ -571,6 +571,7 @@ async function fetchIssues(
   const topLangs = langList.slice(0, 2);
   const seenIds = new Set<number>();
   const labelBuckets: any[][] = [];
+  let incomplete = false;
 
   const runSearch = async (query: string, perPage = 25): Promise<any[]> => {
     try {
@@ -579,12 +580,14 @@ async function fetchIssues(
         { headers: ghHeaders }
       );
       if (!response.ok) {
-        console.error(`GitHub search error (${response.status}) for query:`, query);
-        return [];
+        throw new Error(`GitHub search error (${response.status})`);
       }
       const data = await response.json();
-      return Array.isArray(data?.items) ? data.items : [];
+      if (!Array.isArray(data?.items)) throw new Error("Missing GitHub search items");
+      if (data.incomplete_results) incomplete = true;
+      return data.items;
     } catch (e) {
+      incomplete = true;
       console.error(`Error fetching issues for query "${query}":`, e);
       return [];
     }
@@ -678,6 +681,7 @@ async function fetchIssues(
   console.log(`[fetchIssues] Total unique issues fetched: ${allIssues.length} (widened=${widened})`);
 
   if (allIssues.length === 0) {
+    if (incomplete) throw new Error("GitHub search is temporarily unavailable.");
     // NEVER cache empty arrays in Redis
     return { issues: [], widened };
   }
@@ -734,9 +738,10 @@ async function fetchIssues(
 
   console.log(`[fetchIssues] After filters: ${filtered.length} quality, ${diverseIssues.length} pool`);
 
-  // 6. Only cache non-empty results (2h for exact matches, 15m for widened fallback)
-  if (diverseIssues.length > 0) {
-    await redisSet(cacheKey, diverseIssues, widened ? 900 : 7200);
+  // Partial searches can still supply candidates, but should never replace a healthy cache.
+  if (incomplete && !diverseIssues.length) throw new Error("GitHub search is temporarily unavailable.");
+  if (!incomplete && diverseIssues.length > 0) {
+    await redisSet(cacheKey, { issues: diverseIssues, widened }, widened ? 900 : 7200);
   }
 
   return { issues: diverseIssues, widened };
@@ -946,7 +951,8 @@ async function exploreSearch({
 }) {
   const ghToken = token || Deno.env.get("GITHUB_API_TOKEN");
   const minStarsInt = Math.max(0, parseInt(String(minStars || 0), 10) || 0);
-  const safePage = Math.max(1, Math.min(33, parseInt(String(page || 1), 10) || 1));
+  // At 30 per page the final ten of GitHub's 1,000 results are on page 34.
+  const safePage = Math.max(1, Math.min(Math.ceil(1000 / 30), parseInt(String(page || 1), 10) || 1));
 
   let repoQualifiers: string[] = [];
   if (minStarsInt > 0 && !(keywords || "").trim()) {
@@ -1025,7 +1031,10 @@ async function exploreSearch({
   }
 
   const data = await response.json();
-  const rawItems: any[] = data.items || [];
+  if (data.incomplete_results || !Array.isArray(data.items)) {
+    throw new Error("Incomplete GitHub search response");
+  }
+  const rawItems: any[] = data.items;
 
   const repoNames = rawItems
     .map((issue: any) => issue.repository_url?.split("/").slice(-2).join("/"))
@@ -1078,15 +1087,16 @@ async function exploreSearch({
 // GitHub user, via GraphQL contributionsCollection across contributionYears.
 // Works for a logged-out visitor because it uses a SERVER token (GITHUB_API_TOKEN)
 // rather than the viewer's — numbers reflect PUBLIC contributions up to date.
-async function getContributionStats(username: string, token?: string) {
-  const cacheKey = `contribstats:v2:${username}`;
+async function getContributionStats(username: string) {
+  if (!/^[a-z0-9-]{1,39}$/i.test(username)) throw new Error('Invalid GitHub username');
+  const cacheKey = `contribstats:v3:${username}`;
   const cached = await redisGet(cacheKey);
   if (cached) {
     console.log(`[Cache Hit] Contribution stats for ${username}`);
     return cached;
   }
 
-  const ghToken = token || Deno.env.get("GITHUB_API_TOKEN");
+  const ghToken = Deno.env.get("GITHUB_API_TOKEN");
   if (!ghToken) throw new Error("No GitHub token available for contribution stats");
 
   const headers = {
@@ -1120,69 +1130,54 @@ async function getContributionStats(username: string, token?: string) {
   const cc = ghUser?.contributionsCollection;
   if (!cc) throw new Error("User not found or no contribution data");
 
-  const years: number[] = Array.isArray(cc.contributionYears)
-    ? cc.contributionYears.filter((y: unknown): y is number => typeof y === "number")
-    : [];
-
-  let totalContributions = cc.contributionCalendar?.totalContributions || 0;
-  let totalCommits = cc.totalCommitContributions || 0;
-  let totalPRs = cc.totalPullRequestContributions || 0;
-
-  // Step 2: Query every contribution year in a single aliased GraphQL request
-  if (years.length > 0) {
-    const now = new Date();
-    const currentYear = now.getUTCFullYear();
-    const nowIso = now.toISOString();
-
-    const yearSelections = years.map((yr) => {
-      const from = `${yr}-01-01T00:00:00Z`;
-      const to = yr >= currentYear ? nowIso : `${yr}-12-31T23:59:59Z`;
-      return `y${yr}: contributionsCollection(from:"${from}", to:"${to}"){
-        totalCommitContributions
-        totalPullRequestContributions
-        contributionCalendar{ totalContributions }
-      }`;
-    });
-
-    const allTimeQuery = `query($login:String!){
-      user(login:$login){
-        ${yearSelections.join("\n")}
-      }
-    }`;
-
-    const allTimeRes = await fetch(`${GITHUB_API_BASE}/graphql`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ query: allTimeQuery, variables: { login: username } }),
-    });
-
-    if (allTimeRes.ok) {
-      const allTimeJson = await allTimeRes.json();
-      const userData = allTimeJson?.data?.user;
-      if (userData) {
-        let sumContributions = 0;
-        let sumCommits = 0;
-        let sumPRs = 0;
-        for (const yr of years) {
-          const slice = userData[`y${yr}`];
-          if (!slice) continue;
-          sumContributions += slice.contributionCalendar?.totalContributions || 0;
-          sumCommits += slice.totalCommitContributions || 0;
-          sumPRs += slice.totalPullRequestContributions || 0;
-        }
-        totalContributions = sumContributions;
-        totalCommits = sumCommits;
-        totalPRs = sumPRs;
-      }
-    }
+  function totals(collection: any) {
+    const values = {
+      totalContributions: collection?.contributionCalendar?.totalContributions,
+      totalCommits: collection?.totalCommitContributions,
+      totalPRs: collection?.totalPullRequestContributions,
+    };
+    return Object.values(values).every(n => Number.isSafeInteger(n) && n >= 0) ? values : null;
   }
 
-  const stats = {
-    totalContributions,
-    totalCommits,
-    totalPRs,
-    bio: typeof ghUser?.bio === "string" ? ghUser.bio.trim() : "",
-  };
+  // The default collection covers the last year. Advertise all-time coverage
+  // only when every requested year has a complete, error-free response.
+  const recent = totals(cc);
+  if (!recent || json.errors?.length) throw new Error("Incomplete GitHub statistics");
+  const bio = typeof ghUser?.bio === "string" ? ghUser.bio.trim() : "";
+  const fallback = { ...recent, period: "last_year", bio };
+  const now = new Date();
+  const currentYear = now.getUTCFullYear();
+  const years: number[] = cc.contributionYears;
+  if (!Array.isArray(years) || !years.length || new Set(years).size !== years.length ||
+      years.some(year => !Number.isInteger(year) || year < 2008 || year > currentYear)) return fallback;
+
+  const selections = years.map(year => {
+    const to = year === currentYear ? now.toISOString() : `${year}-12-31T23:59:59Z`;
+    return `y${year}: contributionsCollection(from:"${year}-01-01T00:00:00Z", to:"${to}"){
+      totalCommitContributions
+      totalPullRequestContributions
+      contributionCalendar{ totalContributions }
+    }`;
+  });
+  const query = `query($login:String!){ user(login:$login){ ${selections.join("\n")} } }`;
+  const stats = { totalContributions: 0, totalCommits: 0, totalPRs: 0, period: "all_time", bio };
+  try {
+    const allTimeRes = await fetch(`${GITHUB_API_BASE}/graphql`, {
+      method: "POST", headers, body: JSON.stringify({ query, variables: { login: username } }),
+    });
+    if (!allTimeRes.ok) return fallback;
+    const result = await allTimeRes.json();
+    if (result.errors?.length) return fallback;
+    for (const year of years) {
+      const slice = totals(result.data?.user?.[`y${year}`]);
+      if (!slice) return fallback;
+      stats.totalContributions += slice.totalContributions;
+      stats.totalCommits += slice.totalCommits;
+      stats.totalPRs += slice.totalPRs;
+    }
+  } catch {
+    return fallback;
+  }
 
   // Cache 6h — contribution graph doesn't change minute-to-minute.
   await redisSet(cacheKey, stats, 21600);
@@ -1191,9 +1186,9 @@ async function getContributionStats(username: string, token?: string) {
 
 async function parseNaturalQuery(queryText: string) {
   const clean = String(queryText || "").trim();
-  if (!clean) return { fallback: true };
+  if (!clean || clean.length > 512) return { fallback: true };
 
-  const cacheKey = `nlq:v1:${clean.toLowerCase().slice(0, 120)}`;
+  const cacheKey = `nlq:v2:${clean.toLowerCase()}`;
   const cached = await redisGet(cacheKey);
   if (cached) return cached;
 
@@ -1327,7 +1322,7 @@ serve(async (req: Request) => {
 
     if (action === "contributionStats") {
       if (!username) throw new Error("Missing username");
-      const stats = await getContributionStats(username, token);
+      const stats = await getContributionStats(username);
       return new Response(JSON.stringify({ stats }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

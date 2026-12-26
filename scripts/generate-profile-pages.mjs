@@ -25,6 +25,7 @@
 // request time) so the static snapshot stays crawlable AND live. Run manually
 // with `npm run seo:profiles` only if you understand that tradeoff.
 
+import { impactPoints, totalImpactPoints } from "../supabase/functions/_shared/impactScore.js";
 import { writeFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -36,8 +37,8 @@ const ROOT = path.resolve(__dirname, "..");
 const OUT_DIR = path.join(ROOT, "dist");
 
 const SITE = "https://firstissue.dev";
-const OG_IMAGE = `${SITE}/og-image-v3.png`;
-const LOGO = "/logo001.png";
+const OG_IMAGE = `${SITE}/og-valley.png`;
+const LOGO = "/logo.svg";
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
@@ -62,37 +63,37 @@ function niceDate(d) {
 const STYLE = `
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:#0B0C10;color:#E5E7EB;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
+body{margin:0;background:#fcfdfa;color:#112825;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
 a{color:inherit}
 .wrap{max-width:920px;margin:0 auto;padding:0 20px}
-header.site{border-bottom:1px solid #1f2430;padding:14px 0}
+header.site{border-bottom:1px solid #dde5df;padding:14px 0}
 header.site .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:#fff;text-decoration:none;font-size:15px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:#112825;text-decoration:none;font-size:15px}
 .brand img{width:26px;height:26px;border-radius:6px}
-.nav a{color:#9ca3af;text-decoration:none;font-size:13px;margin-left:18px}
-.nav a:hover{color:#fff}
-.cta{background:#fff;color:#000;padding:8px 14px;border-radius:8px;font-weight:600;font-size:13px;text-decoration:none;display:inline-block}
-.cta:hover{background:#e4e4e7}
+.nav a{color:#536561;text-decoration:none;font-size:13px;margin-left:18px}
+.nav a:hover{color:#112825}
+.cta{background:#10654b;color:#fff;padding:8px 14px;border-radius:8px;font-weight:600;font-size:13px;text-decoration:none;display:inline-block}
+.cta:hover{background:#084733}
 .hero{padding:40px 0 8px;display:flex;gap:22px;align-items:center;flex-wrap:wrap}
-.avatar{width:84px;height:84px;border-radius:999px;border:3px solid #1f2430;object-fit:cover}
-h1{font-size:30px;line-height:1.15;margin:0 0 6px;color:#fff;letter-spacing:-0.5px}
-.sub{color:#9ca3af;font-size:15px;max-width:680px}
-.otw{display:inline-flex;align-items:center;gap:8px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#6ee7b7;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;margin-top:10px}
-.dot{width:8px;height:8px;border-radius:999px;background:#34d399;display:inline-block}
+.avatar{width:84px;height:84px;border-radius:999px;border:3px solid #dde5df;object-fit:cover}
+h1{font-size:30px;line-height:1.15;margin:0 0 6px;color:#112825;letter-spacing:-0.5px}
+.sub{color:#536561;font-size:15px;max-width:680px}
+.otw{display:inline-flex;align-items:center;gap:8px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#10654b;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;margin-top:10px}
+.dot{width:8px;height:8px;border-radius:999px;background:#10654b;display:inline-block}
 .stats{display:flex;gap:22px;margin:20px 0 8px;flex-wrap:wrap}
-.stat{font-size:13px;color:#9ca3af}
-.stat b{display:block;color:#fff;font-size:22px;font-weight:700}
-section{padding:26px 0;border-top:1px solid #15181f}
-h2{font-size:20px;color:#fff;margin:0 0 14px}
-.issue{border:1px solid #1f2430;border-radius:12px;padding:16px 18px;margin-bottom:12px;background:#0e1016}
-.issue .repo{font-size:12px;color:#8b93a3;font-family:ui-monospace,monospace}
-.issue h3{font-size:16px;margin:6px 0 8px;color:#fff}
-.meta{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#6b7280;align-items:center}
-.impact{color:#34d399;font-weight:700}
-.bigcta{background:linear-gradient(135deg,#0e2a20,#0e1016);border:1px solid #14532d;border-radius:16px;padding:28px;text-align:center;margin-top:8px}
+.stat{font-size:13px;color:#536561}
+.stat b{display:block;color:#112825;font-size:22px;font-weight:700}
+section{padding:26px 0;border-top:1px solid #dde5df}
+h2{font-size:20px;color:#112825;margin:0 0 14px}
+.issue{border:1px solid #dde5df;border-radius:12px;padding:16px 18px;margin-bottom:12px;background:#fff}
+.issue .repo{font-size:12px;color:#536561;font-family:ui-monospace,monospace}
+.issue h3{font-size:16px;margin:6px 0 8px;color:#112825}
+.meta{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#536561;align-items:center}
+.impact{color:#10654b;font-weight:700}
+.bigcta{background:linear-gradient(135deg,#e2f5e8,#fff);border:1px solid #14532d;border-radius:16px;padding:28px;text-align:center;margin-top:8px}
 .bigcta h2{margin-bottom:8px}
-.bigcta p{color:#9ca3af;margin:0 0 18px}
-footer{border-top:1px solid #15181f;padding:28px 0;color:#6b7280;font-size:12px;text-align:center}
+.bigcta p{color:#536561;margin:0 0 18px}
+footer{border-top:1px solid #dde5df;padding:28px 0;color:#536561;font-size:12px;text-align:center}
 `;
 
 function head({ title, description, canonical, jsonld }) {
@@ -128,14 +129,14 @@ const siteHeader = `<header class="site"><div class="wrap">
 <a class="cta" href="${SITE}/login">Sign up free</a>
 </nav></div></header>`;
 
-const siteFooter = `<footer><div class="wrap">© ${new Date().getFullYear()} FirstIssue.dev · Cryptographically verified open source contributions.</div></footer>`;
+const siteFooter = `<footer><div class="wrap">© ${new Date().getFullYear()} FirstIssue.dev · Impact v1 · Up to 100 points per proof</div></footer>`;
 
-function renderProfilePage(profile, attestations) {
+export function renderProfilePage(profile, attestations) {
   const username = profile.github_username;
   const name = profile.name || username;
   const canonical = `${SITE}/u/${username}`;
   const prCount = attestations.length;
-  const totalImpact = attestations.reduce((n, a) => n + (a.impact_score || 0), 0);
+  const totalImpact = totalImpactPoints(attestations);
 
   const langCounts = {};
   for (const a of attestations) {
@@ -145,7 +146,7 @@ function renderProfilePage(profile, attestations) {
   const topLanguages = Object.entries(langCounts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([l]) => l);
 
   const title = `${name} — Open Source Proof of Work | FirstIssue.dev`;
-  const description = `${name} (@${username}) has ${prCount} verified merged pull request${prCount === 1 ? "" : "s"} and ${totalImpact} total impact${topLanguages.length ? ` across ${topLanguages.join(", ")}` : ""}. Cryptographically verified open source contributions.`;
+  const description = `${name} (@${username}) has ${prCount} merged pull request proof${prCount === 1 ? "" : "s"} and ${totalImpact} impact points${topLanguages.length ? ` across ${topLanguages.join(", ")}` : ""} on FirstIssue.dev.`;
 
   const jsonld = [
     {
@@ -177,7 +178,7 @@ function renderProfilePage(profile, attestations) {
       (a) => `<article class="issue">
 <div class="repo">${esc(a.repo_name)} #${esc(String(a.pr_number))}</div>
 <h3>${esc(a.pr_title || "(untitled)")}</h3>
-<div class="meta"><span class="impact">+${a.impact_score || 0} impact</span>${a.primary_language ? `<span>${esc(a.primary_language)}</span>` : ""}${a.merged_at ? `<span>merged ${esc(niceDate(a.merged_at))}</span>` : ""}</div>
+<div class="meta"><span class="impact">+${impactPoints(a.impact_score)} impact</span>${a.primary_language ? `<span>${esc(a.primary_language)}</span>` : ""}${a.merged_at ? `<span>merged ${esc(niceDate(a.merged_at))}</span>` : ""}</div>
 </article>`
     )
     .join("\n");
@@ -198,7 +199,7 @@ ${otw}
 </div>
 </div>
 <div class="stats">
-<div class="stat"><b>${prCount}</b> merged PRs</div>
+<div class="stat"><b>${prCount}</b> PR proofs</div>
 <div class="stat"><b>${totalImpact}</b> total impact</div>
 ${topLanguages.length ? `<div class="stat"><b>${esc(topLanguages[0])}</b> top language</div>` : ""}
 </div>
