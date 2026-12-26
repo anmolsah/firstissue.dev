@@ -482,5 +482,49 @@
     "diff": "+7 / -1 lines",
     "joinedAt": "2026-12-26",
     "branch": "left"
+  },
+  {
+    "id": "45",
+    "name": "harsh-h4x",
+    "github": "harsh-h4x",
+    "avatar": "https://github.com/harsh-h4x.png?size=150",
+    "role": "Contributor",
+    "message": "PR #182: docs: guide a draft PR through review with GitHub CLI",
+    "diff": "+120 / -0 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "right"
+  },
+  {
+    "id": "46",
+    "name": "Anushka Geeta Singh",
+    "github": "anushkasingh-commits",
+    "avatar": "https://github.com/anushkasingh-commits.png?size=150",
+    "role": "Contributor",
+    "message": "PR #183: fix(TermsPage): respect reduced motion and set aria-current on TOC (#158)",
+    "diff": "+3 / -1 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "left"
+  },
+  {
+    "id": "47",
+    "name": "KTK",
+    "github": "Kartikey22196",
+    "avatar": "https://github.com/Kartikey22196.png?size=150",
+    "role": "Contributor",
+    "message": "PR #184: fix: label the credential ID on verified badges",
+    "diff": "+1 / -1 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "left"
+  },
+  {
+    "id": "48",
+    "name": "MFTTT11",
+    "github": "MFTTT11",
+    "avatar": "https://github.com/MFTTT11.png?size=150",
+    "role": "Contributor",
+    "message": "PR #185: fix(badges): show local fallback when badge artwork fails to load",
+    "diff": "+23 / -9 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "left"
   }
 ]

@@ -19,13 +19,17 @@ function MemberCollection({ userId }) {
     error={error} retry={retry} />;
 }
 
+const RARITIES = [...new Set(ALL_BADGES.map((badge) => badge.rarity))];
+
 function BadgeCollection({ earned, error, retry }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All badges");
+  const [rarity, setRarity] = useState("all");
   const known = Boolean(earned);
   const matches = ALL_BADGES.filter(
     (b) =>
       b.name.toLowerCase().includes(search.toLowerCase().trim()) &&
+      (rarity === "all" || b.rarity === rarity) &&
       (!known ||
         filter === "All badges" ||
         earned.has(b.id) === (filter === "Earned")),
@@ -70,6 +74,21 @@ function BadgeCollection({ earned, error, retry }) {
             ))}
           </div>
         )}
+        <label className="flex items-center gap-2 text-sm font-semibold text-subtle">
+          Rarity
+          <select
+            value={rarity}
+            onChange={(e) => setRarity(e.target.value)}
+            className="bg-surface border border-line rounded-xl px-4 py-3 text-sm font-normal text-ink"
+          >
+            <option value="all">All</option>
+            {RARITIES.map((value) => (
+              <option key={value} value={value}>
+                {getBadgeRarityInfo(value).label}
+              </option>
+            ))}
+          </select>
+        </label>
         <input
           aria-label="Search badges"
           type="search"
@@ -85,6 +104,11 @@ function BadgeCollection({ earned, error, retry }) {
           <button type="button" className="text-action underline" onClick={() => retry()}>Retry</button>
         </p>
       )}
+      <p role="status" className="mb-4 text-sm text-muted">
+        {matches.length
+          ? `${matches.length} ${matches.length === 1 ? "badge" : "badges"}`
+          : "No badges match this filter."}
+      </p>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {matches.map((item) => (
           <BadgeCard
@@ -94,7 +118,6 @@ function BadgeCollection({ earned, error, retry }) {
           />
         ))}
       </div>
-      {!matches.length && <p role="status">No badges match this filter.</p>}
     </main>
   );
 }
