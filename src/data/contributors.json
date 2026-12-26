@@ -438,5 +438,16 @@
     "diff": "+52 / -2 lines",
     "joinedAt": "2026-12-25",
     "branch": "left"
+  },
+  {
+    "id": "41",
+    "name": "Blazze",
+    "github": "blazze-dev",
+    "avatar": "https://github.com/blazze-dev.png?size=150",
+    "role": "Contributor",
+    "message": "PR #130: fix: close the mobile menu with Escape wherever the focus is",
+    "diff": "+17 / -10 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "left"
   }
 ]

@@ -83,6 +83,7 @@ Thank you to everyone who has contributed code, documentation, and ideas to Firs
   <a href="https://github.com/KaranDev316"><img src="https://github.com/KaranDev316.png?size=96" width="48" height="48" alt="@KaranDev316" title="@KaranDev316"></a>
   <a href="https://github.com/pedro-joaquim244"><img src="https://github.com/pedro-joaquim244.png?size=96" width="48" height="48" alt="@pedro-joaquim244" title="@pedro-joaquim244"></a>
   <a href="https://github.com/jay23606"><img src="https://github.com/jay23606.png?size=96" width="48" height="48" alt="@jay23606" title="@jay23606"></a>
+  <a href="https://github.com/blazze-dev"><img src="https://github.com/blazze-dev.png?size=96" width="48" height="48" alt="@blazze-dev" title="@blazze-dev"></a>
 </p>
 <!-- contributors:end -->
 
