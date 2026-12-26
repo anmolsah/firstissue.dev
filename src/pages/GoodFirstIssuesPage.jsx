@@ -63,7 +63,7 @@ function IssueList({ lang, issues, date }) {
           Browse freely. Sign in to open an issue in FirstIssue.dev and track your pull request.
         </p>
       )}
-      {issues.length > 0 && (
+      {issues.length > 0 ? (
         <div className="divide-y divide-line border border-line rounded-[10px] bg-surface">
           {issues.map(issue => (
             <article key={issue.id} id={`issue-${issue.id}`} className="scroll-mt-20 flex gap-3 p-4 sm:p-5 hover:bg-wash transition-colors">
@@ -85,6 +85,10 @@ function IssueList({ lang, issues, date }) {
             </article>
           ))}
         </div>
+      ) : (
+        <p className="border border-line rounded-[10px] bg-surface p-5 text-sm text-subtle">
+          No matching open {lang.name} issues are included in this snapshot right now. Browse live issues using the link below.
+        </p>
       )}
       <Link to={"/explore?" + query} rel="nofollow"
         className="mt-3 inline-flex items-center gap-2 bg-action text-on-action hover:bg-action-hover rounded-[10px] px-4 py-3 font-semibold text-sm">
