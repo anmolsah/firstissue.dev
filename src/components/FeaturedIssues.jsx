@@ -18,6 +18,7 @@ const popular = Object.keys(colors).map((slug) =>
 export default function FeaturedIssues() {
   const [snapshot, setSnapshot] = useState(fallback);
   const [slug, setSlug] = useState("");
+  const [failedAvatars, setFailedAvatars] = useState(() => new Set());
   useEffect(() => {
     const abort = new AbortController();
     // Vite serves the latest SEO build under /dist during development.
@@ -94,25 +95,42 @@ export default function FeaturedIssues() {
         })}
       </div>
       <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {results.map((issue) => (
+        {results.map((issue) => {
+          const owner = issue.repo.split("/")[0] || "";
+          const avatarSrc = "https://github.com/" + owner + ".png?size=72";
+          const avatarFailed = failedAvatars.has(avatarSrc);
+          return (
           <li key={issue.id} className="min-w-0">
             <Link
               to={issuePath(issue)}
               className="issue-tile group flex flex-col h-full p-5 sm:p-6 gap-5"
             >
               <div className="flex gap-3 items-center min-w-0">
-                <img
-                  loading="lazy"
-                  alt=""
-                  width="36"
-                  height="36"
-                  className="rounded-lg shrink-0 bg-tint"
-                  src={
-                    "https://github.com/" +
-                    issue.repo.split("/")[0] +
-                    ".png?size=72"
-                  }
-                />
+                {avatarFailed ? (
+                  <span
+                    aria-hidden="true"
+                    className="w-9 h-9 rounded-lg shrink-0 bg-tint text-subtle font-semibold text-xs inline-flex items-center justify-center uppercase select-none"
+                  >
+                    {owner.slice(0, 2) || "?"}
+                  </span>
+                ) : (
+                  <img
+                    loading="lazy"
+                    alt=""
+                    width="36"
+                    height="36"
+                    className="rounded-lg shrink-0 bg-tint"
+                    src={avatarSrc}
+                    onError={() =>
+                      setFailedAvatars((prev) => {
+                        if (prev.has(avatarSrc)) return prev;
+                        const next = new Set(prev);
+                        next.add(avatarSrc);
+                        return next;
+                      })
+                    }
+                  />
+                )}
                 <span
                   className="font-semibold text-sm truncate"
                   title={issue.repo}
@@ -155,7 +173,8 @@ export default function FeaturedIssues() {
               </div>
             </Link>
           </li>
-        ))}
+          );
+        })}
       </ul>
       <div className="flex flex-wrap items-center justify-between mt-6 gap-4">
         <a
