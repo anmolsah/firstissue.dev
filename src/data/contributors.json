@@ -526,5 +526,16 @@
     "diff": "+23 / -9 lines",
     "joinedAt": "2026-12-26",
     "branch": "left"
+  },
+  {
+    "id": "49",
+    "name": "Mahdere",
+    "github": "Mahdere2",
+    "avatar": "https://github.com/Mahdere2.png?size=150",
+    "role": "Contributor",
+    "message": "PR #108: Keep keyboard focus in the active badge dialog and return it on close",
+    "diff": "+86 / -45 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "center"
   }
 ]
