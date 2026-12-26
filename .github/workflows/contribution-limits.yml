@@ -1,0 +1,112 @@
+name: Contribution reminders
+
+# Use only the default branch workflow and GitHub metadata. Never check out PR code here.
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  pull-requests: read
+  issues: write
+
+concurrency:
+  group: contribution-reminder-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    if: github.event.pull_request.user.type == 'User'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check the author's earlier PRs
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        continue-on-error: true
+        with:
+          script: |
+            const { owner, repo } = context.repo
+            const { pull_request: pr, repository } = context.payload
+            const marker = '<!-- firstissue-contribution-reminder -->'
+            const firstOnly = 'first-timers-only'
+            const capped = ['good first issue', 'beginner friendly']
+
+            // Use GitHub's actual closing links. A passing mention of an issue doesn't count.
+            async function readPR(number) {
+              const data = await github.graphql(`
+                query($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    pullRequest(number: $number) {
+                      state
+                      labels(first: 50) { nodes { name } }
+                      closingIssuesReferences(first: 10) {
+                        nodes {
+                          repository { nameWithOwner }
+                          labels(first: 50) { nodes { name } }
+                        }
+                      }
+                    }
+                  }
+                }`, { owner, repo, number })
+              const pull = data.repository.pullRequest
+              const issues = pull.closingIssuesReferences.nodes.filter(
+                issue => issue.repository.nameWithOwner === repository.full_name
+              )
+              const labels = new Set([pull, ...issues].flatMap(
+                item => item.labels.nodes.map(label => label.name.toLowerCase())
+              ))
+              return { open: pull.state === 'OPEN', labels }
+            }
+
+            const current = await readPR(pr.number)
+            if (!current.open) return
+            const reserved = current.labels.has(firstOnly)
+            const limits = capped.filter(label => current.labels.has(label))
+            if (!reserved && !limits.length) return
+
+            const issues = github.rest.issues
+            const earlier = new Set()
+            const counts = new Map(limits.map(label => [label, 0]))
+            // Numbers establish opening order even if multiple runs start at the same time.
+            history: for await (const page of github.paginate.iterator(issues.listForRepo, {
+              owner, repo, creator: pr.user.login, state: reserved ? 'all' : 'open', per_page: 100
+            })) {
+              for (const item of page.data) {
+                if (!item.pull_request || item.user?.id !== pr.user.id ||
+                    item.number >= pr.number || earlier.has(item.number)) continue
+                earlier.add(item.number)
+                if (reserved) break history
+                const previous = await readPR(item.number)
+                if (!previous.open) continue
+                for (const label of limits) {
+                  if (previous.labels.has(label)) counts.set(label, counts.get(label) + 1)
+                }
+                if (limits.every(label => counts.get(label) >= 2)) break history
+              }
+            }
+
+            const full = limits.filter(label => counts.get(label) >= 2)
+            let reminder
+            if (reserved && earlier.size) {
+              reminder = 'We save `first-timers-only` issues for someone opening their very first PR here. ' +
+                'Since you already have an earlier PR, please leave this issue for a newcomer. ' +
+                'We’d love your help on a `good first issue`, `beginner friendly` or `help wanted` task.'
+            } else if (full.length) {
+              const names = full.map(label => '`' + label + '`').join(' and ')
+              reminder = 'To give everyone a chance, we ask contributors to keep at most two PRs open per beginner label. ' +
+                'It looks like you already have at least two open for ' + names + ', including any drafts. ' +
+                'Please focus on finishing those before taking another issue with the same label.'
+            } else {
+              return
+            }
+
+            const target = { owner, repo, issue_number: pr.number }
+            for await (const page of github.paginate.iterator(issues.listComments, { ...target, per_page: 100 })) {
+              if (page.data.some(c => c.user?.login === 'github-actions[bot]' && c.body?.includes(marker))) return
+            }
+            const guide = repository.html_url + '/blob/' + repository.default_branch + '/docs/CONTRIBUTING.md#contribution-limits'
+            const body = [
+              marker, 'Thanks for taking the time to contribute to FirstIssue.dev!', reminder,
+              'This is a friendly reminder. Your PR stays open for maintainer review. ' +
+              'If we missed something, please reply here. [Read the contribution limits](' + guide + ').'
+            ].join('\n\n')
+            await issues.createComment({ ...target, body })

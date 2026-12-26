@@ -11,6 +11,7 @@ This project is built to help students find their first open source contribution
 - [Getting Started](#getting-started)
 - [Development Setup](#development-setup)
 - [Project Structure](#project-structure)
+- [Contribution limits](#contribution-limits)
 - [Making Your First Contribution](#making-your-first-contribution)
 - [Pull Request Guidelines](#pull-request-guidelines)
 - [Style Guide](#style-guide)
@@ -131,13 +132,32 @@ firstissue.dev/
 └── tailwind.config.js
 ```
 
+## Contribution limits
+
+We want more people to get a chance to contribute and enough time to review each PR carefully. Before starting, check the issue for an assignee or an existing PR and leave a comment describing your approach.
+
+| Issue label | Who can contribute | Limit per person |
+| --- | --- | --- |
+| `first-timers-only` | Someone opening their first PR to FirstIssue.dev | One first PR, including a draft |
+| `good first issue` | Everyone | Two open PRs |
+| `beginner friendly` | Everyone | Two open PRs |
+| `help wanted` | Everyone, including experienced contributors | No fixed limit |
+
+The two open-PR limits are separate. For example, if you have two `good first issue` PRs open, you can still work on a `beginner friendly` issue. Drafts count. A merged or closed PR frees up a slot. A PR with both labels counts once toward each limit.
+
+We reserve `first-timers-only` for your first PR here, even if GitHub still shows a first-time contributor badge on later PRs. If you need to revise your first submission, push changes to the same branch.
+
+Link the issue in your PR description with `Closes #123`, replacing `123` with the issue number. The reminder checks labels on the PR and the FirstIssue.dev issues it will close.
+
+**Only newly opened PRs receive reminders.** Existing PRs stay open and count toward your active totals. Updating, reopening or marking a draft ready for review does not trigger a reminder. If you receive one, please finish an open PR before picking up another issue, or ask a maintainer if the count looks wrong. The reminder never closes a PR or blocks a merge.
+
 ## Making Your First Contribution
 
 ### Step 1: Find an Issue
 
-- Look for issues labeled `good first issue` or `first-timers-only`
-- Read the issue description carefully
-- Comment "I'd like to work on this" to claim it
+- Look for issues labeled `good first issue` or `first-timers-only`.
+- Read the issue description and check the [contribution limits](#contribution-limits).
+- If nobody is working on it, leave a comment explaining what you plan to do.
 
 ### Step 2: Create a Branch
 
