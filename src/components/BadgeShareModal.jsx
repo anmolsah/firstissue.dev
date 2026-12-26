@@ -1,9 +1,56 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { X, Download, Share2, Twitter, Linkedin, Facebook, Link as LinkIcon, Check } from 'lucide-react';
 import { TwitterShareButton, LinkedinShareButton, FacebookShareButton } from 'react-share';
 import { downloadBadgePng } from '../utils/downloadBadge';
 import { ownerCredential, verificationUrl, isVerificationId } from '../services/badgeCredentials';
 import BadgeImage from './BadgeImage';
+
+// Native modal dialogs keep only the top layer interactive, even across a portal.
+export function BadgeDialog({ children, className, onDismiss, ...props }) {
+  const ref = useRef(null);
+
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    // Browsers can otherwise focus the scrolling panel before its close button.
+    dialog.querySelector('button').focus({ preventScroll: true });
+    return () => {
+      dialog.close();
+      if (document.activeElement === document.body && trigger?.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
+  function wrapTab(event) {
+    const dialog = event.currentTarget;
+    if (event.key !== 'Tab' || !dialog.contains(event.target)) return;
+    const controls = dialog.querySelectorAll('button:enabled, a[href]');
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (event.target.tabIndex < 0 || event.target === (event.shiftKey ? first : last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  }
+
+  return (
+    <dialog
+      {...props}
+      ref={ref}
+      className={`m-0 h-full w-full max-h-none max-w-none border-0 text-inherit backdrop:bg-transparent ${className}`}
+      onKeyDown={wrapTab}
+      onCancel={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onDismiss();
+      }}
+    >
+      {children}
+    </dialog>
+  );
+}
 
 const BadgeShareModal = ({ badge, onClose, credential }) => {
   const [copiedLink, setCopiedLink] = useState(false);
@@ -13,17 +60,6 @@ const BadgeShareModal = ({ badge, onClose, credential }) => {
 
   const [error, setError] = useState('');
   const [revoking, setRevoking] = useState(false);
-
-  useEffect(() => {
-    function escape(event) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
-    }
-    document.addEventListener('keydown', escape, true);
-    return () => document.removeEventListener('keydown', escape, true);
-  }, [onClose]);
 
   if (!credential?.earned || credential.badge_id !== badge.id ||
       !isVerificationId(credential.verification_id) || !credential.username) return null;
@@ -108,17 +144,15 @@ const BadgeShareModal = ({ badge, onClose, credential }) => {
   };
 
   return (
-    <div
+    <BadgeDialog
       className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
+      onDismiss={onClose}
       aria-labelledby="share-badge-modal-title"
     >
       <div className="relative w-full max-w-xl bg-surface rounded-[10px] border border-line overflow-hidden my-auto max-h-[90vh] overflow-y-auto shadow-2xl">
         <button
           type="button"
           onClick={onClose}
-          autoFocus
           aria-label="Close share dialog"
           className="absolute top-4 right-4 p-1.5 text-subtle hover:text-ink hover:bg-wash rounded-[10px] transition-colors z-10"
         >
@@ -310,7 +344,7 @@ const BadgeShareModal = ({ badge, onClose, credential }) => {
           </button>
         </div>
       </div>
-    </div>
+    </BadgeDialog>
   );
 };
 

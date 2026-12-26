@@ -1,47 +1,35 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { useEffect } from 'react';
 import { X, Calendar, CheckCircle, Lock } from 'lucide-react';
 import { getBadgeRarityInfo } from '../utils/badgeSystem';
 import BadgeActions from './BadgeActions';
+import { BadgeDialog } from './BadgeShareModal';
 
 const BadgeModal = ({ badge, earned, onClose }) => {
-  const rarityInfo = getBadgeRarityInfo(badge.rarity);
-
-  const handleClose = useCallback(() => {
-    onClose();
-  }, [onClose]);
-
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) handleClose();
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [handleClose]);
-
-  useEffect(() => {
+    const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
+    return () => { document.body.style.overflow = previous; };
   }, []);
 
   if (!badge) return null;
+  const rarityInfo = getBadgeRarityInfo(badge.rarity);
 
   return (
-      <div
+      <BadgeDialog
         className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) handleClose();
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose();
         }}
-        role="dialog"
-        aria-modal="true"
+        onDismiss={onClose}
         aria-label={`${badge.name} badge details`}
       >
         <div
           className="relative w-full max-w-md bg-surface rounded-[10px] border border-line overflow-hidden max-h-[90vh] overflow-y-auto shadow-2xl"
-          onClick={(e) => e.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
         >
           <button
             type="button"
-            onClick={handleClose}
+            onClick={onClose}
             className="absolute top-4 right-4 p-1.5 text-subtle hover:text-ink hover:bg-wash rounded-[10px] transition-colors z-10"
             aria-label="Close badge details"
           >
@@ -117,7 +105,7 @@ const BadgeModal = ({ badge, earned, onClose }) => {
             </div>
           </div>
         </div>
-      </div>
+      </BadgeDialog>
   );
 };
 
