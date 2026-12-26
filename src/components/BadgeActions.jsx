@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { ownerCredential } from '../services/badgeCredentials';
+import { useQueryClient } from '@tanstack/react-query';
+import { badgeSummaryKey, ownerCredential } from '../services/badgeCredentials';
 import BadgeShareModal from './BadgeShareModal';
 
 export default function BadgeActions({ badge, profile = false }) {
@@ -16,10 +17,11 @@ export default function BadgeActions({ badge, profile = false }) {
       </Link>
     );
   }
-  return <OwnerActions key={user.id + badge.id} badge={badge} profile={profile} />;
+  return <OwnerActions key={user.id + badge.id} userId={user.id} badge={badge} profile={profile} />;
 }
 
-function OwnerActions({ badge, profile }) {
+function OwnerActions({ badge, profile, userId }) {
+  const queryClient = useQueryClient();
   const [status, setStatus] = useState(null);
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -41,6 +43,7 @@ function OwnerActions({ badge, profile }) {
     setStatus(null);
     setError('');
     setRefresh(n => n + 1);
+    queryClient.invalidateQueries({ queryKey: badgeSummaryKey(userId) });
   }
 
   async function startSharing() {

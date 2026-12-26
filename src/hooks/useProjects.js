@@ -1,3 +1,4 @@
+import { badgeSummaryKey } from "../services/badgeCredentials";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { normalizeExternalHttpUrl } from "../utils/socialLinks";
@@ -119,6 +120,7 @@ export function useCreateProject() {
     },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: projectKeys.user(variables.userId) });
+      queryClient.invalidateQueries({ queryKey: badgeSummaryKey(variables.userId) });
       queryClient.invalidateQueries({ queryKey: ["publicProfile"] });
     },
   });
@@ -188,6 +190,7 @@ export function useUpdateProject() {
     },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: projectKeys.user(variables.userId) });
+      queryClient.invalidateQueries({ queryKey: badgeSummaryKey(variables.userId) });
       queryClient.invalidateQueries({ queryKey: ["publicProfile"] });
     },
   });
@@ -223,6 +226,7 @@ export function useDeleteProject() {
     },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: projectKeys.user(variables.userId) });
+      queryClient.invalidateQueries({ queryKey: badgeSummaryKey(variables.userId) });
       queryClient.invalidateQueries({ queryKey: ["publicProfile"] });
     },
   });

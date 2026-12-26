@@ -1,3 +1,4 @@
+import { scoreMergedPR } from "../_shared/impactScore.js";
 import { storedGitHubToken } from "../_shared/githubConnection.ts";
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createAdminClient, createUserClient } from "../_shared/supabaseClient.ts";
@@ -269,11 +270,6 @@ serve(async (req: Request) => {
     const additions = prData.additions || 0;
     const deletions = prData.deletions || 0;
     const changed_files = prData.changed_files || 0;
-    const comments = prData.comments || 0;
-    const reviewComments = prData.review_comments || 0;
-    
-    let baseScore = 10 + Math.floor(additions / 10) + Math.floor(deletions / 20) + ((comments + reviewComments) * 5);
-    baseScore = Math.min(baseScore, 100);
 
     const repoRes = await fetch(`${GITHUB_API_BASE}/repos/${owner}/${repo}`, { headers: ghHeaders });
     let repoStars = 0;
@@ -285,12 +281,7 @@ serve(async (req: Request) => {
       primaryLanguage = repoData.language || "Unknown";
     }
 
-    let bonus = 0;
-    if (repoStars > 10000) bonus = 50;
-    else if (repoStars > 1000) bonus = 30;
-    else if (repoStars > 100) bonus = 10;
-
-    const totalImpactScore = baseScore + bonus;
+    const totalImpactScore = scoreMergedPR(prData, repoStars);
 
     const timestampStr = new Date().toISOString();
     const encoder = new TextEncoder();

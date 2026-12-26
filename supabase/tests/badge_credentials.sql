@@ -19,6 +19,9 @@ declare
 begin
   badge := public.my_badge_credential('first-merge');
   assert (badge->>'earned')::boolean and badge->>'verification_id' is null;
+  assert public.my_badge_summary() ? 'first-merge';
+  assert public.my_badge_summary()->'first-merge' = 'null'::jsonb;
+  assert not (public.my_badge_summary() ? 'pow-1');
   assert not (public.my_badge_credential('merge-master-5')->>'earned')::boolean;
   assert not (public.my_badge_credential('pow-1')->>'earned')::boolean;
   begin
@@ -32,6 +35,8 @@ begin
   badge := public.my_badge_credential('first-merge','issue');
   link := (badge->>'verification_id')::uuid;
   assert link is not null and badge->>'username' = 'alice';
+  assert public.my_badge_summary()->>'first-merge' = badge->>'issued_at';
+  assert position(link::text in public.my_badge_summary()::text) = 0;
   assert public.my_badge_credential('first-merge','issue') = badge;
   assert public.my_badge_credential('first-merge','download',link) = badge;
   perform set_config('test.link',link::text,true);
@@ -46,6 +51,10 @@ begin
   assert badge->>'username' = 'alice' and badge->>'badge_id' = 'first-merge';
   assert badge - 'username' - 'badge_id' - 'issued_at' = '{}'::jsonb;
   assert public.verify_badge_credential(gen_random_uuid()) is null;
+  begin
+    perform public.my_badge_summary();
+    raise exception 'Anonymous summary allowed';
+  exception when insufficient_privilege then null; end;
   begin
     perform * from public.badge_credentials;
     raise exception 'Anonymous list allowed';
@@ -63,6 +72,7 @@ declare
   link uuid := current_setting('test.link')::uuid;
 begin
   assert not (public.my_badge_credential('first-merge')->>'earned')::boolean;
+  assert not (public.my_badge_summary() ? 'first-merge');
   begin
     perform public.my_badge_credential('first-merge','issue');
     raise exception 'Unearned credential';
@@ -82,6 +92,7 @@ declare
 begin
   assert (public.my_badge_credential('first-merge','revoke',link)->>'revoked')::boolean;
   assert public.verify_badge_credential(link) is null;
+  assert public.my_badge_summary()->'first-merge' = 'null'::jsonb;
   assert public.my_badge_credential('first-merge','issue')->>'verification_id' <> link::text;
   begin
     perform public.my_badge_credential('first-merge','download',link);
@@ -97,8 +108,16 @@ insert into public.badge_activity
     from generate_series(101,105) n;
 insert into public.user_attestations(user_id,repo_name,pr_number) values
   (auth.uid(),'org/unmatched',99);
+insert into public.badge_activity
+  select auth.uid(),'123','org/undated',n,null,null,null from generate_series(1,7) n;
+insert into public.user_projects(user_id, live_url, tech_stack)
+  select auth.uid(),'https://same.example.org',array['JS'] from generate_series(1,5);
+insert into public.user_projects(user_id, live_url, tech_stack) values
+  (auth.uid(),'https://empty.example.org',array[' ']), (auth.uid(),'invalid',array['JS']);
 do $$
 begin
+  assert not (public.my_badge_summary() ?| array['pow-1','streak-7','project-5','merge-master-5']);
+  assert public.my_badge_summary() ? 'project-1';
   assert not (public.my_badge_credential('merge-master-5')->>'earned')::boolean;
   assert not (public.my_badge_credential('pow-1')->>'earned')::boolean;
 end $$;
@@ -124,6 +143,8 @@ begin
     'streak-7','streak-30','perfect-score','early-adopter','pow-1','pow-10','pow-20',
     'project-1','project-5','firstmate-mentor'
   ] loop
+    assert public.my_badge_summary() ? slug, slug;
+    assert (public.my_badge_credential(slug)->>'earned')::boolean, slug;
     badge := public.my_badge_credential(slug, 'issue');
     assert (badge->>'verification_id')::uuid <> all(seen), slug;
     seen := array_append(seen, (badge->>'verification_id')::uuid);

@@ -1,3 +1,4 @@
+import { badgeSummaryKey } from "../services/badgeCredentials";
 import { Companion } from "../components/Valley";
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
@@ -588,6 +589,7 @@ const ChatWorkspace = () => {
 
     if (user?.id) {
       queryClient.invalidateQueries({ queryKey: taughtFirstMateKeys.user(user.id) });
+      queryClient.invalidateQueries({ queryKey: badgeSummaryKey(user.id) });
     }
   };
 

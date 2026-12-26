@@ -1087,15 +1087,16 @@ async function exploreSearch({
 // GitHub user, via GraphQL contributionsCollection across contributionYears.
 // Works for a logged-out visitor because it uses a SERVER token (GITHUB_API_TOKEN)
 // rather than the viewer's — numbers reflect PUBLIC contributions up to date.
-async function getContributionStats(username: string, token?: string) {
-  const cacheKey = `contribstats:v2:${username}`;
+async function getContributionStats(username: string) {
+  if (!/^[a-z0-9-]{1,39}$/i.test(username)) throw new Error('Invalid GitHub username');
+  const cacheKey = `contribstats:v3:${username}`;
   const cached = await redisGet(cacheKey);
   if (cached) {
     console.log(`[Cache Hit] Contribution stats for ${username}`);
     return cached;
   }
 
-  const ghToken = token || Deno.env.get("GITHUB_API_TOKEN");
+  const ghToken = Deno.env.get("GITHUB_API_TOKEN");
   if (!ghToken) throw new Error("No GitHub token available for contribution stats");
 
   const headers = {
@@ -1129,69 +1130,54 @@ async function getContributionStats(username: string, token?: string) {
   const cc = ghUser?.contributionsCollection;
   if (!cc) throw new Error("User not found or no contribution data");
 
-  const years: number[] = Array.isArray(cc.contributionYears)
-    ? cc.contributionYears.filter((y: unknown): y is number => typeof y === "number")
-    : [];
-
-  let totalContributions = cc.contributionCalendar?.totalContributions || 0;
-  let totalCommits = cc.totalCommitContributions || 0;
-  let totalPRs = cc.totalPullRequestContributions || 0;
-
-  // Step 2: Query every contribution year in a single aliased GraphQL request
-  if (years.length > 0) {
-    const now = new Date();
-    const currentYear = now.getUTCFullYear();
-    const nowIso = now.toISOString();
-
-    const yearSelections = years.map((yr) => {
-      const from = `${yr}-01-01T00:00:00Z`;
-      const to = yr >= currentYear ? nowIso : `${yr}-12-31T23:59:59Z`;
-      return `y${yr}: contributionsCollection(from:"${from}", to:"${to}"){
-        totalCommitContributions
-        totalPullRequestContributions
-        contributionCalendar{ totalContributions }
-      }`;
-    });
-
-    const allTimeQuery = `query($login:String!){
-      user(login:$login){
-        ${yearSelections.join("\n")}
-      }
-    }`;
-
-    const allTimeRes = await fetch(`${GITHUB_API_BASE}/graphql`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ query: allTimeQuery, variables: { login: username } }),
-    });
-
-    if (allTimeRes.ok) {
-      const allTimeJson = await allTimeRes.json();
-      const userData = allTimeJson?.data?.user;
-      if (userData) {
-        let sumContributions = 0;
-        let sumCommits = 0;
-        let sumPRs = 0;
-        for (const yr of years) {
-          const slice = userData[`y${yr}`];
-          if (!slice) continue;
-          sumContributions += slice.contributionCalendar?.totalContributions || 0;
-          sumCommits += slice.totalCommitContributions || 0;
-          sumPRs += slice.totalPullRequestContributions || 0;
-        }
-        totalContributions = sumContributions;
-        totalCommits = sumCommits;
-        totalPRs = sumPRs;
-      }
-    }
+  function totals(collection: any) {
+    const values = {
+      totalContributions: collection?.contributionCalendar?.totalContributions,
+      totalCommits: collection?.totalCommitContributions,
+      totalPRs: collection?.totalPullRequestContributions,
+    };
+    return Object.values(values).every(n => Number.isSafeInteger(n) && n >= 0) ? values : null;
   }
 
-  const stats = {
-    totalContributions,
-    totalCommits,
-    totalPRs,
-    bio: typeof ghUser?.bio === "string" ? ghUser.bio.trim() : "",
-  };
+  // The default collection covers the last year. Advertise all-time coverage
+  // only when every requested year has a complete, error-free response.
+  const recent = totals(cc);
+  if (!recent || json.errors?.length) throw new Error("Incomplete GitHub statistics");
+  const bio = typeof ghUser?.bio === "string" ? ghUser.bio.trim() : "";
+  const fallback = { ...recent, period: "last_year", bio };
+  const now = new Date();
+  const currentYear = now.getUTCFullYear();
+  const years: number[] = cc.contributionYears;
+  if (!Array.isArray(years) || !years.length || new Set(years).size !== years.length ||
+      years.some(year => !Number.isInteger(year) || year < 2008 || year > currentYear)) return fallback;
+
+  const selections = years.map(year => {
+    const to = year === currentYear ? now.toISOString() : `${year}-12-31T23:59:59Z`;
+    return `y${year}: contributionsCollection(from:"${year}-01-01T00:00:00Z", to:"${to}"){
+      totalCommitContributions
+      totalPullRequestContributions
+      contributionCalendar{ totalContributions }
+    }`;
+  });
+  const query = `query($login:String!){ user(login:$login){ ${selections.join("\n")} } }`;
+  const stats = { totalContributions: 0, totalCommits: 0, totalPRs: 0, period: "all_time", bio };
+  try {
+    const allTimeRes = await fetch(`${GITHUB_API_BASE}/graphql`, {
+      method: "POST", headers, body: JSON.stringify({ query, variables: { login: username } }),
+    });
+    if (!allTimeRes.ok) return fallback;
+    const result = await allTimeRes.json();
+    if (result.errors?.length) return fallback;
+    for (const year of years) {
+      const slice = totals(result.data?.user?.[`y${year}`]);
+      if (!slice) return fallback;
+      stats.totalContributions += slice.totalContributions;
+      stats.totalCommits += slice.totalCommits;
+      stats.totalPRs += slice.totalPRs;
+    }
+  } catch {
+    return fallback;
+  }
 
   // Cache 6h — contribution graph doesn't change minute-to-minute.
   await redisSet(cacheKey, stats, 21600);
@@ -1336,7 +1322,7 @@ serve(async (req: Request) => {
 
     if (action === "contributionStats") {
       if (!username) throw new Error("Missing username");
-      const stats = await getContributionStats(username, token);
+      const stats = await getContributionStats(username);
       return new Response(JSON.stringify({ stats }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

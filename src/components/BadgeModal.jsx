@@ -86,13 +86,13 @@ const BadgeModal = ({ badge, earned, onClose }) => {
               </div>
             </div>
 
-            {earned && badge.earnedAt && (
+            {earned && badge.issuedAt && (
               <div className="flex items-center gap-3 p-3 bg-positive/10 border border-positive/30 rounded-[10px]">
                 <Calendar className="w-4 h-4 text-positive shrink-0" />
                 <div>
-                  <p className="text-xs font-mono text-positive uppercase tracking-wider">Earned</p>
+                  <p className="text-xs font-mono text-positive uppercase tracking-wider">Credential issued</p>
                   <p className="text-xs text-ink mt-0.5 tabular-nums">
-                    {new Date(badge.earnedAt).toLocaleDateString('en-US', {
+                    {new Date(badge.issuedAt).toLocaleDateString('en-US', {
                       year: 'numeric', month: 'long', day: 'numeric'
                     })}
                   </p>
@@ -100,7 +100,7 @@ const BadgeModal = ({ badge, earned, onClose }) => {
               </div>
             )}
 
-            {!earned && (
+            {earned === false && (
               <div className="flex items-center gap-3 p-3 bg-well border border-hairline rounded-[10px]">
                 <Lock className="w-3.5 h-3.5 text-muted shrink-0" />
                 <p className="text-xs text-muted">
@@ -109,7 +109,7 @@ const BadgeModal = ({ badge, earned, onClose }) => {
               </div>
             )}
 
-            {earned && <BadgeActions badge={badge} profile />}
+            {earned !== false && <BadgeActions badge={badge} profile />}
 
             <div className="pt-3 border-t border-hairline flex items-center justify-between text-xs">
               <span className="text-muted font-mono uppercase">Issuer</span>

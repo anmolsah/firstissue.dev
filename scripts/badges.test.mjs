@@ -36,10 +36,10 @@ test("only the owner can generate a verified PNG and share link", async (t) => {
       h(Routes, null, h(Route, { path: "/badges/:badgeId?", element: h(Showcase) })))
   );
   const gallery = page("/badges");
-  const migration = await readFile("supabase/migrations/20261220_badge_credentials.sql", "utf8");
+  const migration = await readFile("supabase/migrations/20261227_badge_summary.sql", "utf8");
   const ids = new Set();
   for (const badge of ALL_BADGES) {
-    assert.ok(migration.includes(`when '${badge.id}' then`), badge.id);
+    assert.ok(migration.includes(`then '${badge.id}' end`), badge.id);
     assert.ok(!ids.has(badge.id), badge.id);
     ids.add(badge.id);
     const svg = await readFile("public" + badge.image, "utf8");
@@ -53,8 +53,29 @@ test("only the owner can generate a verified PNG and share link", async (t) => {
     assert.match(detail, /Sign in to check your badge/);
   }
 
-  const profile = renderToStaticMarkup(h(Section, { stats: { total: 1, merged: 1 } }));
+  const profile = renderToStaticMarkup(h(Section, { summary: { earnedBadges: [{ id: "first-merge" }] } }));
   assert.match(profile, /First Merge/);
+  assert.match(profile, /1 of 20 badges earned/);
+  const unknown = renderToStaticMarkup(h(Section, { summary: { earnedBadges: null, error: true } }));
+  assert.match(unknown, /Badge status unavailable/);
+  assert.doesNotMatch(unknown, /0 of 20|>Locked<|Next Milestone/);
+  const { fetchBadgeSummary } = await vite.ssrLoadModule("/src/services/badgeCredentials.js");
+  let requests = 0;
+  supabase.rpc = async name => {
+    requests++;
+    assert.equal(name, "my_badge_summary");
+    return { data: { "first-merge": null } };
+  };
+  assert.deepEqual(await fetchBadgeSummary(ALL_BADGES), { "first-merge": null });
+  assert.equal(requests, 1);
+  supabase.rpc = async () => ({ error: new Error("offline") });
+  await assert.rejects(fetchBadgeSummary(ALL_BADGES), /offline/);
+  supabase.rpc = async (name, args) => {
+    if (name === "my_badge_summary") return { error: { code: "PGRST202" } };
+    assert.equal(args.p_action, "status");
+    return { data: { username: "sample", badge_id: args.p_badge_id, earned: args.p_badge_id === "pow-1" } };
+  };
+  assert.deepEqual(await fetchBadgeSummary(ALL_BADGES), { "pow-1": null });
   assert.match(profile, />Earned /);
   assert.match(profile, />Locked</);
   const badge = ALL_BADGES.find((entry) => entry.id === "first-merge");

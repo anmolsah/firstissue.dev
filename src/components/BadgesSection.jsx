@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Award, Lock, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 import BadgeCard from './BadgeCard';
 import BadgeModal from './BadgeModal';
-import { BADGE_DEFINITIONS, checkEarnedBadges, getNextBadgeToUnlock } from '../utils/badgeSystem';
+import { ALL_BADGES } from '../utils/badgeSystem';
 
 const FILTER_TABS = [
   { key: 'all', label: 'All' },
@@ -10,31 +10,22 @@ const FILTER_TABS = [
   { key: 'locked', label: 'Locked' },
 ];
 
-const BadgesSection = ({ stats, contributions = [], attestations = [], projects = [] }) => {
-  const [selectedBadge, setSelectedBadge] = useState(null);
+const BadgesSection = ({ summary }) => {
+  const [selectedId, setSelectedId] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all');
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const earnedBadges = useMemo(
-    () => stats ? checkEarnedBadges(stats, contributions, attestations, projects) : [],
-    [stats, contributions, attestations, projects]
-  );
-
-  const allBadges = useMemo(() => Object.values(BADGE_DEFINITIONS), []);
-  const earnedBadgeIds = useMemo(() => earnedBadges.map((b) => b.id), [earnedBadges]);
-
-  const badgesWithStatus = useMemo(
-    () =>
-      allBadges.map((badge) => ({
-        ...badge,
-        earned: earnedBadgeIds.includes(badge.id),
-        earnedAt: earnedBadges.find((b) => b.id === badge.id)?.earnedAt,
-      })),
-    [allBadges, earnedBadgeIds, earnedBadges]
-  );
+  const { earnedBadges, error, retry } = summary;
+  const known = Boolean(earnedBadges);
+  const badgesWithStatus = useMemo(() => ALL_BADGES.map(badge => {
+    const award = earnedBadges?.find(b => b.id === badge.id);
+    return { ...badge, earned: earnedBadges ? Boolean(award) : undefined, issuedAt: award?.issuedAt };
+  }), [earnedBadges]);
+  const selectedBadge = badgesWithStatus.find(b => b.id === selectedId);
 
   const filteredBadges = useMemo(() => {
+    if (!known) return badgesWithStatus;
     switch (activeFilter) {
       case 'earned':
         return badgesWithStatus.filter((b) => b.earned);
@@ -46,22 +37,19 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
           ...badgesWithStatus.filter((b) => !b.earned),
         ];
     }
-  }, [badgesWithStatus, activeFilter]);
+  }, [badgesWithStatus, activeFilter, known]);
 
   const handleBadgeClick = (badge) => {
-    setSelectedBadge(badge);
+    setSelectedId(badge.id);
     setShowModal(true);
   };
 
-  const earnedCount = earnedBadges.length;
-  const totalCount = allBadges.length;
+  const earnedCount = earnedBadges?.length ?? 0;
+  const totalCount = ALL_BADGES.length;
   const completionPercentage =
     totalCount > 0 ? Math.round((earnedCount / totalCount) * 100) : 0;
 
-  const nextBadge = useMemo(
-    () => (stats ? getNextBadgeToUnlock(stats, contributions, attestations, projects) : null),
-    [stats, contributions, attestations, projects]
-  );
+  const nextBadge = badgesWithStatus.find(badge => badge.earned === false);
 
   return (
     <div className="bg-surface rounded-[10px] border border-hairline overflow-hidden">
@@ -76,13 +64,15 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
                 Achievements
               </h3>
               <p className="text-xs text-subtle mt-0.5 font-mono tabular-nums">
-                {earnedCount} of {totalCount} badges earned
+                {known ? earnedCount + ' of ' + totalCount + ' badges earned' : error ? (
+                  <>Badge status unavailable. <button type="button" className="underline" onClick={() => retry()}>Retry</button></>
+                ) : 'Checking your badges…'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <div className="relative w-12 h-12 shrink-0">
+            {known && <div className="relative w-12 h-12 shrink-0">
               <svg className="w-12 h-12 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
                 <circle
                   cx="28"
@@ -110,7 +100,7 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
                   {completionPercentage}%
                 </span>
               </div>
-            </div>
+            </div>}
 
             <button
               type="button"
@@ -152,7 +142,7 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
       {!isCollapsed && (
         <>
           <div className="px-3 sm:px-5 pt-3 pb-1 flex flex-wrap gap-1.5 border-b border-hairline bg-paper">
-            {FILTER_TABS.map((tab) => {
+            {known && FILTER_TABS.map((tab) => {
               const count =
                 tab.key === 'all'
                   ? totalCount
@@ -215,7 +205,7 @@ const BadgesSection = ({ stats, contributions = [], attestations = [], projects 
             )}
           </div>
 
-          {earnedCount === 0 && activeFilter === 'all' && (
+          {known && earnedCount === 0 && activeFilter === 'all' && (
             <div className="px-5 pb-5">
               <div className="p-4 bg-well rounded-[10px] border border-hairline text-center">
                 <Award className="w-5 h-5 text-action mx-auto mb-2" />

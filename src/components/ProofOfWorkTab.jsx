@@ -1,3 +1,4 @@
+import { IMPACT_DESCRIPTION, totalImpactPoints } from '../../supabase/functions/_shared/impactScore.js';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion as Motion } from 'framer-motion';
@@ -237,20 +238,17 @@ const ProofOfWorkTab = () => {
             <div className="text-[11px] font-mono text-muted uppercase tracking-wider mb-0.5 flex items-center gap-1.5">
               Total Impact
               <div className="relative group/tooltip">
-                <Info className="w-3.5 h-3.5 text-muted hover:text-ink cursor-help transition-colors" />
-                <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-tint border border-line rounded-[10px] shadow-2xl text-left opacity-0 invisible group-hover/tooltip:opacity-100 group-hover/tooltip:visible transition-all duration-200 z-50 pointer-events-none">
+                <Info tabIndex={0} aria-label={IMPACT_DESCRIPTION} className="w-3.5 h-3.5 text-muted hover:text-ink cursor-help transition-colors" />
+                <div className="absolute bottom-full right-0 mb-2 w-64 p-3 bg-tint border border-line rounded-[10px] shadow-2xl text-left opacity-0 invisible group-hover/tooltip:opacity-100 group-hover/tooltip:visible group-focus-within/tooltip:opacity-100 group-focus-within/tooltip:visible transition-all duration-200 z-50 pointer-events-none">
                   <p className="text-xs text-subtle leading-relaxed normal-case font-sans">
                     <span className="font-semibold text-ink">Impact Score</span>{' '}
-                    measures pull request scope from diff lines, files touched, repository stars, and merge status (0–100 per PR).
+                    {IMPACT_DESCRIPTION}
                   </p>
                 </div>
               </div>
             </div>
             <div className="text-2xl font-bold font-mono tabular-nums text-action">
-              {attestations?.reduce(
-                (acc, curr) => acc + (curr.impact_score || 0),
-                0
-              ) || 0}
+              {totalImpactPoints(attestations || [])}
             </div>
           </div>
         </div>
