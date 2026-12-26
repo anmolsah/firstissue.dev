@@ -460,5 +460,16 @@
     "diff": "+41 / -10 lines",
     "joinedAt": "2026-12-26",
     "branch": "left"
+  },
+  {
+    "id": "43",
+    "name": "Shlok Sangwan",
+    "github": "shloksangwan",
+    "avatar": "https://github.com/shloksangwan.png?size=150",
+    "role": "Contributor",
+    "message": "PR #122: fix: keep cookie banner choices reachable on short screens",
+    "diff": "+32 / -3 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "left"
   }
 ]
