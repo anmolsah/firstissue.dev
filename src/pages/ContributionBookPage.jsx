@@ -20,6 +20,10 @@ import {
   Clock,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import {
+  buildContributorSnippet,
+  createPreviewContributorId,
+} from "../utils/contributorSnippet";
 
 const ContributionBookPage = () => {
   const { user } = useAuth();
@@ -31,6 +35,8 @@ const ContributionBookPage = () => {
     "Excited to make my first open source contribution."
   );
   const [copiedIndex, setCopiedIndex] = useState(null);
+  // Created once per visit so the ID in the preview matches the copied snippet.
+  const [previewContributorId] = useState(() => createPreviewContributorId());
 
   const cleanUsername = username.trim() || "your-username";
   const repoUrl = "https://github.com/anmolsah/firstissue.dev";
@@ -44,16 +50,13 @@ const ContributionBookPage = () => {
 
   const currentDate = new Date().toISOString().split("T")[0];
 
-  const jsonSnippet = `  {
-    "id": "${Date.now().toString().slice(-4)}",
-    "name": "${fullName.trim() || "Your Name"}",
-    "github": "${cleanUsername}",
-    "avatar": "https://github.com/${cleanUsername}.png",
-    "role": "Contributor",
-    "message": "${personalMessage.trim() || "Hello Open Source!"}",
-    "joinedAt": "${currentDate}",
-    "branch": "center"
-  }`;
+  const jsonSnippet = buildContributorSnippet({
+    id: previewContributorId,
+    name: fullName,
+    github: cleanUsername,
+    message: personalMessage,
+    joinedAt: currentDate,
+  });
 
   return (
     <div className="flex bg-paper min-h-screen text-ink font-sans">
