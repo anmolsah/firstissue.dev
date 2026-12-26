@@ -493,5 +493,16 @@
     "diff": "+120 / -0 lines",
     "joinedAt": "2026-12-26",
     "branch": "right"
+  },
+  {
+    "id": "46",
+    "name": "Anushka Geeta Singh",
+    "github": "anushkasingh-commits",
+    "avatar": "https://github.com/anushkasingh-commits.png?size=150",
+    "role": "Contributor",
+    "message": "PR #183: fix(TermsPage): respect reduced motion and set aria-current on TOC (#158)",
+    "diff": "+3 / -1 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "left"
   }
 ]
