@@ -449,5 +449,16 @@
     "diff": "+17 / -10 lines",
     "joinedAt": "2026-12-26",
     "branch": "left"
+  },
+  {
+    "id": "42",
+    "name": "karabarez",
+    "github": "karabarez",
+    "avatar": "https://github.com/karabarez.png?size=150",
+    "role": "Contributor",
+    "message": "PRs #125 & #129: feat: clear an unmatched bookmark search in place",
+    "diff": "+41 / -10 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "left"
   }
 ]
