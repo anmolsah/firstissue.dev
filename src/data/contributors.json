@@ -515,5 +515,16 @@
     "diff": "+1 / -1 lines",
     "joinedAt": "2026-12-26",
     "branch": "left"
+  },
+  {
+    "id": "48",
+    "name": "MFTTT11",
+    "github": "MFTTT11",
+    "avatar": "https://github.com/MFTTT11.png?size=150",
+    "role": "Contributor",
+    "message": "PR #185: fix(badges): show local fallback when badge artwork fails to load",
+    "diff": "+23 / -9 lines",
+    "joinedAt": "2026-12-26",
+    "branch": "left"
   }
 ]
