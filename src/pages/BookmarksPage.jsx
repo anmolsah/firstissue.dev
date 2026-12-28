@@ -406,8 +406,16 @@ const BookmarksPage = () => {
 
           {/* Pagination */}
           {filteredBookmarks.length > 0 && (
-            <div className="flex items-center justify-between mt-6">
-              <p className="text-xs text-muted font-mono tabular-nums">
+            <nav
+              aria-label="Saved items pagination"
+              className="flex items-center justify-between mt-6"
+            >
+              <p
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                className="text-xs text-muted font-mono tabular-nums"
+              >
                 Showing{" "}
                 {Math.min(
                   (safePage - 1) * itemsPerPage + 1,
@@ -439,7 +447,7 @@ const BookmarksPage = () => {
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
-            </div>
+            </nav>
           )}
         </div>
       </main>
