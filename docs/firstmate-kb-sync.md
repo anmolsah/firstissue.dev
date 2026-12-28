@@ -16,6 +16,18 @@ The checker fetches only catalog entries. It uses the same parsers and chunk lim
 
 The separate `npm run scrape-docs` command **spends embedding credits and writes to the configured database**. Use it only with approval. Its `--new` flag selects the expansion catalog, not an inventory comparison. Unchanged fingerprints skip embedding. A parser correction can also change an older page's fingerprint. The first full weekly refresh can therefore cost more than subsequent runs. Failed pages keep their last indexed version. Removing a URL from the list only stops future refreshes.
 
+### Interpret a scheduled refresh
+
+The scraper allows 60 seconds per Codeberg request and 20 seconds elsewhere. It retries temporary fetch errors twice. GitLab rate limits start with waits of 10 and 20 seconds. A longer `Retry-After` from the provider takes precedence.
+
+If a provider stays throttled, the scraper can defer other pages on that host while it processes unrelated sites. After the first pass it waits 60 seconds and gives only deferred pages one more attempt. If a provider still requests more than 120 seconds of waiting, the page stays deferred until a future run. A retry never repeats a successful write or counts a URL twice.
+
+- Check the Actions summary for recovered pages and remaining temporary failures. The log names each affected URL. Timeouts, network interruptions, HTTP 408, 429 and server errors can finish with warnings when fewer than 5% of selected URLs remain affected. With 372 URLs, 18 qualify for warnings and 19 fail the run.
+- A 404 or 410 keeps the previous version and follows the separate missing-page policy. The run fails if nothing succeeded or missing pages exceed the greater of one page and 10% of the selection.
+- Access denials, invalid articles, failed protection checks, embedding errors and database failures stop the refresh. Check the affected source or service before trying again. Successful earlier updates remain in place.
+
+For offline verification, run `node --test scripts/kb/scraper.test.mjs`. The test suite simulates provider responses and writes without credentials or network requests.
+
 ### Preserve external knowledge during refreshes
 
 Apply [20261229_preserve_external_kb.sql](../supabase/migrations/20261229_preserve_external_kb.sql) in SQL Editor after the safe sync migration and **before** releasing the scraper. The migration leaves current chunks untouched. The scraper stops before embedding if it cannot read the protected sections. Run this check as an operator immediately after installation.

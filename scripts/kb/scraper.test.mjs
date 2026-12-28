@@ -1,9 +1,9 @@
 import { documentRecord } from './indexing.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TARGETS, parseSource, buildExternalDocument, withProtectedSections } from '../scrape_docs.js';
+import { TARGETS, parseSource, buildExternalDocument, withProtectedSections, refreshSources } from '../scrape_docs.js';
 import { externalGuides } from './external-guides.mjs';
-import { fetchSource, MissingDocument, summarizeRun } from './source-fetch.mjs';
+import { fetchSource, MissingDocument, TemporarySourceError, summarizeRun } from './source-fetch.mjs';
 
 const target = TARGETS.find(t => t.url.endsWith('/git-basics/set-up-git'));
 const missing = status => async () => new Response(null, { status });
@@ -41,6 +41,143 @@ test('a transient outage recovers and respects retry-after', async () => {
   ];
   assert.equal(await fetchSource(target, async () => replies.shift(), ms => waits.push(ms)), 'Recovered');
   assert.deepEqual(waits, [1000, 5000]);
+});
+
+const gitlab = TARGETS.filter(t => new URL(t.url).hostname === 'gitlab.com');
+const codeberg = TARGETS.find(t => new URL(t.url).hostname === 'codeberg.org');
+const article = '# Setup\n\n' + 'Install the project and run the tests. '.repeat(4);
+const page = id => ({ type: 'raw-md', url: 'https://example.org/' + id });
+
+function simulation(request) {
+  let clock = 0;
+  const saved = [];
+  const warnings = [];
+  return {
+    request, saved, warnings, previous: new Map(), pins: [],
+    now: () => clock,
+    pause(ms) { clock += ms; },
+    save(doc, old) { saved.push({ doc, old }); },
+    log: { log() {}, warn(message) { warnings.push(message); } },
+  };
+}
+
+test('GitLab backs off for 10s then 20s, Codeberg alone gets the longer timeout', async t => {
+  const timeouts = [];
+  t.mock.method(AbortSignal, 'timeout', ms => {
+    timeouts.push(ms);
+    return new AbortController().signal;
+  });
+  const waits = [];
+  await assert.rejects(fetchSource(gitlab[0], missing(429), ms => waits.push(ms)), TemporarySourceError);
+  assert.deepEqual(waits, [10000, 20000]);
+  await fetchSource(codeberg, async () => new Response(article));
+  await fetchSource(target, async () => new Response(article));
+  assert.deepEqual(timeouts, [20000, 20000, 20000, 60000, 20000]);
+});
+
+test('delayed pass respects HTTP-date cooldown across the host and never republishes healthy pages', async () => {
+  const calls = [];
+  const sim = simulation(async url => {
+    calls.push([url, sim.now()]);
+    if (calls.length === 1) {
+      return new Response(null, { status: 429, headers: { 'Retry-After': new Date(90000).toUTCString() } });
+    }
+    return new Response(article);
+  });
+  const other = page('healthy');
+  const result = await refreshSources([gitlab[0], gitlab[1], other], sim);
+  assert.deepEqual(calls.map(c => c[0]), [gitlab[0].url, other.url, gitlab[0].url, gitlab[1].url]);
+  assert.equal(calls[2][1], 90000);
+  assert.equal(result.counts.recovered, 2);
+  assert.equal(new Set(sim.saved.map(s => s.doc.source)).size, 3);
+  assert.equal(sim.saved.length, 3);
+  assert.equal(result.fatal, false);
+});
+
+test('a long Retry-After never triggers an early request or an unbounded wait', async () => {
+  let calls = 0;
+  const sim = simulation(async () => {
+    calls++;
+    return new Response(null, { status: 429, headers: { 'Retry-After': '86400' } });
+  });
+  const result = await refreshSources(gitlab.slice(0, 2), sim);
+  assert.equal(calls, 1);
+  assert.equal(sim.now(), 63000);
+  assert.equal(sim.saved.length, 0);
+  assert.equal(result.counts.temporary, 2);
+  assert.equal(result.fatal, true);
+});
+
+test('372-page replay preserves nine throttled GitLab pages and one Codeberg timeout', async () => {
+  const targets = [...Array.from({ length: 362 }, (_, i) => page(i)), ...gitlab.slice(0, 9), codeberg];
+  const calls = new Map();
+  const sim = simulation(async url => {
+    calls.set(url, (calls.get(url) || 0) + 1);
+    if (url === codeberg.url) throw new DOMException('Timed out', 'TimeoutError');
+    if (url.startsWith('https://gitlab.com/')) return new Response(null, { status: 429 });
+    return new Response(article);
+  });
+  for (const item of targets) {
+    const doc = buildExternalDocument(item, article);
+    sim.previous.set(item.url, { digest: doc.digest, chunk_count: doc.chunks.length });
+  }
+  const changed = targets[0].url;
+  sim.previous.get(changed).digest = 'old';
+  const result = await refreshSources(targets, sim);
+  assert.equal(result.fatal, false);
+  assert.match(result.summary, /372 pages checked, 1 updated, 361 unchanged, 0 missing, 10 failed/);
+  assert.equal(result.counts.temporary, 10);
+  assert.equal(sim.warnings.length, 10);
+  assert.deepEqual(sim.saved.map(s => s.doc.source), [changed]);
+  assert.equal(calls.get(codeberg.url), 4);
+  assert.equal(calls.size, 372);
+  for (const item of targets.slice(0, 362)) assert.equal(calls.get(item.url), 1);
+});
+
+test('recovered documents keep protected content and compare against the original inventory', async () => {
+  const item = page('pinned');
+  const pin = { source: item.url, title: 'Old example', content: 'Keep this example', position_index: 1 };
+  const old = { digest: 'old', chunk_count: 1 };
+  for (const unchanged of [true, false]) {
+    let calls = 0;
+    const sim = simulation(async () => ++calls <= 3 ? new Response(null, { status: 503 }) : new Response(article));
+    sim.pins = [pin];
+    const doc = withProtectedSections(buildExternalDocument(item, article), sim.pins);
+    sim.previous.set(item.url, unchanged ? { digest: doc.digest, chunk_count: doc.chunks.length } : old);
+    const result = await refreshSources([item], sim);
+    assert.equal(result.counts.recovered, 1);
+    assert.equal(result.counts.failed, 0);
+    assert.equal(result.counts.unchanged, Number(unchanged));
+    assert.equal(doc.chunks.at(-1).content, pin.content);
+    assert.deepEqual(sim.saved, unchanged ? [] : [{ doc, old }]);
+  }
+});
+
+test('permanent failures and indexing errors stop immediately, even when they look temporary', async () => {
+  for (const response of [missing(403), async () => new Response('too short')]) {
+    const sim = simulation(response);
+    await assert.rejects(refreshSources([page(1), page(2)], sim), /403|Insufficient/);
+    assert.equal(sim.now(), 0);
+    assert.equal(sim.saved.length, 0);
+  }
+  for (const message of ['Embedding request failed with status 429', 'KB transaction failed', 'Protected knowledge missing']) {
+    let calls = 0;
+    const sim = simulation(async () => { calls++; return new Response(article); });
+    sim.save = () => { throw new TemporarySourceError(message); };
+    await assert.rejects(refreshSources([page(1), page(2)], sim), error => error.message.includes(message));
+    assert.equal(calls, 1);
+    assert.equal(sim.warnings.length, 0);
+  }
+});
+
+test('strictly below 5% warns, exactly 5% and above fail without rounding', () => {
+  const outcome = (failed, total) => summarizeRun({
+    updated: 0, unchanged: total - failed, failed, temporary: failed, missing: 0, chunks: 0,
+  }).fatal;
+  assert.equal(outcome(18, 372), false);
+  assert.equal(outcome(19, 372), true);
+  assert.equal(outcome(1, 20), true);
+  assert.equal(outcome(1, 21), false);
 });
 
 test('Python sections are separated and Google guide metadata stays out of the index', () => {

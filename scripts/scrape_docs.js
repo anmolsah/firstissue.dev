@@ -1,7 +1,8 @@
 import { externalGuides } from './kb/external-guides.mjs';
 import { appendFileSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
-import { fetchSource, MissingDocument, summarizeRun } from './kb/source-fetch.mjs';
+import { fetchSource, MissingDocument, TemporarySourceError, summarizeRun } from './kb/source-fetch.mjs';
 import process from 'process';
 import { documentRecord, prepareDocuments, splitText } from './kb/indexing.mjs';
 
@@ -613,45 +614,95 @@ async function scrapeAndIndex() {
   if (error || !Array.isArray(pins)) {
     throw new Error('Cannot verify protected sections. Check the external KB preservation migration.');
   }
-  const counts = { updated: 0, unchanged: 0, missing: 0, failed: 0, chunks: 0 };
-
-  for (let idx = 0; idx < activeTargets.length; idx++) {
-    const target = activeTargets[idx];
-    console.log(`[${idx + 1}/${activeTargets.length}] [${target.category}] Fetching: ${target.url}...`);
-
-    try {
-      const doc = withProtectedSections(buildExternalDocument(target, await fetchSource(target)), pins);
-      const parts = doc.chunks;
-      const old = previous.get(target.url);
-      if (old?.digest === doc.digest && old.chunk_count === parts.length) {
-        counts.unchanged++;
-        console.log('  Unchanged. Skipping.');
-      } else {
-        const [prepared] = await prepareDocuments([doc], key);
-        await publish(client, 'replace_external_kb', {
-          p_document: { ...prepared, expected_digest: old?.digest ?? null, expected_count: old?.chunk_count ?? 0 },
-        });
-        counts.updated++;
-        counts.chunks += parts.length;
-      }
-    } catch (error) {
-      if (error instanceof MissingDocument) {
-        counts.missing++;
-        console.warn('::warning::Missing documentation (' + error.message + '), previous index preserved for ' + target.url);
-      } else {
-        counts.failed++;
-        console.error('Failed to index ' + target.url + ':', error.message);
-      }
-    }
-
-    // 1.5 seconds delay between sites to respect rate limits
-    await new Promise(resolve => setTimeout(resolve, 1500));
-  }
-
-  const { fatal, summary } = summarizeRun(counts);
+  const { fatal, summary } = await refreshSources(activeTargets, {
+    previous, pins,
+    async save(doc, old) {
+      const [prepared] = await prepareDocuments([doc], key);
+      await publish(client, 'replace_external_kb', {
+        p_document: { ...prepared, expected_digest: old?.digest ?? null, expected_count: old?.chunk_count ?? 0 },
+      });
+    },
+  });
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
   if (fatal) process.exitCode = 1;
+}
+
+export async function refreshSources(targets, {
+  previous, pins, save, request = fetch, pause = delay, now = Date.now, log = console,
+}) {
+  const counts = { updated: 0, unchanged: 0, missing: 0, failed: 0, temporary: 0, recovered: 0, chunks: 0 };
+  const pending = [];
+  const cooldowns = new Map();
+
+  async function refresh(target, retry) {
+    const host = new URL(target.url).hostname;
+    let body;
+    try {
+      const until = cooldowns.get(host) || 0;
+      const wait = until - now();
+      if (wait > 0) {
+        // Defer the rest of a throttled host, without blocking unrelated hosts.
+        // Never retry earlier than requested or sleep indefinitely on a bad header.
+        if (!retry || wait > 120000) throw new TemporarySourceError('Provider cooldown', until);
+        await pause(wait);
+      }
+      body = await fetchSource(target, request, pause, { retry, now });
+    } catch (error) {
+      if (error instanceof TemporarySourceError) {
+        if (error.retryAt) cooldowns.set(host, error.retryAt);
+        if (!retry) {
+          pending.push(target);
+          log.log(`Deferred ${target.url} (${error.message})`);
+          return;
+        }
+        counts.temporary++;
+        counts.failed++;
+        log.warn(`::warning::Temporary source failure for ${target.url} (${error.message}). Previous index preserved.`);
+        return;
+      }
+      if (error instanceof MissingDocument) {
+        counts.missing++;
+        log.warn('::warning::Missing documentation (' + error.message + '), previous index preserved for ' + target.url);
+        return;
+      }
+      throw new Error(`Cannot fetch ${target.url}: ${error.message}`, { cause: error });
+    }
+
+    // Never retry a write or mistake parser, pin, embedding or database errors
+    // for a transient outage of a public documentation provider.
+    try {
+      const doc = withProtectedSections(buildExternalDocument(target, body), pins);
+      const old = previous.get(target.url);
+      if (old?.digest === doc.digest && old.chunk_count === doc.chunks.length) {
+        counts.unchanged++;
+        log.log('  Unchanged. Skipping.');
+      } else {
+        await save(doc, old);
+        counts.updated++;
+        counts.chunks += doc.chunks.length;
+      }
+      if (retry) counts.recovered++;
+    } catch (error) {
+      throw new Error(`Failed to index ${target.url}: ${error.message}`, { cause: error });
+    }
+  }
+
+  async function runPass(batch, retry) {
+    for (const [idx, target] of batch.entries()) {
+      if (idx) await pause(1500);
+      log.log(`[${idx + 1}/${batch.length}] [${target.category}] Fetching: ${target.url}...`);
+      await refresh(target, retry);
+    }
+  }
+
+  await runPass(targets, false);
+  if (pending.length) {
+    log.log(`Retrying ${pending.length} deferred sources after 60 seconds.`);
+    await pause(60000);
+    await runPass(pending, true);
+  }
+  return { counts, ...summarizeRun(counts) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
