@@ -45,19 +45,25 @@ const MobileBottomNav = () => {
             Support: "/support",
             Sponsorship: "/sponsorship",
             "Contribution Book": "/contribution-book",
-          }).map(([label, path]) => (
-            <button
-              type="button"
-              className="text-left px-3 rounded-lg hover:bg-tint"
-              key={path}
-              onClick={() => {
-                setExpanded(false);
-                navigate(path);
-              }}
-            >
-              {label}
-            </button>
-          ))}
+          }).map(([label, path]) => {
+            const active = isActive(path);
+            return (
+              <button
+                type="button"
+                aria-current={active ? "page" : undefined}
+                className={`text-left px-3 py-1.5 rounded-lg transition-colors ${
+                  active ? "text-action bg-tint font-semibold" : "hover:bg-tint"
+                }`}
+                key={path}
+                onClick={() => {
+                  setExpanded(false);
+                  navigate(path);
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
           <ThemeToggle />
         </div>
       )}
