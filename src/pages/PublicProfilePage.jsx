@@ -17,6 +17,7 @@ import {
   Trophy,
   FolderGit2,
   Info,
+  User,
 } from "lucide-react";
 import { usePublicProfileAndAttestations } from "../hooks/useProofOfWork";
 import { generateResumePdf } from "../utils/generateResumePdf";
@@ -31,6 +32,7 @@ const PublicProfilePage = () => {
   const { data, isLoading, error, refetch } = usePublicProfileAndAttestations(username);
   const [isPdfLoading, setIsPdfLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("proof-of-work");
+  const [failedAvatarSrc, setFailedAvatarSrc] = useState(null);
   const handle = data?.profile?.github_username;
   const { data: ghStats, refetch: retryStats } = useQuery({
     queryKey: ["publicGitHubStats", handle],
@@ -88,6 +90,17 @@ const PublicProfilePage = () => {
   const sample = ghStats?.period === "sample";
   const displayCount = value => !ghStats ? null : value == null ? "Unavailable" : value.toLocaleString();
   const contributorLabel = attestations.length ? "Contributor with Proof of Work" : "Open-source contributor";
+  const avatarSrc =
+    profile.github_avatar_url ||
+    (profile.github_username ? `https://github.com/${profile.github_username}.png?size=240` : "");
+  const showAvatarFallback = !avatarSrc || failedAvatarSrc === avatarSrc;
+  const avatarInitials = (profile.name || profile.github_username || "")
+    .trim()
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("");
 
   const tabs = [
     { key: "proof-of-work", label: "Proof of Work", icon: ShieldCheck, count: attestations.length },
@@ -141,11 +154,23 @@ const PublicProfilePage = () => {
         <div className="flex flex-col md:flex-row gap-5 sm:gap-6 items-start md:items-center bg-surface border border-line rounded-[10px] p-5 sm:p-8 mb-6 sm:mb-8">
           <div className="flex items-center gap-4 md:block w-full md:w-auto">
             <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-[10px] overflow-hidden border border-line bg-well shrink-0">
-              <img loading="lazy" decoding="async"
-                src={profile.github_avatar_url || `https://github.com/${profile.github_username}.png?size=240`}
-                alt={profile.github_username}
-                className="w-full h-full object-cover"
-              />
+              {showAvatarFallback ? (
+                <div
+                  aria-hidden="true"
+                  className="w-full h-full flex items-center justify-center bg-tint text-subtle font-semibold text-xl sm:text-2xl select-none"
+                >
+                  {avatarInitials || <User className="w-8 h-8 sm:w-10 sm:h-10 text-muted" />}
+                </div>
+              ) : (
+                <img
+                  loading="lazy"
+                  decoding="async"
+                  src={avatarSrc}
+                  alt={profile.github_username}
+                  onError={() => setFailedAvatarSrc(avatarSrc)}
+                  className="w-full h-full object-cover"
+                />
+              )}
             </div>
             {/* Mobile-only name next to avatar */}
             <div className="md:hidden min-w-0 flex-1">
