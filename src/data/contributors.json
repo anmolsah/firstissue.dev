@@ -558,5 +558,16 @@
     "diff": "+6 / -0 lines",
     "joinedAt": "2026-12-28",
     "branch": "right"
+  },
+  {
+    "id": "52",
+    "name": "Mohamed Mahmoud",
+    "github": "mmohamedmmamdouh6",
+    "avatar": "https://github.com/mmohamedmmamdouh6.png?size=150",
+    "role": "Contributor",
+    "message": "PR #204: docs: add guide for reviewing untrusted PRs",
+    "diff": "+133 / -0 lines",
+    "joinedAt": "2026-12-28",
+    "branch": "right"
   }
 ]
