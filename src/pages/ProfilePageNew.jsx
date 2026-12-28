@@ -50,12 +50,34 @@ import {
   GraduationCap,
 } from "lucide-react";
 
+const DASHBOARD_TABS = ["overview", "proof-of-work", "projects"];
+
 const ProfilePageNew = () => {
   const { user, signOut, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState("overview");
+
+  // Arrow keys, Home and End move between the dashboard tabs (WAI-ARIA tabs
+  // pattern). Only the active tab is in the Tab order.
+  const handleTabKeyDown = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const current = DASHBOARD_TABS.indexOf(activeTab);
+    const next = {
+      ArrowLeft: (current - 1 + DASHBOARD_TABS.length) % DASHBOARD_TABS.length,
+      ArrowRight: (current + 1) % DASHBOARD_TABS.length,
+      Home: 0,
+      End: DASHBOARD_TABS.length - 1,
+    }[e.key];
+    if (next === undefined) return;
+
+    e.preventDefault();
+    setActiveTab(DASHBOARD_TABS[next]);
+    const tabButton = e.currentTarget.children[next];
+    tabButton.focus();
+    tabButton.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -413,12 +435,16 @@ const ProfilePageNew = () => {
           <div
             role="tablist"
             aria-label="Profile dashboard views"
+            onKeyDown={handleTabKeyDown}
             className="flex space-x-6 border-b border-hairline mb-6 overflow-x-auto"
           >
             <button
               type="button"
               role="tab"
+              id="dashboard-tab-overview"
               aria-selected={activeTab === "overview"}
+              aria-controls="dashboard-panel-overview"
+              tabIndex={activeTab === "overview" ? 0 : -1}
               onClick={() => setActiveTab("overview")}
               className={`px-1 py-2.5 text-xs font-mono font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px] whitespace-nowrap cursor-pointer ${
                 activeTab === "overview"
@@ -431,7 +457,10 @@ const ProfilePageNew = () => {
             <button
               type="button"
               role="tab"
+              id="dashboard-tab-proof-of-work"
               aria-selected={activeTab === "proof-of-work"}
+              aria-controls="dashboard-panel-proof-of-work"
+              tabIndex={activeTab === "proof-of-work" ? 0 : -1}
               onClick={() => setActiveTab("proof-of-work")}
               className={`px-1 py-2.5 text-xs font-mono font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px] flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 activeTab === "proof-of-work"
@@ -449,7 +478,10 @@ const ProfilePageNew = () => {
             <button
               type="button"
               role="tab"
+              id="dashboard-tab-projects"
               aria-selected={activeTab === "projects"}
+              aria-controls="dashboard-panel-projects"
+              tabIndex={activeTab === "projects" ? 0 : -1}
               onClick={() => setActiveTab("projects")}
               className={`px-1 py-2.5 text-xs font-mono font-bold uppercase tracking-wider transition-colors border-b-2 -mb-[1px] flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                 activeTab === "projects"
@@ -472,7 +504,11 @@ const ProfilePageNew = () => {
           </div>
 
           {activeTab === "overview" ? (
-            <>
+            <div
+              id="dashboard-panel-overview"
+              role="tabpanel"
+              aria-labelledby="dashboard-tab-overview"
+            >
               {/* GitHub Info Card */}
               {(githubProfile || customProfile) && (
                 <div className="bg-surface rounded-[10px] p-4 sm:p-5 border border-line mb-6 sm:mb-8">
@@ -828,11 +864,23 @@ const ProfilePageNew = () => {
                   </div>
                 </div>
               )}
-            </>
+            </div>
           ) : activeTab === "proof-of-work" ? (
-            <ProofOfWorkTab />
+            <div
+              id="dashboard-panel-proof-of-work"
+              role="tabpanel"
+              aria-labelledby="dashboard-tab-proof-of-work"
+            >
+              <ProofOfWorkTab />
+            </div>
           ) : (
-            <ProjectsTab />
+            <div
+              id="dashboard-panel-projects"
+              role="tabpanel"
+              aria-labelledby="dashboard-tab-projects"
+            >
+              <ProjectsTab />
+            </div>
           )}
         </div>
       </main>
