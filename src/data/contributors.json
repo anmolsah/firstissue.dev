@@ -539,13 +539,24 @@
     "branch": "center"
   },
   {
-   "id": "50",
-   "name": "singh arjun sanjay ranjudevi",
-   "github": "arjunhunt",
-   "avatar": "https://github.com/arjunhunt.png",
-   "role": "Contributor",
-   "message": "Excited to make my first open source contribution.",
-   "joinedAt": "2026-12-26",
-   "branch": "center"
+    "id": "50",
+    "name": "singh arjun sanjay ranjudevi",
+    "github": "arjunhunt",
+    "avatar": "https://github.com/arjunhunt.png",
+    "role": "Contributor",
+    "message": "Excited to make my first open source contribution.",
+    "joinedAt": "2026-12-26",
+    "branch": "center"
+  },
+  {
+    "id": "51",
+    "name": "Thamaraiselvan",
+    "github": "ThamaraiselvanS2005",
+    "avatar": "https://github.com/ThamaraiselvanS2005.png?size=150",
+    "role": "Contributor",
+    "message": "PR #202: Add Prism to community projects",
+    "diff": "+6 / -0 lines",
+    "joinedAt": "2026-12-28",
+    "branch": "right"
   }
 ]
