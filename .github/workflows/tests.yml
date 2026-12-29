@@ -24,9 +24,12 @@ jobs:
       - run: npm run lint
       - run: npm run generate:llms
       - run: npm test
+      - run: npm run test:load -- --smoke
       - name: Test database permissions and usage accounting in memory
         run: |
-          npm install --prefix ./node_modules/.kb-sql-test --no-save --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.6.3
+          npm install --prefix ./node_modules/.kb-sql-test --no-save --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.6.3 @electric-sql/pglite-pgvector@0.1.3
+          node scripts/test-performance-db.mjs
+          node scripts/kb/test-database.mjs
           node scripts/test-badge-permissions.mjs ./node_modules/.kb-sql-test
           node scripts/test-ai-usage.mjs ./node_modules/.kb-sql-test
       - name: Build with offline SEO fixtures

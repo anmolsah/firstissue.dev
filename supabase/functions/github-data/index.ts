@@ -1,3 +1,4 @@
+import { monitorEdge } from "../_shared/edgeMetrics.ts";
 import { storedGitHubToken } from "../_shared/githubConnection.ts";
 // Supabase Edge Function: GitHub Data Proxy & Cache
 // Deploy: supabase functions deploy github-data
@@ -61,8 +62,8 @@ async function redisGet(key: string) {
     if (data.result) {
       return JSON.parse(data.result);
     }
-  } catch (e) {
-    console.error(`[Redis GET] Error for key ${key}:`, e);
+  } catch {
+    console.warn("[github-data] Redis GET unavailable");
   }
   return null;
 }
@@ -78,8 +79,8 @@ async function redisSet(key: string, value: any, ex: number) {
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify(["SET", key, JSON.stringify(value), "EX", ex])
     });
-  } catch (e) {
-    console.error(`[Redis SET] Error for key ${key}:`, e);
+  } catch {
+    console.warn("[github-data] Redis SET unavailable");
   }
 }
 
@@ -215,10 +216,7 @@ async function extractProfile(username: string, actor: SearchActor) {
 
   // 1. Check Cache
   const cached = await redisGet(cacheKey);
-  if (cached) {
-    console.log(`[Cache Hit] Profile for ${username}`);
-    return cached;
-  }
+  if (cached) return cached;
 
   const ghToken = await actor.getToken();
 
@@ -343,8 +341,8 @@ async function extractProfile(username: string, actor: SearchActor) {
           manifestFrameworks.forEach((fw) => detectedFrameworks.add(fw));
         });
       }
-    } catch (e) {
-      console.warn('[extractProfile] GraphQL manifest/PR inspection failed cleanly:', e);
+    } catch {
+      console.warn("[github-data] Optional profile details unavailable");
     }
   }
 
@@ -576,7 +574,6 @@ async function fetchIssues(
   if (shareable && !forceRefresh) {
     const cached = await redisGet(cacheKey);
     if (Array.isArray(cached?.issues) && cached.issues.length > 0) {
-      console.log(`[Cache Hit] Issues for ${langList.join(', ')} with labels ${labels.join(', ')}`);
       return { issues: cached.issues, widened: Boolean(cached.widened) };
     }
   }
@@ -865,8 +862,8 @@ async function fetchRepoMetaBatch(
       searchCache.write(chunk.filter(name => result[name]).map(name => [
         "repo:meta:v1:" + name, result[name], 43200,
       ]));
-    } catch (e) {
-      console.error("[fetchRepoMetaBatch] GraphQL batch error:", e);
+    } catch {
+      console.warn("[github-data] Metadata batch unavailable");
     }
   }
 
@@ -1085,10 +1082,7 @@ async function getContributionStats(username: string) {
   if (!/^[a-z0-9-]{1,39}$/i.test(username)) throw new Error('Invalid GitHub username');
   const cacheKey = `contribstats:v3:${username}`;
   const cached = await redisGet(cacheKey);
-  if (cached) {
-    console.log(`[Cache Hit] Contribution stats for ${username}`);
-    return cached;
-  }
+  if (cached) return cached;
 
   const ghToken = Deno.env.get("GITHUB_API_TOKEN");
   if (!ghToken) throw new Error("No GitHub token available for contribution stats");
@@ -1236,7 +1230,7 @@ async function parseNaturalQuery(queryText: string) {
   }
 }
 
-serve(async (req: Request) => {
+serve(monitorEdge("github-data", async (req: Request, metrics) => {
   const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -1245,6 +1239,7 @@ serve(async (req: Request) => {
   try {
     const body = await req.json();
     const { action, username, languages, preferredLabels } = body;
+    metrics.action = action === "exploreSearch" && body.trending ? "trending" : action;
 
     if (!action) {
       return new Response(JSON.stringify({ error: "Missing action" }), { 
@@ -1262,10 +1257,14 @@ serve(async (req: Request) => {
       if (error || !user) return Response.json({ error: "Sign in first." }, { status: 401, headers: corsHeaders });
       const connection = await storedGitHubToken(createAdminClient(), user.id);
       const headers = { ...corsHeaders, "Cache-Control": "private, no-store" };
-      if (!connection) return Response.json({ status: 401, issue: {} }, { headers });
+      if (!connection) {
+        metrics.fallback = true;
+        return Response.json({ status: 401, issue: {} }, { headers });
+      }
       const response = await fetch(`${GITHUB_API_BASE}/repos/${repo}/issues/${number}`, {
         headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${connection}` },
       });
+      metrics.upstreamStatus = response.status;
       const rateHeaders: Record<string, string> = {};
       for (const key of ["retry-after", "x-ratelimit-remaining", "x-ratelimit-reset"]) {
         const value = response.headers.get(key);
@@ -1311,7 +1310,7 @@ serve(async (req: Request) => {
       const cacheable = !options.keywords && (options.page ?? 1) === 1 &&
         publicLanguage(options.language ?? "") && publicLabels(options.labels ?? []);
       const result = await searchCache.search(actor.id, JSON.stringify(options),
-        () => exploreSearch(actor, options), cacheable);
+        () => exploreSearch(actor, options), cacheable, state => { metrics.cache = state; });
       return Response.json(result, { headers });
     }
 
@@ -1326,6 +1325,7 @@ serve(async (req: Request) => {
     if (action === "parseNaturalQuery") {
       if (!body.query) throw new Error("Missing query");
       const parsed = await parseNaturalQuery(body.query);
+      metrics.fallback = Boolean(parsed.fallback);
       return new Response(JSON.stringify(parsed), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -1351,4 +1351,4 @@ serve(async (req: Request) => {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } 
     });
   }
-});
+}));

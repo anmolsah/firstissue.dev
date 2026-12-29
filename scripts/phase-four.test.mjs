@@ -1,3 +1,4 @@
+import { monitorEdge } from "../supabase/functions/_shared/edgeMetrics.ts";
 import { readFirstMateResponse } from "../src/services/firstMateResponse.js";
 import * as performanceHelpers from "../supabase/functions/_shared/firstMatePerformance.ts";
 import { createSearchCache } from "../supabase/functions/_shared/githubSearchCache.ts";
@@ -14,7 +15,7 @@ import * as feeds from "../supabase/functions/_shared/firstMateIssues.ts";
 function handler(name, { db, fetch, paid=false, authenticated=true, github="owner-connection" }) {
   let handle;
   const imports = {
-    createSearchCache: () => createSearchCache(() => undefined),
+    monitorEdge, createSearchCache: () => createSearchCache(() => undefined),
     ...rag, ...scope, ...performanceHelpers, ...feeds, AIUsage, serve: fn => { handle=fn; },
     createUserClient: () => ({ ...db, auth:{ getUser:()=>({data:{user:authenticated ? {id:"owner"} : null}}) } }),
     storedGitHubToken: async (_, id) => { assert.equal(id, "owner"); return github; },

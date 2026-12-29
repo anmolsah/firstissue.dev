@@ -1,3 +1,4 @@
+import { monitorEdge } from "../_shared/edgeMetrics.ts";
 import { AIUsage } from "../_shared/aiUsage.ts";
 // Supabase Edge Function: Smart Match via xAI Grok
 // Deploy: supabase functions deploy smart-match
@@ -11,7 +12,7 @@ import { isActiveSupporter, FREE_SMART_MATCH_RUNS } from "../_shared/supporter.t
 // receive the full ranked match queue (up to MAX_CANDIDATES issues).
 const MAX_CANDIDATES = 20;
 
-serve(async (req: Request) => {
+serve(monitorEdge("smart-match", async (req: Request, metrics) => {
   const usage = new AIUsage();
   const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
@@ -196,6 +197,7 @@ ${scoredCandidates.map((issue: any, i: number) => {
       }),
     });
 
+    metrics.upstreamStatus = aiResponse.status;
     if (!aiResponse.ok) {
       console.error("xAI error status:", aiResponse.status);
       return new Response(
@@ -261,7 +263,7 @@ ${scoredCandidates.map((issue: any, i: number) => {
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    console.error("Smart match error:", error);
+    console.error("Smart Match failed");
     return new Response(
       JSON.stringify({ error: error.message }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -269,4 +271,4 @@ ${scoredCandidates.map((issue: any, i: number) => {
   } finally {
     await usage.finish(false);
   }
-});
+}));

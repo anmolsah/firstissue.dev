@@ -20,7 +20,7 @@ const FEATURED_BADGES = ALL_BADGES.filter((badge) =>
 // Maintainer-reported milestones. These are lower bounds, not live counters.
 const milestones = [
   ["buddy", "3,000", "Developers using FirstIssue.dev"],
-  ["cabin", "30", "Community projects submitted"],
+  ["cabin", "40", "Community projects submitted"],
   ["balloon", "100", "PRs merged by new users"],
 ];
 

@@ -17,11 +17,14 @@ const CookieConsent = () => {
 
   const handleAccept = () => {
     localStorage.setItem("cookie-consent", "accepted");
+    localStorage.setItem("performance-consent", "v1");
+    window.dispatchEvent(new Event("firstissue:metrics-opt-in"));
     setIsVisible(false);
   };
 
   const handleDecline = () => {
     localStorage.setItem("cookie-consent", "declined");
+    localStorage.removeItem("performance-consent");
     setIsVisible(false);
   };
 
@@ -49,7 +52,7 @@ const CookieConsent = () => {
             <span>Session &amp; preferences cookies</span>
           </div>
           <p className="text-xs text-subtle leading-relaxed">
-            We store essential session and filter preferences locally so you stay signed in. Read our{" "}
+            We save your session and filters locally. Accept to share optional page timings and error counts. Read our{" "}
             <Link
               to="/privacy"
               className="text-action hover:text-action-hover underline underline-offset-4 transition-colors"

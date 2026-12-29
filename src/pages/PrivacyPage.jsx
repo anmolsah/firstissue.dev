@@ -598,6 +598,7 @@ const PrivacyPage = () => {
                   </div>
                 </div>
                 <p className="max-w-[54ch]">
+                  If you accept optional diagnostics, Umami receives sampled page timings and counts of browser errors by page category. These events exclude search terms, personal URLs and error messages. Clear site data to reset your choice.{" "}
                   You can control or erase cookies via your web browser settings. Disabling essential session cookies will prevent login capabilities.
                 </p>
               </div>

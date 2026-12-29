@@ -107,6 +107,12 @@ try {
     assert.equal((await rows("select has_function_privilege('anon','match_kb_chunks_hybrid(text,vector,float,int,float,float,int)','execute') allowed"))[0].allowed,false);
   }
   const policies = await snapshot();
+  const report = readFileSync('scripts/maintenance-report.sql', 'utf8');
+  assert.match(report, /begin read only;/i);
+  const results = await db.exec(report);
+  assert.ok(results.some(result => result.rows.some(row => row.postgres_version)));
+  assert.ok(results.some(result => result.rows.some(row => row.relname === 'bookmarks')));
+  assert.equal(await snapshot(), policies);
   assert.doesNotMatch(policies,/own_copy|profile_owner/);
   assert.match(policies,/limit_rows/);
   assert.match(policies,/profile_special/);

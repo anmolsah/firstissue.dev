@@ -1,3 +1,4 @@
+import { monitorEdge } from "../supabase/functions/_shared/edgeMetrics.ts";
 import * as performanceHelpers from "../supabase/functions/_shared/firstMatePerformance.ts";
 import { createSearchCache } from "../supabase/functions/_shared/githubSearchCache.ts";
 import * as scope from "../supabase/functions/_shared/firstMateScope.ts";
@@ -62,7 +63,7 @@ function fixture(name, options = {}) {
     },
   };
   const imports = {
-    createSearchCache: () => createSearchCache(() => undefined),
+    monitorEdge, createSearchCache: () => createSearchCache(() => undefined),
     ...scope, ...performanceHelpers, ...rag,
     serve: fn => {handle=fn;}, AIUsage, getCorsHeaders:()=>({}),
     indexRepoBeginnerIssues:options.index, createAdminClient:()=>options.admin || admin, createUserClient:()=>({auth:{getUser:()=>({data:{user:{id:"owner"}}})}}),

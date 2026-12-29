@@ -1,3 +1,4 @@
+import { monitorEdge } from "../_shared/edgeMetrics.ts";
 import { storedGitHubToken } from "../_shared/githubConnection.ts";
 // Supabase Edge Function: GitHub Sync
 // Deploy: supabase functions deploy github-sync
@@ -80,7 +81,7 @@ const parseGitHubUrl = (url: string) => {
   };
 };
 
-serve(async (req: Request) => {
+serve(monitorEdge("github-sync", async (req: Request) => {
   const corsHeaders = getCorsHeaders(req);
 
   if (req.method === "OPTIONS") {
@@ -331,9 +332,9 @@ serve(async (req: Request) => {
     });
 
   } catch (error: any) {
-    console.error("github-sync error:", error);
+    console.error("github-sync failed");
     return new Response(JSON.stringify({ success: false, error: error.message }), { 
       status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } 
     });
   }
-});
+}));

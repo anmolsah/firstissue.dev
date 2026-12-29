@@ -1,3 +1,4 @@
+import { monitorEdge } from "../supabase/functions/_shared/edgeMetrics.ts";
 import * as impact from "../supabase/functions/_shared/impactScore.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -80,6 +81,7 @@ async function handler(name, mocks, env = {}) {
   let handle;
   const searchCache = await import("../supabase/functions/_shared/githubSearchCache.ts");
   const imports = (id) => {
+    if (id.endsWith("edgeMetrics.ts")) return { monitorEdge };
     if (id.endsWith("githubSearchCache.ts")) return searchCache;
     if (id.endsWith("server.ts")) return { serve: fn => { handle = fn; } };
     if (id.endsWith("attribution.ts")) return attribution;

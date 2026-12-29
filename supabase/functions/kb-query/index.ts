@@ -1,3 +1,4 @@
+import { monitorEdge } from "../_shared/edgeMetrics.ts";
 import { publicEmbeddings, streamAnswer } from "../_shared/firstMatePerformance.ts";
 import { searchIssues } from "../_shared/firstMateIssues.ts";
 import { conversationReply, guidanceTopics, requestsGuidance, inScope, unsafeTopic, createScopeResponder, coachingNotes } from "../_shared/firstMateScope.ts";
@@ -569,7 +570,7 @@ function buildStartupOrgsPromptBlock(orgs: StartupOrgMatch[]): string {
 const getEmbedding = publicEmbeddings(searchCache);
 const decline = createScopeResponder(fetch);
 
-serve(async (req: Request) => {
+serve(monitorEdge("kb-query", async (req: Request, metrics) => {
   const usage = new AIUsage();
   const requestStart = performance.now();
   const timings: Record<string, number> = {};
@@ -636,6 +637,7 @@ serve(async (req: Request) => {
     const guidanceOnly = requestsGuidance(message, selected);
     const issueIntent = detectIssueDiscoveryIntent(guidanceOnly ? "" : message, history);
     const startupIntent = !guidanceOnly && !issueIntent.isIssueDiscovery && isStartupDiscoveryQuery(message, history);
+    metrics.action = issueIntent.isIssueDiscovery ? "issues" : startupIntent ? "startups" : "guidance";
     const reply = (answer: string, extra = {}) => Response.json({ answer, ...extra }, { headers: corsHeaders });
     const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY") || Deno.env.get("XAI_API_KEY") || "";
     const completionModel = Deno.env.get("RAG_COMPLETION_MODEL") || "google/gemini-2.5-flash-lite";
@@ -698,12 +700,16 @@ serve(async (req: Request) => {
       unavailable_sources: partial,
     };
     if (issueIntent.isIssueDiscovery) {
+      if (partial.length) metrics.fallback = true;
       if (!matchedIssues.length) {
         return reply(partial.length
           ? "Some issue sources are unavailable. I couldn’t confirm a match. Try again shortly or broaden your search in Explore."
           : "I couldn’t find another match for those filters. Try a different language, documentation tasks, or all sources.", cards);
       }
-      discoveryFallback = () => reply("Start with the first card below. Check for an assignee, linked pull requests and recent comments. Read CONTRIBUTING, then describe the small change you want to make. Open the issue for a Contribution Kit.", cards);
+      discoveryFallback = () => {
+        metrics.fallback = true;
+        return reply("Start with the first card below. Check for an assignee, linked pull requests and recent comments. Read CONTRIBUTING, then describe the small change you want to make. Open the issue for a Contribution Kit.", cards);
+      };
       if (!OPENROUTER_API_KEY) return discoveryFallback();
     }
 
@@ -850,6 +856,7 @@ CRITICAL INSTRUCTIONS & RESPONSE STRUCTURE:
       })
     });
 
+    metrics.upstreamStatus = completionResponse.status;
     if (!completionResponse.ok) {
       timings.providerStatus = completionResponse.status;
       report("provider-failed");
@@ -911,4 +918,4 @@ CRITICAL INSTRUCTIONS & RESPONSE STRUCTURE:
   } finally {
     if (!transferred) await usage.finish(false);
   }
-});
+}));

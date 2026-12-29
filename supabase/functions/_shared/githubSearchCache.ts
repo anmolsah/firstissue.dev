@@ -105,7 +105,8 @@ export function createSearchCache(env: (name: string) => string | undefined) {
     return job;
   }
 
-  async function search(owner: string, params: string, load: () => Promise<Page>, cacheable: boolean) {
+  async function search(owner: string, params: string, load: () => Promise<Page>, cacheable: boolean,
+    record?: (state: "hit" | "stale" | "joined" | "miss" | "bypass") => void) {
     const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(params));
     const key = "explore:public:v1:" + Array.from(
       new Uint8Array(hash), b => b.toString(16).padStart(2, "0"),
@@ -127,6 +128,7 @@ export function createSearchCache(env: (name: string) => string | undefined) {
 
     if (hit && age >= 0 && age < staleMs && Array.isArray(hit.page?.items) &&
         hit.page.items.length && Number.isInteger(hit.page.raw_count) && Number.isInteger(hit.page.total_count)) {
+      record?.(age < freshMs ? "hit" : "stale");
       if (age < freshMs) return hit.page;
       if (wait <= 0) {
         background(once(requestKey, async () => {
@@ -138,6 +140,7 @@ export function createSearchCache(env: (name: string) => string | undefined) {
       return { ...hit.page, stale: true, retryAfter: Math.max(0, wait) };
     }
     if (wait > 0) throw new SearchLimit(wait);
+    record?.(pending.has(requestKey) ? "joined" : cacheable ? "miss" : "bypass");
     return once(requestKey, refresh);
   }
 

@@ -1,3 +1,4 @@
+import { monitorEdge } from '../../../supabase/functions/_shared/edgeMetrics.ts';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,7 +9,7 @@ function load(path, extra = '') {
     const src = readFileSync(new URL(path, import.meta.url), 'utf8');
     const { code } = transformSync(src + extra, { loader: 'ts', format: 'cjs' });
     const module = {};
-    new Function('module', 'require', code)(module, () => ({ serve() {} }));
+    new Function('module', 'require', code)(module, () => ({ serve() {}, monitorEdge }));
     return module.exports;
 }
 const { getContributionStatus, getStatusConfig } = load('../githubSync.js');

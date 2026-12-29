@@ -15,6 +15,7 @@
     "test": "node --test \"scripts/**/*.test.mjs\" \"src/**/*.test.js\"",
     "preview": "vite preview",
     "seed-kb": "node scripts/seed_kb.js",
+    "test:load": "node scripts/hackathon-load.mjs",
     "test:kb": "node --test scripts/kb/*.test.mjs",
     "scrape-docs": "node scripts/scrape_docs.js",
     "check:external-docs": "node scripts/kb/check-external.mjs",
