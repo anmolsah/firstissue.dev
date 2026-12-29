@@ -1,7 +1,10 @@
 import { badgeSummaryKey } from "../../services/badgeCredentials";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { syncGitHubContributions } from '../../services/githubSync';
+import { waitForGitHubConnection } from '../../services/sessionObserver';
+import { refreshContributions, syncKey, watchContributions } from '../../services/contributionRefresh';
+import { supabase } from '../../lib/supabase';
 import { contributionKeys } from './useContributions';
 
 const LAST_SYNCED_KEY = 'firstissue_last_synced';
@@ -29,68 +32,34 @@ function setStoredLastSynced(userId, isoString) {
  */
 export function useGitHubSyncMutation(userId) {
   const queryClient = useQueryClient();
-  const [lastSyncedAt, setLastSyncedAt] = useState(() => getStoredLastSynced(userId));
-
-  // Update stored value when userId changes
-  useEffect(() => {
-    if (userId) {
-      setLastSyncedAt(getStoredLastSynced(userId));
-    }
-  }, [userId]);
-
-  const mutation = useMutation({
-    mutationFn: async () => {
-      const result = await syncGitHubContributions(userId);
-      if (!result.success) throw new Error(result.error || "GitHub sync failed");
-      return result;
-    },
-    onSuccess: (result) => {
-      if (result.success) {
-        const now = new Date().toISOString();
-        setLastSyncedAt(now);
-        setStoredLastSynced(userId, now);
-        // Invalidate contributions so they refetch with new data
-        queryClient.invalidateQueries({ queryKey: contributionKeys.all(userId) });
-        queryClient.invalidateQueries({ queryKey: badgeSummaryKey(userId) });
-      }
-    },
+  const { mutate, mutateAsync, ...mutation } = useMutation({
+    mutationFn: owner => refreshContributions(queryClient, owner, async id => {
+      await waitForGitHubConnection();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!id || session?.user?.id !== id) throw new Error('Please sign in again before syncing.');
+      return syncGitHubContributions(id);
+    }, (id, now) => {
+      setStoredLastSynced(id, now);
+      queryClient.invalidateQueries({ queryKey: contributionKeys.all(id) });
+      queryClient.invalidateQueries({ queryKey: badgeSummaryKey(id) });
+    }),
+    retry: false,
   });
-
-  // Attach lastSyncedAt to the mutation return
-  mutation.lastSyncedAt = lastSyncedAt;
-
-  return mutation;
+  const sync = useCallback(() => mutateAsync(userId), [mutateAsync, userId]);
+  const lastSyncedAt = queryClient.getQueryData(syncKey(userId))?.completedAt || getStoredLastSynced(userId);
+  return { ...mutation, mutate: () => mutate(userId), mutateAsync: sync, lastSyncedAt,
+    isPending: mutation.variables === userId && mutation.isPending,
+    error: mutation.variables === userId ? mutation.error : null,
+  };
 }
 
-/**
- * Hook that auto-syncs GitHub contributions if data is stale.
- * Should be used alongside useContributions.
- */
 export function useAutoGitHubSync(userId, enabled = true) {
-  const syncMutation = useGitHubSyncMutation(userId);
-  const { mutate, isPending } = syncMutation;
-  const lastOwner = useRef(null);
-
-  useEffect(() => {
-    if (!userId || !enabled || lastOwner.current === userId || isPending) return;
-
-    // Auto-sync once on mount
-    lastOwner.current = userId;
-    mutate();
-  }, [userId, enabled, isPending, mutate]);
-
-  // Set up periodic sync every 2 minutes
+  const client = useQueryClient();
+  const mutation = useGitHubSyncMutation(userId);
+  const sync = mutation.mutateAsync;
   useEffect(() => {
     if (!userId || !enabled) return;
-
-    const interval = setInterval(() => {
-      if (!isPending) {
-        mutate();
-      }
-    }, 2 * 60 * 1000);
-
-    return () => clearInterval(interval);
-  }, [userId, enabled, isPending, mutate]);
-
-  return syncMutation;
+    return watchContributions(() => client.getQueryData(syncKey(userId))?.completedAt || getStoredLastSynced(userId), sync);
+  }, [userId, enabled, client, sync]);
+  return mutation;
 }

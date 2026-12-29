@@ -1,3 +1,4 @@
+import { readHistory } from '../services/historyPages';
 import { badgeSummaryKey } from "../services/badgeCredentials";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
@@ -16,27 +17,21 @@ function isMissingSchemaError(err) {
   );
 }
 
-export function useAttestations(userId) {
+function readAttestations(userId) {
+  return readHistory(() => supabase.from('user_attestations').select('*').eq('user_id', userId));
+}
+
+export function useAttestations(userId, enabled = true) {
   return useQuery({
     queryKey: ['attestations', userId],
-    queryFn: async () => {
-      if (!userId) return [];
-      const { data, error } = await supabase
-        .from('user_attestations')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!userId,
+    queryFn: () => readAttestations(userId),
+    enabled: !!userId && enabled,
   });
 }
 
 export function usePublicProfileAndAttestations(githubUsername) {
   return useQuery({
-    queryKey: ['publicProfile', githubUsername],
+    queryKey: ['publicProfile', githubUsername?.toLowerCase()],
     queryFn: async () => {
       if (!/^[a-z0-9-]{1,39}$/i.test(githubUsername || '')) return null;
 
@@ -70,20 +65,14 @@ export function usePublicProfileAndAttestations(githubUsername) {
       if (!profileData?.id) return null;
 
       // 2. Fetch verified attestations and live projects in parallel
-      const [attestationsRes, projectsRes] = await Promise.all([
-        supabase
-          .from('user_attestations')
-          .select('*')
-          .eq('user_id', profileData.id)
-          .order('created_at', { ascending: false }),
+      const [attestations, projectsRes] = await Promise.all([
+        readAttestations(profileData.id),
         supabase
           .from('user_projects')
           .select('*')
           .eq('user_id', profileData.id)
           .order('created_at', { ascending: false }),
       ]);
-
-      if (attestationsRes.error) throw attestationsRes.error;
 
       let projects = [];
       if (!projectsRes.error) {
@@ -94,7 +83,7 @@ export function usePublicProfileAndAttestations(githubUsername) {
 
       return {
         profile: profileData,
-        attestations: attestationsRes.data || [],
+        attestations,
         projects,
       };
     },
@@ -170,7 +159,7 @@ export function useVerifyContribution() {
     },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: badgeSummaryKey(variables.userId) });
-      queryClient.invalidateQueries({ queryKey: ['attestations'] });
+      queryClient.invalidateQueries({ queryKey: ['attestations', variables.userId] });
       queryClient.invalidateQueries({ queryKey: ['publicProfile'] });
     }
   });

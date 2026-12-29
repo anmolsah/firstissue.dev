@@ -18,10 +18,14 @@ const BadgesSection = ({ summary }) => {
 
   const { earnedBadges, error, retry } = summary;
   const known = Boolean(earnedBadges);
-  const badgesWithStatus = useMemo(() => ALL_BADGES.map(badge => {
-    const award = earnedBadges?.find(b => b.id === badge.id);
-    return { ...badge, earned: earnedBadges ? Boolean(award) : undefined, issuedAt: award?.issuedAt };
-  }), [earnedBadges]);
+  const badgesWithStatus = useMemo(() => {
+    const awards = new Map(earnedBadges?.map(badge => [badge.id, badge]));
+    return ALL_BADGES.map(badge => ({
+      ...badge,
+      earned: earnedBadges ? awards.has(badge.id) : undefined,
+      issuedAt: awards.get(badge.id)?.issuedAt,
+    }));
+  }, [earnedBadges]);
   const selectedBadge = badgesWithStatus.find(b => b.id === selectedId);
 
   const filteredBadges = useMemo(() => {
@@ -39,10 +43,14 @@ const BadgesSection = ({ summary }) => {
     }
   }, [badgesWithStatus, activeFilter, known]);
 
-  const handleBadgeClick = (badge) => {
+  const handleBadgeClick = React.useCallback(badge => {
     setSelectedId(badge.id);
     setShowModal(true);
-  };
+  }, []);
+  const cards = useMemo(() => filteredBadges.map(badge => (
+    <BadgeCard key={badge.id} badge={badge} earned={badge.earned}
+      onClick={() => handleBadgeClick(badge)} />
+  )), [filteredBadges, handleBadgeClick]);
 
   const earnedCount = earnedBadges?.length ?? 0;
   const totalCount = ALL_BADGES.length;
@@ -178,14 +186,7 @@ const BadgesSection = ({ summary }) => {
           <div className="p-5">
             {filteredBadges.length > 0 ? (
               <div className="grid grid-cols-[repeat(auto-fit,minmax(min(128px,100%),1fr))] gap-2.5 sm:gap-3">
-                {filteredBadges.map((badge) => (
-                  <BadgeCard
-                    key={badge.id}
-                    badge={badge}
-                    earned={badge.earned}
-                    onClick={() => handleBadgeClick(badge)}
-                  />
-                ))}
+                {cards}
               </div>
             ) : (
               <div className="py-8 text-center">

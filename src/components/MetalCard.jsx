@@ -13,7 +13,6 @@ import {
   RefreshCw,
   FileDiff,
 } from 'lucide-react';
-import { toPng } from 'html-to-image';
 
 const formatNumber = (num) => {
   if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
@@ -42,6 +41,8 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
         setIsDeepDiveOpen(false);
       });
 
+      const { toPng } = await import('html-to-image');
+      if (!cardRef.current) return;
       const dataUrl = await toPng(cardRef.current, {
         filter: (node) => !node.hasAttribute?.('data-export-hide'),
         quality: 1.0,
@@ -331,4 +332,4 @@ const MetalCard = ({ attestation, showActions = true, isOwner = false, onRegener
   );
 };
 
-export default MetalCard;
+export default React.memo(MetalCard);

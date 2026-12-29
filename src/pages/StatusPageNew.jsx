@@ -46,8 +46,20 @@ const StatusPage = () => {
   const [verifyingId, setVerifyingId] = useState(null);
   const ITEMS_PER_PAGE = 10;
 
+  // GitHub sync hook
+  const {
+    contributions,
+    loading: syncLoading,
+    syncing,
+    lastSynced,
+    syncError,
+    sync,
+  } = useGitHubSync(user?.id, true, { includeBadgeSignals: false });
+
+  const hasMerged = React.useMemo(() => contributions.some(c => c.pr_status === 'merged'), [contributions]);
+
   // Proof of Work attestations & one-click PR verification
-  const { data: attestations = [] } = useAttestations(user?.id);
+  const { data: attestations = [] } = useAttestations(user?.id, hasMerged);
   const verifyMutation = useVerifyContribution();
 
   const verifiedPrKeys = React.useMemo(() => {
@@ -75,16 +87,6 @@ const StatusPage = () => {
     }
     return false;
   };
-
-  // GitHub sync hook
-  const {
-    contributions,
-    loading: syncLoading,
-    syncing,
-    lastSynced,
-    syncError,
-    sync,
-  } = useGitHubSync(user?.id, true);
 
   // Bookmarks hook
   const { data: bookmarks = [], isLoading: bookmarksLoading } = useBookmarks(user?.id);
@@ -189,7 +191,8 @@ const StatusPage = () => {
     return s;
   }, [allItems]);
 
-  const getFilteredContributions = () => {
+  const deferredSearch = React.useDeferredValue(searchQuery);
+  const filteredContributions = React.useMemo(() => {
     let filtered = allItems;
 
     if (selectedStatus !== "all") {
@@ -199,8 +202,8 @@ const StatusPage = () => {
       });
     }
 
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
+    if (deferredSearch) {
+      const q = deferredSearch.toLowerCase();
       filtered = filtered.filter(
         (c) =>
           c.issue_title?.toLowerCase().includes(q) ||
@@ -210,7 +213,7 @@ const StatusPage = () => {
     }
 
     return filtered;
-  };
+  }, [allItems, selectedStatus, deferredSearch]);
 
   const formatDate = (dateString) => {
     if (!dateString) return "N/A";
@@ -317,11 +320,10 @@ const StatusPage = () => {
 
   const successRate =
     stats.total > 0 ? Math.round((stats.merged / stats.total) * 100) : 0;
-  const filteredContributions = getFilteredContributions();
   const statusLabel = selectedStatus.replace("_", " ");
   // The search hides everything, although the chosen status has contributions.
   const isSearchEmpty =
-    Boolean(searchQuery) &&
+    Boolean(deferredSearch) &&
     (selectedStatus === "all" ? stats.total : stats[selectedStatus]) > 0;
 
   const totalPages = Math.max(
@@ -346,6 +348,7 @@ const StatusPage = () => {
     }
     return pages;
   };
+  const pageNumbers = getPageNumbers();
 
   return (
     <div className="flex bg-paper min-h-screen text-ink font-sans">
@@ -657,7 +660,7 @@ const StatusPage = () => {
                     <span className="hidden sm:inline">Prev</span>
                   </button>
 
-                  {getPageNumbers()[0] > 1 && (
+                  {pageNumbers[0] > 1 && (
                     <>
                       <button
                         type="button"
@@ -666,7 +669,7 @@ const StatusPage = () => {
                       >
                         1
                       </button>
-                      {getPageNumbers()[0] > 2 && (
+                      {pageNumbers[0] > 2 && (
                         <span className="w-8 h-8 flex items-center justify-center text-xs text-muted font-mono">
                           …
                         </span>
@@ -674,7 +677,7 @@ const StatusPage = () => {
                     </>
                   )}
 
-                  {getPageNumbers().map((page) => (
+                  {pageNumbers.map((page) => (
                     <button
                       key={page}
                       type="button"
@@ -690,9 +693,9 @@ const StatusPage = () => {
                     </button>
                   ))}
 
-                  {getPageNumbers()[getPageNumbers().length - 1] < totalPages && (
+                  {pageNumbers[pageNumbers.length - 1] < totalPages && (
                     <>
-                      {getPageNumbers()[getPageNumbers().length - 1] <
+                      {pageNumbers[pageNumbers.length - 1] <
                         totalPages - 1 && (
                         <span className="w-8 h-8 flex items-center justify-center text-xs text-muted font-mono">
                           …

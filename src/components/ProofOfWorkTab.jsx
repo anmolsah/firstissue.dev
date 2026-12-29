@@ -37,16 +37,17 @@ const ProofOfWorkTab = () => {
   const verifyMutation = useVerifyContribution();
   const { data: openToWorkData } = useOpenToWork(user?.id);
   const updateOpenToWork = useUpdateOpenToWork();
-  const generateImpactMutation = useGenerateQuantifiedImpact();
+  const { mutateAsync: generateImpact } = useGenerateQuantifiedImpact();
+  const totalImpact = React.useMemo(() => totalImpactPoints(attestations || []), [attestations]);
 
-  const handleGenerateImpact = async (attestationId) => {
+  const handleGenerateImpact = React.useCallback(async (attestationId) => {
     try {
-      await generateImpactMutation.mutateAsync({ attestationId });
+      await generateImpact({ attestationId });
       toast.success('Impact summary generated');
     } catch (err) {
       toast.error(err.message || 'Failed to generate impact summary.');
     }
-  };
+  }, [generateImpact]);
 
   const [prUrl, setPrUrl] = useState('');
   const [isMinting, setIsMinting] = useState(false);
@@ -248,7 +249,7 @@ const ProofOfWorkTab = () => {
               </div>
             </div>
             <div className="text-2xl font-bold font-mono tabular-nums text-action">
-              {totalImpactPoints(attestations || [])}
+              {totalImpact}
             </div>
           </div>
         </div>
@@ -494,7 +495,8 @@ const ProofOfWorkTab = () => {
             {attestations.map((attestation, index) => (
               <Motion.div
                 key={attestation.id}
-                initial={{ opacity: 0, y: 12 }}
+                className="proof-list-card"
+                initial={index < 6 ? { opacity: 0, y: 12 } : false}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25, delay: Math.min(index * 0.05, 0.3) }}
               >

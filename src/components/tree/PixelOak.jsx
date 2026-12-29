@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ExternalLink, Grid, Heart, Sprout, Trees, X } from "lucide-react";
 import data from "../../data/contributors.json";
@@ -68,14 +68,14 @@ export default function PixelOak({ focusSearch }) {
   const index = Math.max(0, group.indexOf(current));
   const page = Math.floor(index / size);
   const total = Math.ceil(group.length / size);
-  const leaves = group.slice(page * size, (page + 1) * size);
+  const leaves = useMemo(() => group.slice(page * size, (page + 1) * size), [group, page, size]);
   const person = preview || current;
 
-  function select(p) {
+  const select = useCallback(p => {
     setCurrent(p);
     setPreview(null);
     setClosed(false);
-  }
+  }, []);
   function locate(p) {
     if (cohort !== "all" && p.cohort !== cohort) setCohort("all");
     select(p);

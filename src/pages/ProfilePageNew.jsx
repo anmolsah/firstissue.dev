@@ -1,7 +1,8 @@
 import { Panorama } from "../components/Valley";
-import React, { useState, useEffect } from "react";
+import React, { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useInView } from "../hooks/useInView";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useAuth } from "../contexts/AuthContext";
 import { useSupporter } from "../contexts/SupporterContext";
@@ -10,13 +11,10 @@ import { useGitHubSync } from "../hooks/useGitHubSync";
 import { useGitHubProfile } from "../hooks/queries/useGitHubProfile";
 import { useCustomProfile, profileInfoKeys } from "../hooks/queries/useProfileInfo";
 import { useBookmarks } from "../hooks/queries/useBookmarks";
-import EditProfileModal from "../components/EditProfileModal";
 import BadgesSection from "../components/BadgesSection";
 import BadgeUnlockedNotification from "../components/BadgeUnlockedNotification";
 import AppSidebar from "../components/AppSidebar";
 import MobileBottomNav from "../components/MobileBottomNav";
-import ProofOfWorkTab from "../components/ProofOfWorkTab";
-import ProjectsTab from "../components/ProjectsTab";
 import { ProfileSocialBadges } from "../components/SocialBrandIcons";
 import { BrandLogo } from "../components/BrandMark";
 import { useBadges } from "../hooks/useBadges";
@@ -50,6 +48,11 @@ import {
   GraduationCap,
 } from "lucide-react";
 
+const ProofOfWorkTab = lazy(() => import("../components/ProofOfWorkTab"));
+const ProjectsTab = lazy(() => import("../components/ProjectsTab"));
+const EditProfileModal = lazy(() => import("../components/EditProfileModal"));
+const tabLoader = <p role="status" className="p-5 text-subtle">Loading…</p>;
+
 const ProfilePageNew = () => {
   const { user, signOut, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -63,8 +66,6 @@ const ProfilePageNew = () => {
   const { isSupporter, supporterData, refreshStatus } = useSupporter();
   const [isCancelling, setIsCancelling] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
-  const [invoices, setInvoices] = useState([]);
-  const [loadingInvoices, setLoadingInvoices] = useState(false);
   const [showInvoices, setShowInvoices] = useState(false);
 
   const getGitHubUsername = () => {
@@ -76,7 +77,7 @@ const ProfilePageNew = () => {
   };
 
   const { contributions, stats: ghStats, getSuccessRate, loading: syncLoading } =
-    useGitHubSync(user?.id, true);
+    useGitHubSync(user?.id, true, { includeBadgeSignals: false });
 
   const { data: bookmarks = [], isLoading: bookmarksLoading } = useBookmarks(user?.id);
   const { data: githubProfile = null } = useGitHubProfile(getGitHubUsername());
@@ -123,30 +124,17 @@ const ProfilePageNew = () => {
     }
   };
 
-  const fetchInvoices = async () => {
-    setLoadingInvoices(true);
-    try {
+  const { data: invoices = [], isLoading: loadingInvoices, isError: invoiceError, refetch: retryInvoices } = useQuery({
+    queryKey: ["invoices", user?.id],
+    enabled: Boolean(user?.id && isSupporter && showInvoices && activeTab === "overview"),
+    queryFn: async () => {
       const { data, error } = await supabase.functions.invoke("list-invoices");
-      if (error) throw error;
-      if (data?.items) {
-        const sortedInvoices = [...data.items].sort(
-          (a, b) =>
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-        );
-        setInvoices(sortedInvoices);
-      }
-    } catch (err) {
-      console.error("Error fetching invoices:", err);
-    } finally {
-      setLoadingInvoices(false);
-    }
-  };
-
-  useEffect(() => {
-    if (isSupporter) {
-      fetchInvoices();
-    }
-  }, [isSupporter]);
+      if (error || !Array.isArray(data?.items)) throw new Error("Billing history unavailable");
+      return [...data.items].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
 
   const contributionStats = ghStats;
   const successRate = getSuccessRate();
@@ -182,7 +170,7 @@ const ProfilePageNew = () => {
     githubProfile?.bio ||
     "Open-source contributor";
 
-  if (loading && !githubProfile && bookmarks.length === 0) {
+  if (authLoading || !user || (loading && !githubProfile && bookmarks.length === 0)) {
     return (
       <div className="flex bg-paper min-h-screen items-center justify-center">
         <Loader2 className="w-7 h-7 text-action animate-spin" />
@@ -563,7 +551,7 @@ const ProfilePageNew = () => {
                     <span>More</span>
                   </div>
                 </div>
-                <ContributionHeatmap contributions={contributions} username={ghUsername} />
+                <ContributionHeatmap key={user.id} userId={user.id} contributions={contributions} username={ghUsername} />
               </div>
 
               {/* Badges Section */}
@@ -744,6 +732,8 @@ const ProfilePageNew = () => {
                               Loading invoices...
                             </span>
                           </div>
+                        ) : invoiceError ? (
+                          <p role="alert" className="text-sm text-subtle">Could not load invoices. <button type="button" className="text-action underline" onClick={() => retryInvoices()}>Retry</button></p>
                         ) : invoices.length > 0 ? (
                           <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs border-collapse">
@@ -830,22 +820,26 @@ const ProfilePageNew = () => {
               )}
             </>
           ) : activeTab === "proof-of-work" ? (
-            <ProofOfWorkTab />
+            <Suspense fallback={tabLoader}><ProofOfWorkTab key={user.id} /></Suspense>
           ) : (
-            <ProjectsTab />
+            <Suspense fallback={tabLoader}><ProjectsTab key={user.id} /></Suspense>
           )}
         </div>
       </main>
 
       <MobileBottomNav />
 
-      <EditProfileModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        user={user}
-        githubProfile={githubProfile}
-        onSave={handleProfileSave}
-      />
+      {isEditModalOpen && (
+        <Suspense fallback={tabLoader}>
+          <EditProfileModal
+            isOpen={isEditModalOpen}
+            onClose={() => setIsEditModalOpen(false)}
+            user={user}
+            githubProfile={githubProfile}
+            onSave={handleProfileSave}
+          />
+        </Suspense>
+      )}
 
       {newlyUnlockedBadge && (
         <BadgeUnlockedNotification
@@ -1025,97 +1019,54 @@ const QuickActionButton = ({ icon, label, description, onClick }) => (
   </button>
 );
 
-const ContributionHeatmap = ({ contributions, username }) => {
-  const [hoveredDay, setHoveredDay] = useState(null);
-  const [ghCalendar, setGhCalendar] = useState(null);
-  const [, setLoadingCalendar] = useState(false);
-
-  // Fetch real contribution data from GitHub GraphQL API
-  useEffect(() => {
-    if (!username) return;
-
-    const cacheKey = `gh_calendar_${username}`;
-    try {
-      const cached = sessionStorage.getItem(cacheKey);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Date.now() - parsed._ts < 30 * 60 * 1000) {
-          setGhCalendar(parsed.data);
-          return;
-        }
-      }
-    } catch {
-      /* ignore sessionStorage read errors */
-    }
-
-    const fetchCalendar = async () => {
-      setLoadingCalendar(true);
-      try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        const token = session?.provider_token;
-
-        if (!token) {
-          console.warn("No GitHub token for GraphQL, falling back to local data");
-          setLoadingCalendar(false);
-          return;
-        }
-
-        const query = `
-          query($username: String!) {
-            user(login: $username) {
-              contributionsCollection {
-                contributionCalendar {
-                  totalContributions
-                  weeks {
-                    contributionDays {
-                      date
-                      contributionCount
-                      contributionLevel
-                    }
-                  }
-                }
+const calendarTtl = 30 * 60 * 1000;
+async function loadCalendar(userId, username) {
+  const cacheKey = "gh_calendar:" + userId + ":" + username;
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(cacheKey));
+    if (cached?.data?.weeks?.length && Date.now() - cached._ts < calendarTtl) return cached.data;
+  } catch { /* Storage may be disabled. */ }
+  const { data: { session } } = await supabase.auth.getSession();
+  const token = session?.provider_token;
+  if (!token || session.user?.id !== userId) return null;
+  const query = `
+    query($username: String!) {
+      user(login: $username) {
+        contributionsCollection {
+          contributionCalendar {
+            totalContributions
+            weeks {
+              contributionDays {
+                date
+                contributionCount
+                contributionLevel
               }
             }
           }
-        `;
-
-        const response = await fetch("https://api.github.com/graphql", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ query, variables: { username } }),
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          const calendar =
-            data?.data?.user?.contributionsCollection?.contributionCalendar;
-          if (calendar) {
-            setGhCalendar(calendar);
-            try {
-              sessionStorage.setItem(
-                cacheKey,
-                JSON.stringify({ data: calendar, _ts: Date.now() }),
-              );
-            } catch {
-              /* ignore sessionStorage write errors */
-            }
-          }
         }
-      } catch (err) {
-        console.error("Failed to fetch GitHub calendar:", err);
-      } finally {
-        setLoadingCalendar(false);
       }
-    };
+    }
+  `;
 
-    fetchCalendar();
-  }, [username]);
+  const response = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ query, variables: { username } }),
+  });
 
+  if (!response.ok) return null;
+  const calendar = (await response.json()).data?.user?.contributionsCollection?.contributionCalendar;
+  if (!calendar?.weeks?.length) return null;
+  try {
+    sessionStorage.setItem(cacheKey, JSON.stringify({ data: calendar, _ts: Date.now() }));
+  } catch { /* Local contributions remain available. */ }
+  return calendar;
+}
+
+const HeatmapGrid = React.memo(function HeatmapGrid({ contributions, ghCalendar, setHoveredDay }) {
   const getLevelColor = (level) => {
     switch (level) {
       case 0:
@@ -1261,6 +1212,65 @@ const ContributionHeatmap = ({ contributions, username }) => {
     }
   });
 
+  return (
+    <div className="flex gap-2">
+      {/* Fixed Day Labels */}
+      <div className="flex flex-col gap-[3px] text-[11px] font-mono text-muted justify-around pr-1 shrink-0 mt-[20px]">
+        <div style={{ height: "12px" }}>Mon</div>
+        <div style={{ height: "12px" }} />
+        <div style={{ height: "12px" }}>Wed</div>
+        <div style={{ height: "12px" }} />
+        <div style={{ height: "12px" }}>Fri</div>
+        <div style={{ height: "12px" }} />
+        <div style={{ height: "12px" }}>Sun</div>
+      </div>
+
+      {/* Scrollable Heatmap Grid */}
+      <div className="flex gap-3 overflow-x-auto pb-2 heatmap-scroll">
+        {monthGroups.map((group, groupIdx) => (
+          <div key={groupIdx} className="flex flex-col">
+            <div className="text-[11px] font-mono text-muted mb-1.5 h-3.5">
+              {group.label}
+            </div>
+            <div className="flex gap-[3px]">
+              {group.weeks.map(({ days, weekIndex }) => (
+                <div key={weekIndex} className="flex flex-col gap-[3px] shrink-0">
+                  {days.map((day, dayIndex) => (
+                    <div
+                      key={dayIndex}
+                      className={`w-3 h-3 rounded-[5px] ${getLevelColor(day.level)} hover:ring-2 hover:ring-action/60 transition-all cursor-pointer relative`}
+                      onMouseEnter={(e) => {
+                        const rect = e.target.getBoundingClientRect();
+                        setHoveredDay({
+                          ...day,
+                          rect: { top: rect.top, left: rect.left, width: rect.width },
+                        });
+                      }}
+                      onMouseLeave={() => setHoveredDay(null)}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+});
+
+const ContributionHeatmap = React.memo(function ContributionHeatmap({ contributions, userId, username }) {
+  const [hoveredDay, setHoveredDay] = useState(null);
+  const container = useRef(null);
+  const nearby = useInView(container, { margin: "450px", once: true });
+  const { data: ghCalendar } = useQuery({
+    queryKey: ["githubCalendar", userId, username],
+    queryFn: () => loadCalendar(userId, username),
+    enabled: Boolean(nearby && userId && username),
+    staleTime: query => query.state.data ? calendarTtl : 0,
+    retry: false,
+  });
+
   const formatTooltipDate = (dateStr) => {
     const date = new Date(dateStr + "T00:00:00");
     return date.toLocaleDateString("en-US", {
@@ -1272,51 +1282,8 @@ const ContributionHeatmap = ({ contributions, username }) => {
   };
 
   return (
-    <div className="relative">
-      <div className="flex gap-2">
-        {/* Fixed Day Labels */}
-        <div className="flex flex-col gap-[3px] text-[11px] font-mono text-muted justify-around pr-1 shrink-0 mt-[20px]">
-          <div style={{ height: "12px" }}>Mon</div>
-          <div style={{ height: "12px" }} />
-          <div style={{ height: "12px" }}>Wed</div>
-          <div style={{ height: "12px" }} />
-          <div style={{ height: "12px" }}>Fri</div>
-          <div style={{ height: "12px" }} />
-          <div style={{ height: "12px" }}>Sun</div>
-        </div>
-
-        {/* Scrollable Heatmap Grid */}
-        <div className="flex gap-3 overflow-x-auto pb-2 heatmap-scroll">
-          {monthGroups.map((group, groupIdx) => (
-            <div key={groupIdx} className="flex flex-col">
-              <div className="text-[11px] font-mono text-muted mb-1.5 h-3.5">
-                {group.label}
-              </div>
-              <div className="flex gap-[3px]">
-                {group.weeks.map(({ days, weekIndex }) => (
-                  <div key={weekIndex} className="flex flex-col gap-[3px] shrink-0">
-                    {days.map((day, dayIndex) => (
-                      <div
-                        key={dayIndex}
-                        className={`w-3 h-3 rounded-[5px] ${getLevelColor(day.level)} hover:ring-2 hover:ring-action/60 transition-all cursor-pointer relative`}
-                        onMouseEnter={(e) => {
-                          const rect = e.target.getBoundingClientRect();
-                          setHoveredDay({
-                            ...day,
-                            rect: { top: rect.top, left: rect.left, width: rect.width },
-                          });
-                        }}
-                        onMouseLeave={() => setHoveredDay(null)}
-                      />
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
+    <div ref={container} className="relative min-h-36">
+      {nearby && <HeatmapGrid contributions={contributions} ghCalendar={ghCalendar} setHoveredDay={setHoveredDay} />}
       {/* Tooltip */}
       {hoveredDay && hoveredDay.rect && (
         <div
@@ -1337,6 +1304,6 @@ const ContributionHeatmap = ({ contributions, username }) => {
       )}
     </div>
   );
-};
+});
 
 export default ProfilePageNew;

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { Moon, Sun, ArrowRight, Route } from "lucide-react";
+import { useInView } from "../hooks/useInView";
 import { valley } from "../utils/valley";
 
 const subscribe = (listener) => {
@@ -40,7 +41,9 @@ export function ThemeToggle() {
 export function Scene({ pause = false, scene = "home" }) {
   const night = useNight();
   const ref = useRef();
+  const nearby = useInView(ref, { margin: "450px", once: true, enabled: pause });
   useEffect(() => {
+    if (pause && !nearby) return;
     let clean,
       query = matchMedia("(prefers-reduced-motion: reduce)");
     function draw() {
@@ -53,7 +56,7 @@ export function Scene({ pause = false, scene = "home" }) {
       clean();
       query.removeEventListener("change", draw);
     };
-  }, [night, pause, scene]);
+  }, [night, pause, scene, nearby]);
   return (
     <div className="scenery" aria-hidden="true">
       <canvas ref={ref} />
@@ -259,33 +262,30 @@ const pictures = {
     "...y...",
   ],
 };
+// Pixels never overlap. Grouping runs by fill preserves the artwork while
+// rendering one SVG path per color instead of one DOM node per run.
+const sprites = new Map();
 export function Pixel({ name, cls = "" }) {
-  let rows = pictures[name],
-    w = Math.max(...rows.map((l) => l.length));
+  if (!sprites.has(name)) {
+    const rows = pictures[name];
+    const colors = new Map();
+    rows.forEach((row, y) => {
+      let x = 0;
+      for (const run of row.match(/(.)\1*/g)) {
+        const color = palette[run[0]];
+        if (color) colors.set(color, (colors.get(color) || "") + "M" + x + " " + y + "h" + run.length + "v1H" + x + "Z");
+        x += run.length;
+      }
+    });
+    sprites.set(name, {
+      viewBox: "0 0 " + Math.max(...rows.map(row => row.length)) + " " + rows.length,
+      paths: Array.from(colors, ([color, path]) => <path key={color} fill={color} d={path} />),
+    });
+  }
+  const sprite = sprites.get(name);
   return (
-    <svg
-      className={"pixel " + name + " " + cls}
-      viewBox={"0 0 " + w + " " + rows.length}
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-    >
-      {rows.map((row, y) => {
-        let start = 0;
-        return row.match(/(.)\1*/g).map((run) => {
-          let x = start;
-          start += run.length;
-          return palette[run[0]] ? (
-            <rect
-              key={x}
-              x={x}
-              y={y}
-              width={run.length}
-              height="1"
-              fill={palette[run[0]]}
-            />
-          ) : null;
-        });
-      })}
+    <svg className={"pixel " + name + " " + cls} viewBox={sprite.viewBox} shapeRendering="crispEdges" aria-hidden="true">
+      {sprite.paths}
     </svg>
   );
 }

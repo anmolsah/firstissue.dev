@@ -26,9 +26,10 @@ function BadgeCollection({ earned, error, retry }) {
   const [filter, setFilter] = useState("All badges");
   const [rarity, setRarity] = useState("all");
   const known = Boolean(earned);
+  const searchText = search.trim().toLowerCase();
   const matches = ALL_BADGES.filter(
     (b) =>
-      b.name.toLowerCase().includes(search.toLowerCase().trim()) &&
+      b.name.toLowerCase().includes(searchText) &&
       (rarity === "all" || b.rarity === rarity) &&
       (!known ||
         filter === "All badges" ||

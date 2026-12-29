@@ -1,5 +1,20 @@
 // Hand-pixeled sprites and a seeded, layered valley. All coordinates in scene pixels.
-export function valley(canvas, night, still, setting) {
+const layers = new Map();
+
+function drawingTools(ctx, night) {
+  const R = (x, y, w, h, c) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  };
+  const px = (x, y, c) => R(x, y, 1, 1, c);
+  const choose = (a, b) => (night ? b : a);
+  return { R, px, choose };
+}
+
+// Build a detached background once for each of the two scenes in day and night.
+// The cache never holds a mounted component, animation timer or on-screen canvas.
+function makeLayer(night, setting) {
+  const canvas = document.createElement("canvas");
   const W = 640,
     H = 270;
   canvas.width = W;
@@ -8,11 +23,7 @@ export function valley(canvas, night, still, setting) {
   let seed = 201;
   const rnd = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const R = (x, y, w, h, c) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-  };
-  const px = (x, y, c) => R(x, y, 1, 1, c);
+  const { R, px, choose } = drawingTools(ctx, night);
   function ellipse(x, y, w, h, c) {
     for (let i = -h; i <= h; i++) {
       const dx = Math.round(w * Math.sqrt(1 - (i * i) / (h * h)));
@@ -24,7 +35,6 @@ export function valley(canvas, night, still, setting) {
     colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
     return g;
   };
-  const choose = (a, b) => (night ? b : a);
   const noise = Array.from({ length: 2000 }, () => rnd() * 2 - 1);
   function wave(x, k, o = 0) {
     let q = (x + o) / k,
@@ -706,15 +716,22 @@ export function valley(canvas, night, still, setting) {
         R(x + (j * k) / 3, y - k, 1 + (k < h * 0.6), 1, grass[0]);
     }
   }
-  const scene = document.createElement("canvas");
-  scene.width = W;
-  scene.height = H;
-  scene.getContext("2d").drawImage(canvas, 0, 0);
   const motes = Array.from({ length: 38 }, () => [
     rnd() * 270 + 363,
     120 + rnd() * 134,
     rnd() * 7,
   ]);
+  return { scene: canvas, motes, ink, white };
+}
+
+export function valley(canvas, night, still, setting) {
+  const key = (setting === "home" ? "home" : "land") + (night ? "-night" : "-day");
+  if (!layers.has(key)) layers.set(key, makeLayer(night, setting));
+  const { scene, motes, ink, white } = layers.get(key);
+  canvas.width = scene.width;
+  canvas.height = scene.height;
+  const ctx = canvas.getContext("2d");
+  const { R, px, choose } = drawingTools(ctx, night);
   function frame(t) {
     ctx.drawImage(scene, 0, 0);
     for (let [x, y, b] of [
@@ -763,17 +780,23 @@ export function valley(canvas, night, still, setting) {
   frame(0);
   if (still || !("IntersectionObserver" in window)) return () => {};
   let timer;
-  const io = new IntersectionObserver(([e]) => {
+  let visible = false;
+  function update() {
     clearInterval(timer);
-    if (e.isIntersecting && !still)
-      timer = setInterval(
-        () => frame(performance.now() / 1000),
-        canvas.clientWidth < 720 ? 160 : 100,
-      );
+    if (visible && !document.hidden) {
+      timer = setInterval(() => frame(performance.now() / 1000), canvas.clientWidth < 720 ? 160 : 100);
+    }
+  }
+  const io = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    update();
   });
   io.observe(canvas);
+  document.addEventListener("visibilitychange", update);
   return () => {
+    visible = false;
     clearInterval(timer);
     io.disconnect();
+    document.removeEventListener("visibilitychange", update);
   };
 }

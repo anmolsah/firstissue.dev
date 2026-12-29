@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
+import { usePageVisible } from "../hooks/useInView";
 import { Pixel, Scene } from "./Valley";
 import "./contributionJourney.css";
 
@@ -58,7 +59,8 @@ export default function TimelineFeatures() {
     };
   }, []);
 
-  const moving = visible && !reducedMotion;
+  const pageVisible = usePageVisible();
+  const moving = pageVisible && visible && !reducedMotion;
   useEffect(() => {
     if (!moving) return;
     // Restart the interval on manual selection so each step gets a full turn.

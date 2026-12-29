@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { readHistory } from '../../services/historyPages';
 import { supabase } from '../../lib/supabase';
 
 /**
@@ -12,14 +13,7 @@ export const bookmarkKeys = {
  * Fetch bookmarks from Supabase
  */
 async function fetchBookmarks(userId) {
-  const { data, error } = await supabase
-    .from('bookmarks')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-  return data || [];
+  return readHistory(() => supabase.from('bookmarks').select('*').eq('user_id', userId));
 }
 
 /**

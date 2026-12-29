@@ -305,10 +305,10 @@ const PublicProfilePage = () => {
                 {attestations.map((attestation, index) => (
                   <Motion.div
                     key={attestation.id}
-                    initial={{ opacity: 0, y: 16 }}
+                    initial={index < 6 ? { opacity: 0, y: 16 } : false}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.35, delay: Math.min(index * 0.06, 0.3) }}
-                    className="min-w-0"
+                    className="min-w-0 proof-list-card"
                   >
                     <MetalCard attestation={attestation} showActions={false} />
                   </Motion.div>

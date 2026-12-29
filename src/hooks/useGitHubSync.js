@@ -8,7 +8,7 @@ import { useHasTaughtFirstMate } from "./queries/useHasTaughtFirstMate";
  * Custom hook for GitHub sync functionality with TanStack Query.
  * Maintains the same return shape as the original for backward compatibility.
  */
-export const useGitHubSync = (userId, autoSync = true) => {
+export const useGitHubSync = (userId, autoSync = true, { includeBadgeSignals = true } = {}) => {
     // Contributions from TanStack Query
     const {
         data: contributions = [],
@@ -16,10 +16,10 @@ export const useGitHubSync = (userId, autoSync = true) => {
     } = useContributions(userId);
 
     // Signup index from TanStack Query
-    const { data: signupIndex = 0 } = useSignupIndex(userId);
+    const { data: signupIndex = 0 } = useSignupIndex(includeBadgeSignals ? userId : null);
 
     // FirstMate teaching status from TanStack Query
-    const { data: hasTaughtFirstMate = false } = useHasTaughtFirstMate(userId);
+    const { data: hasTaughtFirstMate = false } = useHasTaughtFirstMate(includeBadgeSignals ? userId : null);
 
     // Auto-sync mutation
     const syncMutation = useAutoGitHubSync(userId, autoSync);
@@ -27,7 +27,7 @@ export const useGitHubSync = (userId, autoSync = true) => {
     /**
      * Memoized statistics
      */
-    const stats = useMemo(() => {
+    const { stats, successRate } = useMemo(() => {
         const statsObj = {
             total: contributions.length,
             saved: 0,
@@ -40,7 +40,9 @@ export const useGitHubSync = (userId, autoSync = true) => {
             userId: userId,
         };
 
+        let withPR = 0;
         contributions.forEach((contribution) => {
+            if (contribution.pr_url) withPR++;
             if (contribution.pr_status === 'merged') {
                 statsObj.merged++;
             } else if (contribution.pr_status === 'open' || contribution.pr_status === 'draft') {
@@ -54,7 +56,7 @@ export const useGitHubSync = (userId, autoSync = true) => {
             }
         });
 
-        return statsObj;
+        return { stats: statsObj, successRate: withPR ? Math.round(statsObj.merged / withPR * 100) : 0 };
     }, [contributions, signupIndex, hasTaughtFirstMate, userId]);
 
     /**
@@ -65,13 +67,7 @@ export const useGitHubSync = (userId, autoSync = true) => {
     /**
      * Get success rate
      */
-    const getSuccessRate = useCallback(() => {
-        const withPR = contributions.filter(c => c.pr_url).length;
-        if (withPR === 0) return 0;
-
-        const merged = contributions.filter(c => c.pr_status === 'merged').length;
-        return Math.round((merged / withPR) * 100);
-    }, [contributions]);
+    const getSuccessRate = useCallback(() => successRate, [successRate]);
 
     /**
      * Last synced time — actual sync completion timestamp from the mutation,

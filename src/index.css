@@ -213,6 +213,11 @@ textarea:focus-visible {
   -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
 }
 
+.proof-list-card {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 22rem;
+}
+
 @keyframes marquee-left {
   0% {
     transform: translateX(0%);

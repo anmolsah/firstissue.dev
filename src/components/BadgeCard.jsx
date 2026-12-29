@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Award, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getBadgeRarityInfo } from '../utils/badgeSystem';
@@ -25,6 +25,8 @@ const BadgeCard = ({ badge, earned, onClick }) => {
         ) : (
           <img
             src={badge.image}
+            loading="lazy"
+            decoding="async"
             width="112"
             height="112"
             alt=""
@@ -57,4 +59,4 @@ const BadgeCard = ({ badge, earned, onClick }) => {
   );
 };
 
-export default BadgeCard;
+export default memo(BadgeCard);

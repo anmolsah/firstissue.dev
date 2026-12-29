@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useMemo, useEffect, useRef, useState } from "react";
 import { Maximize2, Minus, Plus } from "lucide-react";
 import { drawOak } from "./drawOak";
 import { leafPositions } from "./contributors";
@@ -15,14 +15,14 @@ function Landscape() {
   return <canvas ref={canvas} width="420" height="255" aria-hidden="true" />;
 }
 
-export default function OakViewport({ leaves, compact, grid, selected, onSelect, onPreview }) {
+function OakViewport({ leaves, compact, grid, selected, onSelect, onPreview }) {
   const box = useRef(null);
   const plane = useRef(null);
   const pointers = useRef(new Map());
   const moved = useRef(false);
   const pan = useRef({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
-  const positions = leafPositions(leaves.length, compact, grid);
+  const positions = useMemo(() => leafPositions(leaves.length, compact, grid), [leaves.length, compact, grid]);
 
   function translate(x, y) {
     pan.current = { x, y };
@@ -75,7 +75,7 @@ export default function OakViewport({ leaves, compact, grid, selected, onSelect,
 
   return (
     <div className="min-w-0">
-      <div ref={box} className="oak-window" tabIndex={0} role="group"
+      <div ref={box} className="oak-window" style={{ touchAction: zoom === 1 ? "pan-y" : "none" }} tabIndex={0} role="group"
         aria-label="Contribution tree. Drag to pan, pinch or focus and scroll to zoom."
         onPointerDown={start} onPointerMove={move}
         onLostPointerCapture={e => pointers.current.delete(e.pointerId)}
@@ -108,3 +108,5 @@ export default function OakViewport({ leaves, compact, grid, selected, onSelect,
     </div>
   );
 }
+
+export default memo(OakViewport);

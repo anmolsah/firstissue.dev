@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { readHistory } from '../../services/historyPages';
 import { supabase } from '../../lib/supabase';
 
 /**
@@ -12,14 +13,7 @@ export const contributionKeys = {
  * Fetch contributions from Supabase
  */
 async function fetchContributions(userId) {
-  const { data, error } = await supabase
-    .from('contributions')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-  return data || [];
+  return readHistory(() => supabase.from('contributions').select('*').eq('user_id', userId));
 }
 
 /**

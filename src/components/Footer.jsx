@@ -1,9 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef } from "react";
 import { Link } from "react-router-dom";
 import { Github, Star } from "lucide-react";
 import { BrandLogo } from "./BrandMark";
 import { useSeason } from "../hooks/useSeason";
-import { useInView } from "../hooks/useInView";
+import { useInView, usePageVisible } from "../hooks/useInView";
 
 const groups = [
   {
@@ -35,14 +35,7 @@ const groups = [
 function SeasonalMotion({ season }) {
   const layer = useRef(null);
   const inView = useInView(layer);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const update = () => setVisible(!document.hidden);
-    update();
-    document.addEventListener("visibilitychange", update);
-    return () => document.removeEventListener("visibilitychange", update);
-  }, []);
+  const visible = usePageVisible();
 
   const count = season === "winter" ? 24 : 12;
   return (

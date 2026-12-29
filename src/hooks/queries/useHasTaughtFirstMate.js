@@ -96,6 +96,6 @@ export function useHasTaughtFirstMate(userId) {
     queryFn: () => fetchHasTaughtFirstMate(userId),
     enabled: !!userId,
     staleTime: 5 * 60 * 1000,
-    initialData: () => checkHasTaughtFirstMate(userId),
+    initialData: () => userId ? checkHasTaughtFirstMate(userId) : false,
   });
 }

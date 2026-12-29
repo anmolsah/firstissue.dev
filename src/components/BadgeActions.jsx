@@ -35,13 +35,19 @@ function OwnerActions({ badge, profile, userId, actionsRef }) {
 
   useEffect(() => {
     let active = true;
-    ownerCredential(badge.id).then(data => {
+    // Share concurrent status checks only. Sharing, issue, download and revoke
+    // still make their own owner-authorized requests.
+    queryClient.fetchQuery({
+      queryKey: ['badgeStatus', userId, badge.id],
+      queryFn: () => ownerCredential(badge.id),
+      staleTime: 0, gcTime: 0, retry: false,
+    }).then(data => {
       if (active) setStatus(data);
     }).catch(() => {
       if (active) setError('Could not confirm your badge. Check your GitHub connection and try again.');
     });
     return () => { active = false; };
-  }, [badge.id, refresh]);
+  }, [badge.id, refresh, userId, queryClient]);
 
   const checking = !error && !status;
 

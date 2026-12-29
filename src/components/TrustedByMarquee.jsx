@@ -1,4 +1,4 @@
-import { useInView } from "../hooks/useInView";
+import { useInView, usePageVisible } from "../hooks/useInView";
 import React, { useRef, useState } from "react";
 
 const COMPANIES = [
@@ -197,7 +197,8 @@ const LogoCard = ({ item }) => {
 const TrustedByMarquee = () => {
   const section = useRef(null);
   const nearby = useInView(section, { margin: "450px", once: true });
-  const visible = useInView(section);
+  const pageVisible = usePageVisible();
+  const visible = useInView(section) && pageVisible;
   return (
     <section
       ref={section}
