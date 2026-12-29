@@ -82,5 +82,11 @@
     "category": "DevTools",
     "language": "Go",
     "description": "Self-hosted AGPL-3.0 workspace where people and AI agents work in shared threads with one-click human decision cards. Go server/connector and TypeScript UI, with reserved good first issues."
+  },
+  {
+    "repo": "human-in-command/visum",
+    "category": "DevTools",
+    "language": "Go",
+    "description": "Single-binary AGPL-3.0 Go CLI for local SQLite memory and a code-enforced human send gate across mail, calendar, Teams, and messaging, with pure offline unit tests."
   }
 ]
