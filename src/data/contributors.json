@@ -569,5 +569,16 @@
     "diff": "+133 / -0 lines",
     "joinedAt": "2026-12-28",
     "branch": "right"
+  },
+  {
+    "id": "53",
+    "name": "chronostrophe",
+    "github": "chronostrophe",
+    "avatar": "https://github.com/chronostrophe.png?size=150",
+    "role": "Contributor",
+    "message": "PR #208: Add chronostrophe/ctxbuf to community projects",
+    "diff": "+6 / -0 lines",
+    "joinedAt": "2026-12-29",
+    "branch": "right"
   }
 ]
