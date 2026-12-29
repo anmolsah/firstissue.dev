@@ -7,7 +7,8 @@ import { hasValidGitHubToken } from "../utils/githubTokenManager";
  * Banner to prompt existing users to reconnect GitHub after migration
  */
 const GitHubReconnectBanner = () => {
-  const { user, signInWithGitHub } = useAuth();
+  const { user, hasProviderToken, signInWithGitHub } = useAuth();
+  const userId = user?.id;
   const [showBanner, setShowBanner] = useState(false);
   const [checking, setChecking] = useState(true);
   const [dismissed, setDismissed] = useState(false);
@@ -15,28 +16,35 @@ const GitHubReconnectBanner = () => {
   const [reconnectError, setReconnectError] = useState(false);
 
   useEffect(() => {
-    const checkToken = async () => {
-      if (!user) {
-        setChecking(false);
-        return;
-      }
+    let active = true;
+    setShowBanner(false);
+    setChecking(false);
+    setDismissed(false);
+    if (!userId || hasProviderToken) return;
+    if (sessionStorage.getItem('github-reconnect-dismissed-' + userId)) return;
 
-      // Check if user dismissed the banner in this session
-      const dismissedKey = `github-reconnect-dismissed-${user.id}`;
-      if (sessionStorage.getItem(dismissedKey)) {
-        setDismissed(true);
-        setChecking(false);
-        return;
-      }
+    setChecking(true);
+    hasValidGitHubToken(userId).then((valid) => {
+      if (active && !valid) setShowBanner(true);
+    }).catch(() => {
+      // A temporary connection error does not establish that GitHub is disconnected.
+    }).finally(() => {
+      if (active) setChecking(false);
+    });
+    return () => { active = false; };
+  }, [userId, hasProviderToken]);
 
-      // Check if user has a valid token
-      const hasToken = await hasValidGitHubToken(user.id);
-      setShowBanner(!hasToken);
+  // A revoked OAuth credential can still be present in a previously valid session.
+  useEffect(() => {
+    if (!userId) return;
+    const reconnect = () => {
       setChecking(false);
+      setDismissed(false);
+      setShowBanner(true);
     };
-
-    checkToken();
-  }, [user]);
+    window.addEventListener("github-reconnect-required", reconnect);
+    return () => window.removeEventListener("github-reconnect-required", reconnect);
+  }, [userId]);
 
   const handleDismiss = () => {
     setDismissed(true);
@@ -60,7 +68,7 @@ const GitHubReconnectBanner = () => {
     }
   };
 
-  if (checking || !showBanner || dismissed) {
+  if (!userId || checking || !showBanner || dismissed) {
     return null;
   }
 

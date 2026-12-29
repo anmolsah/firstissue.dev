@@ -1,3 +1,4 @@
+import { createSearchCache } from "../supabase/functions/_shared/githubSearchCache.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -8,11 +9,13 @@ import * as scope from "../supabase/functions/_shared/firstMateScope.ts";
 import * as rag from "../supabase/functions/_shared/ragHelpers.ts";
 import * as feeds from "../supabase/functions/_shared/firstMateIssues.ts";
 
-function handler(name, { db, fetch, paid=false, authenticated=true }) {
+function handler(name, { db, fetch, paid=false, authenticated=true, github="owner-connection" }) {
   let handle;
   const imports = {
+    createSearchCache: () => createSearchCache(() => undefined),
     ...rag, ...scope, ...feeds, AIUsage, serve: fn => { handle=fn; },
     createUserClient: () => ({ ...db, auth:{ getUser:()=>({data:{user:authenticated ? {id:"owner"} : null}}) } }),
+    storedGitHubToken: async (_, id) => { assert.equal(id, "owner"); return github; },
     createAdminClient: () => db, getCorsHeaders:()=>({}), isActiveSupporter:()=>paid,
     FREE_DAILY_COPILOT_MESSAGES:10, FREE_MONTHLY_KITS:5,
   };
@@ -92,7 +95,7 @@ function row(source,n=1,language="Python") {
     title:"Improve example "+n,labels:["good first issue"],issue_url:"https://github.com/"+repo+"/issues/"+n};
 }
 
-function chat({down="", completion="Read CONTRIBUTING and run one test.", authenticated=true}={}) {
+function chat({github, down="", completion="Read CONTRIBUTING and run one test.", authenticated=true}={}) {
   const requests=[], meters=[], indices=[];
   const db={
     rpc(name,args) {
@@ -114,8 +117,10 @@ function chat({down="", completion="Read CONTRIBUTING and run one test.", authen
         }};
     },
   };
-  const run=handler("kb-query",{db,authenticated,fetch:async (url,options)=>{
+  const run=handler("kb-query",{db,authenticated,github,fetch:async (url,options)=>{
     requests.push(url);
+    if (url.startsWith("https://api.github.com/")) assert.equal(options.headers.Authorization, "Bearer owner-connection");
+    else assert.ok(!JSON.stringify(options).includes("owner-connection"));
     if(url.includes("/embeddings"))return Response.json({data:[{embedding:[1]}]});
     if(url.includes("/chat/completions")){
       assert.equal(JSON.parse(options.body).messages[0].role,"system");
@@ -141,6 +146,14 @@ test("a new contributor gets all five feeds without a language or embedding call
   assert.equal(requests.some(url=>url.includes("/embeddings")),false);
   assert.equal(result.needs_tech_stack,true);
   assert.deepEqual(meters.at(-1),["finish_ai_usage",true]);
+});
+
+test("FirstMate keeps indexed sources without anonymous or server GitHub searches when disconnected",async()=>{
+  const {run,requests,indices}=chat({github:""});
+  const result=await (await run({message:"Find easy issues"})).json();
+  assert.equal(requests.some(url=>url.includes("api.github.com")),false);
+  assert.deepEqual(new Set(result.matched_issues.map(i=>i.source_type)),new Set(["trusted","community"]));
+  assert.deepEqual(new Set(indices),new Set(["trusted","community","startup"]));
 });
 
 test("source and language filters, follow-up exclusions, and partial outages",async()=>{

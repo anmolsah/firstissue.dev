@@ -33,7 +33,7 @@ function saveLocalDismissedUrls(urlSet, userId) {
  * Loads user interaction history (bookmarks, PR contributions, feedback/dismissals)
  * cleanly with silent tolerance for pre-migration environments.
  */
-export async function fetchUserAffinitySignals(userId) {
+export async function fetchUserAffinitySignals(userId, bookmarksRequest) {
   if (!userId) {
     const localDismissed = getLocalDismissedUrls(userId);
     const localRows = Array.from(localDismissed).map((issue_url) => ({
@@ -47,7 +47,7 @@ export async function fetchUserAffinitySignals(userId) {
   }
 
   const [bookmarksRes, contribRes, feedbackRes] = await Promise.allSettled([
-    supabase.from("bookmarks").select("repo_name, language, issue_url").eq("user_id", userId),
+    bookmarksRequest ?? supabase.from("bookmarks").select("repo_name, language, issue_url").eq("user_id", userId),
     supabase
       .from("contributions")
       .select("github_repo_owner, github_repo_name, pr_status, pr_merged_at, is_assigned, language, labels")

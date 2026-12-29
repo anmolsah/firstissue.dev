@@ -10,6 +10,9 @@ import {
   type RepoHealthRecord,
 } from "../_shared/repoHealth.ts";
 
+import { createSearchCache, SearchLimit, GitHubReconnect, background } from "../_shared/githubSearchCache.ts";
+
+const searchCache = createSearchCache(key => Deno.env.get(key));
 const GITHUB_API_BASE = 'https://api.github.com';
 
 // Framework detection map — maps repo topics to framework names
@@ -189,8 +192,26 @@ function detectFrameworksFromManifestTexts(texts: {
   return Array.from(found);
 }
 
-async function extractProfile(username: string, token?: string) {
-  const cacheKey = `profile:v3:${username}`;
+type SearchActor = { id: string; getToken: () => Promise<string> };
+
+// Resolve identity from the signed Supabase session. Defer the private lookup
+// until a cache miss so public hits never need to read a GitHub credential.
+async function searchActor(req: Request): Promise<SearchActor | null> {
+  if (!req.headers.get("Authorization")) return null;
+  const { data: { user }, error } = await createUserClient(req).auth.getUser();
+  if (error || !user) return null;
+  return {
+    id: user.id,
+    async getToken() {
+      const token = await storedGitHubToken(createAdminClient(), user.id);
+      if (!token) throw new GitHubReconnect();
+      return token;
+    },
+  };
+}
+
+async function extractProfile(username: string, actor: SearchActor) {
+  const cacheKey = `profile:v4:${actor.id}:${username}`;
 
   // 1. Check Cache
   const cached = await redisGet(cacheKey);
@@ -199,7 +220,7 @@ async function extractProfile(username: string, token?: string) {
     return cached;
   }
 
-  const ghToken = token || Deno.env.get("GITHUB_API_TOKEN");
+  const ghToken = await actor.getToken();
 
   // 2. Fetch from GitHub
   const reposResponse = await fetch(
@@ -207,16 +228,17 @@ async function extractProfile(username: string, token?: string) {
     {
       headers: {
         Accept: 'application/vnd.github.v3+json',
-        ...(ghToken ? { Authorization: `Bearer ${ghToken}` } : {}),
+        Authorization: `Bearer ${ghToken}`,
       },
     }
   );
 
+  if (reposResponse.status === 401) throw new GitHubReconnect();
   if (!reposResponse.ok) {
     throw new Error(`GitHub API error: ${reposResponse.status}`);
   }
 
-  const repos = await reposResponse.json();
+  const repos = (await reposResponse.json()).filter((repo: any) => !repo.private);
 
   // 3. Process Data
   const languageCounts: Record<string, number> = {};
@@ -269,7 +291,7 @@ async function extractProfile(username: string, token?: string) {
           totalPullRequestContributions
           totalCommitContributions
           pullRequestContributionsByRepository(maxRepositories: 15) {
-            repository { nameWithOwner stargazerCount }
+            repository { nameWithOwner stargazerCount isPrivate }
             contributions { totalCount }
           }
         }
@@ -296,6 +318,7 @@ async function extractProfile(username: string, token?: string) {
           const prByRepo: any[] = contrib.pullRequestContributionsByRepository || [];
           const lowerUser = `${username.toLowerCase()}/`;
           for (const entry of prByRepo) {
+            if (entry.repository?.isPrivate) continue;
             const nameWithOwner: string = entry?.repository?.nameWithOwner || '';
             const count = Number(entry?.contributions?.totalCount ?? 0);
             if (nameWithOwner && !nameWithOwner.toLowerCase().startsWith(lowerUser)) {
@@ -432,9 +455,8 @@ async function enrichReposWithHealth(
   const result: Record<string, RepoHealthRecord> = {};
 
   // 1. Check Redis cache first
-  const cachedEntries = await Promise.all(
-    uniqueRepos.map(async (repo) => ({ repo, data: await redisGet(`repo:health:v1:${repo}`) }))
-  );
+  const healthHits = await searchCache.read(uniqueRepos.map(repo => "repo:health:v1:" + repo));
+  const cachedEntries = uniqueRepos.map((repo, i) => ({ repo, data: healthHits[i] }));
 
   let missing: string[] = [];
   for (const entry of cachedEntries) {
@@ -459,8 +481,10 @@ async function enrichReposWithHealth(
 
         for (const row of rows || []) {
           result[row.repo_full_name] = row as RepoHealthRecord;
-          await redisSet(`repo:health:v1:${row.repo_full_name}`, row, 43200);
         }
+        searchCache.write((rows || []).map((row: RepoHealthRecord) => [
+          "repo:health:v1:" + row.repo_full_name, row, 43200,
+        ]));
         missing = missing.filter((repo) => !result[repo]);
       } catch {
         // Table may not exist before migration; continue cleanly
@@ -474,27 +498,21 @@ async function enrichReposWithHealth(
     const onDemandRecords = Object.values(onDemand);
     for (const rec of onDemandRecords) {
       result[rec.repo_full_name] = rec;
-      await Promise.all([
-        redisSet(`repo:health:v1:${rec.repo_full_name}`, rec, 43200),
-        redisSet(
-          `repo:meta:v1:${rec.repo_full_name}`,
-          { stars: rec.stars, pushed_at: rec.last_pushed_at, archived: rec.is_archived },
-          43200
-        ),
-      ]);
     }
+    searchCache.write(onDemandRecords.flatMap(rec => [
+      ["repo:health:v1:" + rec.repo_full_name, rec, 43200],
+      ["repo:meta:v1:" + rec.repo_full_name,
+        { stars: rec.stars, pushed_at: rec.last_pushed_at, archived: rec.is_archived }, 43200],
+    ]));
 
     if (onDemandRecords.length > 0) {
       const admin = getSafeAdminClient();
       if (admin) {
-        try {
-          const { error } = await admin
-            .from("repo_health")
-            .upsert(onDemandRecords, { onConflict: "repo_full_name" });
-          if (error) console.warn("[repo_health upsert skipped]:", error.message);
-        } catch (err) {
-          console.warn("[repo_health upsert skipped]:", err);
-        }
+        background(Promise.resolve(admin.from("repo_health")
+          .upsert(onDemandRecords, { onConflict: "repo_full_name" }))
+          .then(({ error }) => {
+            if (error) console.warn("Repository health update skipped");
+          }));
       }
     }
   }
@@ -532,9 +550,13 @@ function interleaveBuckets<T>(buckets: T[][], limit: number): T[] {
   return result;
 }
 
+const publicLanguage = (value: unknown) => typeof value === "string" && /^[\w.+# -]{0,50}$/.test(value);
+const publicLabels = (values: unknown) => Array.isArray(values) &&
+  values.every(label => typeof label === "string" && /^[\w .-]{1,60}$/.test(label));
+
 async function fetchIssues(
   languages: any[],
-  token?: string,
+  actor: SearchActor,
   preferredLabels?: string[],
   forceRefresh = false
 ): Promise<{ issues: any[]; widened: boolean }> {
@@ -549,8 +571,9 @@ async function fetchIssues(
     .filter(Boolean);
   const cacheKey = `issues:v7:${langList.join('_') || 'any'}:${[...labels].sort().join('_')}`;
 
-  // 1. Check Cache (skip when user explicitly requested a fresh re-scan)
-  if (!forceRefresh) {
+  // Custom qualifiers can depend on the viewer (e.g. @me). Only cache plain filters.
+  const shareable = langList.every(publicLanguage) && publicLabels(labels);
+  if (shareable && !forceRefresh) {
     const cached = await redisGet(cacheKey);
     if (Array.isArray(cached?.issues) && cached.issues.length > 0) {
       console.log(`[Cache Hit] Issues for ${langList.join(', ')} with labels ${labels.join(', ')}`);
@@ -558,27 +581,31 @@ async function fetchIssues(
     }
   }
 
-  const ghToken = token || Deno.env.get("GITHUB_API_TOKEN");
+  await searchCache.checkCooldown(actor.id);
+  const ghToken = await actor.getToken();
   const ghHeaders: Record<string, string> = {
     Accept: 'application/vnd.github.v3+json',
     'User-Agent': 'firstissue.dev',
-    ...(ghToken ? { Authorization: `Bearer ${ghToken}` } : {}),
+    Authorization: `Bearer ${ghToken}`,
   };
 
   const formatLangQualifier = (lang: string) =>
     /\s/.test(lang) ? `language:"${lang}"` : `language:${lang}`;
 
+  let limited: SearchLimit | undefined;
   const topLangs = langList.slice(0, 2);
   const seenIds = new Set<number>();
   const labelBuckets: any[][] = [];
   let incomplete = false;
 
   const runSearch = async (query: string, perPage = 25): Promise<any[]> => {
+    if (limited) return [];
     try {
       const response = await fetch(
         `${GITHUB_API_BASE}/search/issues?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=${perPage}`,
         { headers: ghHeaders }
       );
+      await searchCache.checkLimit(response, actor.id);
       if (!response.ok) {
         throw new Error(`GitHub search error (${response.status})`);
       }
@@ -588,7 +615,9 @@ async function fetchIssues(
       return data.items;
     } catch (e) {
       incomplete = true;
-      console.error(`Error fetching issues for query "${query}":`, e);
+      if (e instanceof GitHubReconnect) throw e;
+      if (e instanceof SearchLimit) limited = e;
+      else console.warn("GitHub candidate search unavailable");
       return [];
     }
   };
@@ -680,6 +709,7 @@ async function fetchIssues(
 
   console.log(`[fetchIssues] Total unique issues fetched: ${allIssues.length} (widened=${widened})`);
 
+  if (limited && allIssues.length === 0) throw limited;
   if (allIssues.length === 0) {
     if (incomplete) throw new Error("GitHub search is temporarily unavailable.");
     // NEVER cache empty arrays in Redis
@@ -739,8 +769,9 @@ async function fetchIssues(
   console.log(`[fetchIssues] After filters: ${filtered.length} quality, ${diverseIssues.length} pool`);
 
   // Partial searches can still supply candidates, but should never replace a healthy cache.
+  if (limited && !diverseIssues.length) throw limited;
   if (incomplete && !diverseIssues.length) throw new Error("GitHub search is temporarily unavailable.");
-  if (!incomplete && diverseIssues.length > 0) {
+  if (shareable && !incomplete && diverseIssues.length > 0) {
     await redisSet(cacheKey, { issues: diverseIssues, widened }, widened ? 900 : 7200);
   }
 
@@ -772,7 +803,7 @@ const EXPLORE_EXCLUDED_LABEL_SET = new Set(EXPLORE_EXCLUDED_LABELS);
 
 async function fetchRepoMetaBatch(
   repos: string[],
-  token?: string
+  ghToken: string
 ): Promise<Record<string, { stars: number; pushed_at: string | null; archived: boolean }>> {
   const uniqueRepos = Array.from(
     new Set(
@@ -782,9 +813,8 @@ async function fetchRepoMetaBatch(
   if (uniqueRepos.length === 0) return {};
 
   const result: Record<string, { stars: number; pushed_at: string | null; archived: boolean }> = {};
-  const cachedEntries = await Promise.all(
-    uniqueRepos.map(async (repo) => ({ repo, data: await redisGet(`repo:meta:v1:${repo}`) }))
-  );
+  const metaHits = await searchCache.read(uniqueRepos.map(repo => "repo:meta:v1:" + repo));
+  const cachedEntries = uniqueRepos.map((repo, i) => ({ repo, data: metaHits[i] }));
 
   const missing: string[] = [];
   for (const entry of cachedEntries) {
@@ -796,35 +826,6 @@ async function fetchRepoMetaBatch(
   }
 
   if (missing.length === 0) return result;
-
-  const ghToken = token || Deno.env.get("GITHUB_API_TOKEN");
-  if (!ghToken) {
-    // Graceful unauthenticated REST fallback (capped & cached) so stars are still populated without a server token
-    await Promise.all(
-      missing.slice(0, 12).map(async (fullName) => {
-        try {
-          const res = await fetch(`${GITHUB_API_BASE}/repos/${fullName}`, {
-            headers: {
-              Accept: "application/vnd.github.v3+json",
-              "User-Agent": "firstissue.dev",
-            },
-          });
-          if (!res.ok) return;
-          const repo = await res.json();
-          const meta = {
-            stars: Number(repo.stargazers_count ?? 0),
-            pushed_at: repo.pushed_at ?? null,
-            archived: Boolean(repo.archived),
-          };
-          result[fullName] = meta;
-          await redisSet(`repo:meta:v1:${fullName}`, meta, 43200);
-        } catch {
-          // Ignore individual repo REST failure under tight rate limits
-        }
-      })
-    );
-    return result;
-  }
 
   // Query missing repos in chunks of 30 via GraphQL aliases.
   for (let i = 0; i < missing.length; i += 30) {
@@ -851,19 +852,19 @@ async function fetchRepoMetaBatch(
       const payload = await gqlRes.json();
       const data = payload?.data || {};
 
-      await Promise.all(
-        chunk.map(async (fullName, idx) => {
-          const node = data[`r${idx}`];
-          if (!node) return;
-          const meta = {
-            stars: Number(node.stargazerCount ?? 0),
-            pushed_at: node.pushedAt ?? null,
-            archived: Boolean(node.isArchived),
-          };
-          result[fullName] = meta;
-          await redisSet(`repo:meta:v1:${fullName}`, meta, 43200);
-        })
-      );
+      chunk.forEach((fullName, idx) => {
+        const node = data[`r${idx}`];
+        if (!node) return;
+        const meta = {
+          stars: Number(node.stargazerCount ?? 0),
+          pushed_at: node.pushedAt ?? null,
+          archived: Boolean(node.isArchived),
+        };
+        result[fullName] = meta;
+      });
+      searchCache.write(chunk.filter(name => result[name]).map(name => [
+        "repo:meta:v1:" + name, result[name], 43200,
+      ]));
     } catch (e) {
       console.error("[fetchRepoMetaBatch] GraphQL batch error:", e);
     }
@@ -875,11 +876,12 @@ async function fetchRepoMetaBatch(
 async function findStarredReposForExplore(
   language: string,
   minStars: number,
-  ghToken?: string
+  ghToken: string,
+  owner: string
 ): Promise<string[]> {
   const cleanLang = (language || "").trim();
   const cacheKey = `explore:repos:v2:${cleanLang || "all"}:${minStars}`;
-  const cached = await redisGet(cacheKey);
+  const cached = publicLanguage(cleanLang) ? await redisGet(cacheKey) : null;
   if (Array.isArray(cached) && cached.length > 0) return cached;
 
   const langPart = cleanLang
@@ -891,7 +893,7 @@ async function findStarredReposForExplore(
   const headers: Record<string, string> = {
     Accept: "application/vnd.github.v3+json",
     "User-Agent": "firstissue.dev",
-    ...(ghToken ? { Authorization: `Bearer ${ghToken}` } : {}),
+    Authorization: `Bearer ${ghToken}`,
   };
 
   for (const extra of ["good-first-issues:>0", ""]) {
@@ -901,37 +903,32 @@ async function findStarredReposForExplore(
         `${GITHUB_API_BASE}/search/repositories?q=${encodeURIComponent(q)}&sort=updated&order=desc&per_page=15`,
         { headers }
       );
+      await searchCache.checkLimit(res, owner);
       if (!res.ok) continue;
       const data = await res.json();
       const repoItems = (data.items || []).filter((r: any) => Boolean(r?.full_name));
       if (repoItems.length > 0) {
         const repos = repoItems.map((r: any) => r.full_name);
-        await Promise.all([
-          redisSet(cacheKey, repos, 1800),
-          ...repoItems.map((r: any) =>
-            redisSet(
-              `repo:meta:v1:${r.full_name}`,
-              {
-                stars: Number(r.stargazers_count ?? 0),
-                pushed_at: r.pushed_at ?? null,
-                archived: Boolean(r.archived),
-              },
-              43200
-            )
-          ),
+        searchCache.write([
+          ...(publicLanguage(cleanLang) ? [[cacheKey, repos, 1800] as [string, string[], number]] : []),
+          ...repoItems.map((r: any): [string, unknown, number] => [
+            "repo:meta:v1:" + r.full_name,
+            { stars: Number(r.stargazers_count ?? 0), pushed_at: r.pushed_at ?? null, archived: Boolean(r.archived) },
+            43200,
+          ]),
         ]);
         return repos;
       }
     } catch (e) {
-      console.error("[findStarredReposForExplore] error:", e);
+      if (e instanceof SearchLimit || e instanceof GitHubReconnect) throw e;
+      console.warn("GitHub repository search unavailable");
     }
   }
 
   return [];
 }
 
-async function exploreSearch({
-  token,
+async function exploreSearch(actor: SearchActor, {
   labels = [],
   language = "",
   keywords = "",
@@ -940,7 +937,6 @@ async function exploreSearch({
   trending = false,
   page = 1,
 }: {
-  token?: string;
   labels?: string[];
   language?: string;
   keywords?: string;
@@ -949,14 +945,14 @@ async function exploreSearch({
   trending?: boolean;
   page?: number;
 }) {
-  const ghToken = token || Deno.env.get("GITHUB_API_TOKEN");
+  const ghToken = await actor.getToken();
   const minStarsInt = Math.max(0, parseInt(String(minStars || 0), 10) || 0);
   // At 30 per page the final ten of GitHub's 1,000 results are on page 34.
   const safePage = Math.max(1, Math.min(Math.ceil(1000 / 30), parseInt(String(page || 1), 10) || 1));
 
   let repoQualifiers: string[] = [];
   if (minStarsInt > 0 && !(keywords || "").trim()) {
-    repoQualifiers = await findStarredReposForExplore(language, minStarsInt, ghToken);
+    repoQualifiers = await findStarredReposForExplore(language, minStarsInt, ghToken, actor.id);
   }
 
   const excluded = EXPLORE_QUERY_EXCLUDED_LABELS.map((l) => `-label:${l}`).join(" ");
@@ -1017,7 +1013,7 @@ async function exploreSearch({
   const headers: Record<string, string> = {
     Accept: "application/vnd.github.v3+json",
     "User-Agent": "firstissue.dev",
-    ...(ghToken ? { Authorization: `Bearer ${ghToken}` } : {}),
+    Authorization: `Bearer ${ghToken}`,
   };
 
   const response = await fetch(
@@ -1025,10 +1021,8 @@ async function exploreSearch({
     { headers }
   );
 
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`GitHub search failed (${response.status}): ${errText.slice(0, 200)}`);
-  }
+  await searchCache.checkLimit(response, actor.id);
+  if (!response.ok) throw new Error("GitHub search failed (" + response.status + ")");
 
   const data = await response.json();
   if (data.incomplete_results || !Array.isArray(data.items)) {
@@ -1250,7 +1244,7 @@ serve(async (req: Request) => {
 
   try {
     const body = await req.json();
-    const { action, username, token, languages, preferredLabels } = body;
+    const { action, username, languages, preferredLabels } = body;
 
     if (!action) {
       return new Response(JSON.stringify({ error: "Missing action" }), { 
@@ -1283,30 +1277,27 @@ serve(async (req: Request) => {
       }, { headers });
     }
 
-    if (action === "extractProfile") {
-      if (!username) throw new Error("Missing username");
-      const profile = await extractProfile(username, token);
-      return new Response(JSON.stringify({ profile }), { 
-        headers: { ...corsHeaders, "Content-Type": "application/json" } 
-      });
-    } 
-    
-    if (action === "fetchIssues") {
-      if (!languages || !Array.isArray(languages)) throw new Error("Missing or invalid languages");
-      const { issues, widened } = await fetchIssues(
-        languages,
-        token,
-        preferredLabels,
-        Boolean(body.forceRefresh)
-      );
-      return new Response(JSON.stringify({ issues, widened }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" }
-      });
-    }
+    if (action === "extractProfile" || action === "fetchIssues" || action === "exploreSearch") {
+      const actor = await searchActor(req);
+      const headers = { ...corsHeaders, "Cache-Control": "private, no-store" };
+      if (!actor) return Response.json({ code: "SIGN_IN_REQUIRED" }, { status: 401, headers });
 
-    if (action === "exploreSearch") {
-      const result = await exploreSearch({
-        token,
+      if (action === "extractProfile") {
+        if (typeof username !== "string" || !/^[a-z0-9-]{1,39}$/i.test(username)) {
+          return Response.json({ error: "Invalid GitHub username" }, { status: 400, headers });
+        }
+        return Response.json({ profile: await extractProfile(username, actor) }, { headers });
+      }
+
+      if (action === "fetchIssues") {
+        if (!Array.isArray(languages)) {
+          return Response.json({ error: "Missing or invalid languages" }, { status: 400, headers });
+        }
+        const candidates = await fetchIssues(languages, actor, preferredLabels, Boolean(body.forceRefresh));
+        return Response.json(candidates, { headers });
+      }
+
+      const options = {
         labels: body.labels,
         language: body.language,
         keywords: body.keywords,
@@ -1314,10 +1305,14 @@ serve(async (req: Request) => {
         minStars: body.minStars,
         trending: body.trending,
         page: body.page,
-      });
-      return new Response(JSON.stringify(result), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      };
+      // Only common first-page searches are shared. Do not serialize a
+      // connection, free-form query or viewer-specific qualifier into Redis.
+      const cacheable = !options.keywords && (options.page ?? 1) === 1 &&
+        publicLanguage(options.language ?? "") && publicLabels(options.labels ?? []);
+      const result = await searchCache.search(actor.id, JSON.stringify(options),
+        () => exploreSearch(actor, options), cacheable);
+      return Response.json(result, { headers });
     }
 
     if (action === "contributionStats") {
@@ -1339,8 +1334,20 @@ serve(async (req: Request) => {
     throw new Error("Invalid action");
 
   } catch (error: any) {
-    console.error("github-data error:", error);
-    return new Response(JSON.stringify({ error: error.message }), { 
+    if (error instanceof GitHubReconnect) {
+      return Response.json({ code: "GITHUB_RECONNECT", error: error.message }, {
+        status: 409, headers: { ...corsHeaders, "Cache-Control": "no-store" },
+      });
+    }
+    if (error instanceof SearchLimit) {
+      return Response.json({ code: "GITHUB_RATE_LIMIT", retryAfter: error.retryAfter }, {
+        status: 429,
+        headers: { ...corsHeaders, "Retry-After": String(error.retryAfter),
+          "Access-Control-Expose-Headers": "Retry-After", "Cache-Control": "no-store" },
+      });
+    }
+    console.error("github-data request failed");
+    return new Response(JSON.stringify({ error: "GitHub request failed." }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } 
     });
   }

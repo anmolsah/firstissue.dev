@@ -1,3 +1,5 @@
+import { waitForGitHubConnection } from './sessionObserver';
+import { checkSearchResponse } from '../utils/searchBackoff';
 import { supabase } from '../lib/supabase';
 import {
   rankCandidatesForUser,
@@ -120,28 +122,32 @@ export async function fetchUserTechStack(userId) {
   }
 }
 
-export async function extractUserProfile(username, token) {
+export async function extractUserProfile(username) {
   try {
+    await waitForGitHubConnection();
     const { data, error } = await supabase.functions.invoke('github-data', {
-      body: { action: 'extractProfile', username, token }
+      body: { action: 'extractProfile', username }
     });
 
+    await checkSearchResponse(error?.context);
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
 
     return data?.profile || null;
   } catch (error) {
-    console.error('Error extracting user profile:', error);
+    if (!error.authRequired) console.warn('GitHub profile unavailable.');
     return null;
   }
 }
 
-export async function fetchCandidateIssues(languages, token, preferredLabels, forceRefresh = false) {
+export async function fetchCandidateIssues(languages, preferredLabels, forceRefresh = false) {
   try {
+    await waitForGitHubConnection();
     const { data, error } = await supabase.functions.invoke('github-data', {
-      body: { action: 'fetchIssues', languages, token, preferredLabels, forceRefresh }
+      body: { action: 'fetchIssues', languages, preferredLabels, forceRefresh }
     });
 
+    await checkSearchResponse(error?.context);
     if (error) throw error;
     if (data?.error || !Array.isArray(data?.issues)) throw new Error(data?.error || "Invalid issue response");
 
@@ -150,8 +156,8 @@ export async function fetchCandidateIssues(languages, token, preferredLabels, fo
       widened: Boolean(data?.widened),
     };
   } catch (error) {
-    console.error('Error fetching candidate issues:', error);
-    return { issues: [], widened: false, unavailable: true };
+    const message = error.authRequired || error.retryAt ? error.message : null;
+    return { issues: [], widened: false, unavailable: true, message };
   }
 }
 
@@ -387,7 +393,6 @@ function generateRunId() {
 
 export async function runSmartMatch(
   username,
-  token,
   supabaseUrl,
   {
     userId,
@@ -403,8 +408,7 @@ export async function runSmartMatch(
   // Step 1: Extract user profile from GitHub (or reuse already-detected profile from setup step)
   const userProfile = prefetchedProfile
     ? { ...prefetchedProfile }
-    : await extractUserProfile(username, token);
-  if (!userProfile) throw new Error('Could not analyze GitHub profile');
+    : await extractUserProfile(username) ?? { username, topLanguages: [], detectedFrameworks: [] };
 
   // Step 2: Fetch user's declared tech stack + learned affinity signals in parallel
   const [techStack, signalsResult] = await Promise.all([
@@ -430,7 +434,7 @@ export async function runSmartMatch(
       preferences?.stack?.length ? preferences.stack : userProfile.techStack,
       searchLabels
     ),
-    fetchCandidateIssues(searchLanguages, token, searchLabels, forceRefresh),
+    fetchCandidateIssues(searchLanguages, searchLabels, forceRefresh),
   ]);
   const liveCandidates = liveResult.issues || [];
   const widened = Boolean(liveResult.widened);
@@ -444,7 +448,7 @@ export async function runSmartMatch(
     rawCandidates.push(item);
   }
   if (rawCandidates.length === 0 && liveResult.unavailable) {
-    throw new Error('Issue search is temporarily unavailable. Please retry.');
+    throw new Error(liveResult.message || 'Issue search is temporarily unavailable. Please retry.');
   }
   if (rawCandidates.length === 0) throw new Error('No candidate issues found');
 

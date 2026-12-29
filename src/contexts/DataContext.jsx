@@ -17,17 +17,9 @@ const DataContext = createContext();
 
 export const useData = () => {
   const context = useContext(DataContext);
-  if (!context) {
-    throw new Error("useData must be used within DataProvider");
-  }
-  return context;
-};
-
-export const DataProvider = ({ children }) => {
+  // Subscribe only when a component asks for both datasets. Pages using a
+  // single query hook already share these same user-scoped cache entries.
   const { user } = useAuth();
-  const queryClient = useQueryClient();
-
-  // TanStack Query hooks for data fetching
   const {
     data: contributions = null,
     isLoading: contributionsLoading,
@@ -38,15 +30,21 @@ export const DataProvider = ({ children }) => {
     isLoading: bookmarksLoading,
   } = useBookmarks(user?.id);
 
+  if (!context) throw new Error('useData must be used within DataProvider');
+  return {
+    ...context, contributions, bookmarks,
+    loading: { contributions: contributionsLoading, bookmarks: bookmarksLoading },
+  };
+};
+
+export const DataProvider = ({ children }) => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
   // Mutation hooks
   const addBookmarkMutation = useAddBookmark(user?.id);
   const removeBookmarkMutation = useRemoveBookmark(user?.id);
   const updateBookmarkStatusMutation = useUpdateBookmarkStatus(user?.id);
-
-  const loading = {
-    contributions: contributionsLoading,
-    bookmarks: bookmarksLoading,
-  };
 
   /**
    * Fetch contributions (triggers refetch via invalidation)
@@ -123,11 +121,6 @@ export const DataProvider = ({ children }) => {
   };
 
   const value = {
-    // Data
-    contributions,
-    bookmarks,
-    loading,
-
     // Fetch functions
     fetchContributions,
     fetchBookmarks,

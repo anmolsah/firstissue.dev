@@ -437,7 +437,7 @@ const SmartMatchSetupCard = ({
 };
 
 const SmartMatchTab = ({
-  username, token, userId, bookmarkedIssues, onToggleBookmark,
+  username, userId, bookmarkedIssues, onToggleBookmark,
   hiddenUrls, lastDismissed, onDismiss, onUndoDismissal,
 }) => {
   const navigate = useNavigate();
@@ -473,7 +473,7 @@ const SmartMatchTab = ({
     limited,
     fallbackUsed,
     widened,
-  } = useSmartMatch(username, token, { userId, preferences, isSupporter });
+  } = useSmartMatch(username, { userId, preferences, isSupporter });
 
   const {
     limit: freeRunLimit,
@@ -563,7 +563,7 @@ const SmartMatchTab = ({
 
     Promise.race([
       Promise.all([
-        extractUserProfile(username, token),
+        extractUserProfile(username),
         userId ? fetchUserTechStack(userId) : Promise.resolve([]),
       ]),
       timeoutPromise,
@@ -587,7 +587,7 @@ const SmartMatchTab = ({
       cancelled = true;
       profileDetectStartedForRef.current = null;
     };
-  }, [needsSetup, username, token, userId, detectedProfile]);
+  }, [needsSetup, username, userId, detectedProfile]);
 
   // 3. Auto-run for Supporters once preferences are confirmed and no cached result exists
   useEffect(() => {

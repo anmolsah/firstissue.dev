@@ -1,6 +1,7 @@
 import { searchIssues } from "../_shared/firstMateIssues.ts";
 import { conversationReply, guidanceTopics, requestsGuidance, inScope, unsafeTopic, createScopeResponder, coachingNotes } from "../_shared/firstMateScope.ts";
 import { AIUsage } from "../_shared/aiUsage.ts";
+import { createSearchCache } from "../_shared/githubSearchCache.ts";
 import { storedGitHubToken } from "../_shared/githubConnection.ts";
 // Supabase Edge Function: kb-query (FirstMate Hybrid RAG Assistant)
 // Deploy: supabase functions deploy kb-query
@@ -431,7 +432,10 @@ function extractRepoFromApiUrl(repoUrl: unknown): string {
   return match ? match[1] : "";
 }
 
+const searchCache = createSearchCache(key => Deno.env.get(key));
+
 async function fetchLiveGitHubIssues(
+  owner: string,
   query: string,
   sourceType: MatchedIssueCard["source_type"],
   githubToken: string,
@@ -446,15 +450,15 @@ async function fetchLiveGitHubIssues(
       "User-Agent": "firstissue.dev-firstmate",
       "X-GitHub-Api-Version": "2022-11-28",
     };
-    if (githubToken) {
-      headers.Authorization = `Bearer ${githubToken}`;
-    }
+    if (!githubToken) throw new Error("GitHub connection unavailable");
+    headers.Authorization = "Bearer " + githubToken;
 
     const res = await fetch(url, {
       headers,
       signal: AbortSignal.timeout(4500),
     });
 
+    await searchCache.checkLimit(res, owner);
     if (!res.ok) {
       throw new Error("GitHub search unavailable");
     }
@@ -492,14 +496,9 @@ async function fetchLiveGitHubIssues(
 }
 
 async function resolveGitHubToken(adminClient: any, userId: string): Promise<string> {
-  const envToken =
-    Deno.env.get("GITHUB_API_TOKEN") ||
-    Deno.env.get("GITHUB_TOKEN") ||
-    Deno.env.get("GH_TOKEN") ||
-    "";
-  if (envToken) return envToken;
-
+  // The directory index remains usable during a personal cooldown or disconnection.
   try {
+    await searchCache.checkCooldown(userId);
     return await storedGitHubToken(adminClient, userId);
   } catch {
     return "";
@@ -686,7 +685,7 @@ serve(async (req: Request) => {
     }
     const { issues: matchedIssues, partial } = issueIntent.isIssueDiscovery
       ? await searchIssues(adminClient, issueIntent, resolveGitHubToken(adminClient, user.id),
-        fetchLiveGitHubIssues, normalizeIndexedIssueRow, exclude)
+        fetchLiveGitHubIssues.bind(null, user.id), normalizeIndexedIssueRow, exclude)
       : { issues: [] as MatchedIssueCard[], partial: [] as string[] };
     const cards = {
       matched_issues: matchedIssues, needs_tech_stack: issueIntent.needsTechStack,

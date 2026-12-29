@@ -78,7 +78,9 @@ async function handler(name, mocks, env = {}) {
   const { code } = await transform(await readFile(path, "utf8"), { loader: "ts", format: "cjs" });
   const attribution = await import("../supabase/functions/_shared/attribution.ts");
   let handle;
+  const searchCache = await import("../supabase/functions/_shared/githubSearchCache.ts");
   const imports = (id) => {
+    if (id.endsWith("githubSearchCache.ts")) return searchCache;
     if (id.endsWith("server.ts")) return { serve: fn => { handle = fn; } };
     if (id.endsWith("attribution.ts")) return attribution;
     if (id.endsWith("impactScore.js")) return impact;
@@ -148,15 +150,65 @@ test("the exact issue proxy uses only the authenticated account and preserves ra
   assert.doesNotMatch(JSON.stringify(payload), /stored-fixture/);
 });
 
+function searchFixture() {
+  return {
+    getCorsHeaders: () => ({}),
+    createUserClient: req => ({ auth: { getUser: async () => {
+      const id = req.headers.get("Authorization").slice(7);
+      return { data: { user: id === "invalid" ? null : { id } } };
+    } } }),
+    createAdminClient: () => ({}),
+    storedGitHubToken: async (_, id) => id === "missing" ? null : "stored-" + id,
+  };
+}
+
+test("Live searches require a session and its stored connection even with a server key or spoofed body", async t => {
+  const proxy = await handler("github-data", searchFixture(), { GITHUB_API_TOKEN: "server" });
+  const upstream = t.mock.method(globalThis, "fetch", async () => new Response("", { status: 401 }));
+  for (const action of ["exploreSearch", "fetchIssues", "extractProfile"]) {
+    for (const [id, status] of [["", 401], ["invalid", 401], ["missing", 409], ["revoked", 409]]) {
+      const res = await proxy(new Request("https://example.test", { method: "POST",
+        headers: id ? { Authorization: "Bearer " + id } : {},
+        body: JSON.stringify({ action, username: "tester", languages: ["Go"], token: "spoof", userId: "other" }),
+      }));
+      assert.equal(res.status, status);
+      assert.equal((await res.json()).code, status === 409 ? "GITHUB_RECONNECT" : "SIGN_IN_REQUIRED");
+    }
+  }
+  assert.deepEqual(upstream.mock.calls.map(c => c.arguments[1].headers.Authorization), Array(3).fill("Bearer stored-revoked"));
+});
+
+test("Trending, GSoC, repository filters and Smart Match profile and candidates use the verified account", async t => {
+  const proxy = await handler("github-data", searchFixture(), { GITHUB_API_TOKEN: "server" });
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    calls.push([new URL(url), options.headers.Authorization]);
+    return Response.json(url.includes("/users/") ? [] : { items: [], total_count: 0 });
+  });
+  for (const input of [{ trending: true }, { keywords: "org:example" }, { minStars: 50 },
+    { action: "extractProfile", username: "tester" }, { action: "fetchIssues", languages: ["Rust"] }]) {
+    const res = await proxy(new Request("https://example.test", { method: "POST", headers: { Authorization: "Bearer two" },
+      body: JSON.stringify({ action: "exploreSearch", token: "forged", userId: "one", ...input }),
+    }));
+    assert.equal(res.status, 200);
+    assert.doesNotMatch(await res.text(), /stored-two|forged/);
+  }
+  assert.ok(calls.every(([, auth]) => auth === "Bearer stored-two"));
+  assert.ok(calls.some(([url]) => url.searchParams.get("sort") === "interactions" && url.searchParams.get("q").includes("created:>=")));
+  for (const pattern of ["org:example", "/search/repositories", "/users/tester/repos", "/graphql", "language:rust"]) {
+    assert.ok(calls.some(([url]) => url.pathname.includes(pattern) || url.searchParams.get("q")?.includes(pattern)), pattern);
+  }
+});
+
 test("Explore reaches the last ten search results and rejects incomplete GitHub pages", async t => {
-  const proxy = await handler("github-data", { getCorsHeaders: () => ({}) });
+  const proxy = await handler("github-data", searchFixture());
   let partial = false;
   const requests = [];
   t.mock.method(globalThis, "fetch", async url => {
     requests.push(new URL(url));
     return Response.json({ items: [], incomplete_results: partial, total_count: 1000 });
   });
-  const run = () => proxy(new Request("https://example.test", { method: "POST",
+  const run = () => proxy(new Request("https://example.test", { method: "POST", headers: { Authorization: "Bearer one" },
     body: JSON.stringify({ action: "exploreSearch", language: "python", page: 34 }) }));
   const page = await run();
   assert.equal(page.status, 200);
@@ -166,8 +218,44 @@ test("Explore reaches the last ten search results and rejects incomplete GitHub 
   assert.ok((await run()).status >= 400);
 });
 
+test("Explore handles a secondary limit once and stops Smart Match retries for the same account", async t => {
+  const proxy = await handler("github-data", searchFixture());
+  const request = body => proxy(new Request("https://example.test", { method: "POST", headers: { Authorization: "Bearer one" }, body: JSON.stringify(body) }));
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ message: "secondary rate limit" }, { status: 403, headers: { "retry-after": "80" } }));
+  for (const input of [
+    { action: "exploreSearch", minStars: 20 },
+    { action: "exploreSearch", language: "python" },
+    { action: "fetchIssues", languages: ["python"] },
+  ]) {
+    const res = await request(input);
+    assert.equal(res.status, 429);
+    assert.ok(Number(res.headers.get("Retry-After")) > 0);
+    assert.equal((await res.json()).code, "GITHUB_RATE_LIMIT");
+  }
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("Explore coalesces common searches without mixing user tokens, labels, or page numbers", async t => {
+  const proxy = await handler("github-data", searchFixture());
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    calls.push([new URL(url).searchParams.get("page"), opts.headers.Authorization]);
+    await new Promise(resolve => setTimeout(resolve, 20));
+    return Response.json({ items: [], total_count: 41 });
+  });
+  const request = ({ session = "one", ...options }) => proxy(new Request("https://example.test", {
+    method: "POST", headers: { Authorization: "Bearer " + session }, body: JSON.stringify({ action: "exploreSearch", language: "go", ...options }),
+  }));
+  const pages = await Promise.all([{}, {}, { page: 2 }, { labels: ["bug"] }, { session: "two", token: "forged", userId: "one" }].map(request));
+  assert.ok(pages.every(res => res.status === 200));
+  assert.equal(calls.length, 4);
+  assert.equal(calls.filter(([page]) => page === "2").length, 1);
+  assert.deepEqual(calls.map(([, auth]) => auth).filter(Boolean).sort(), ["Bearer stored-one", "Bearer stored-one", "Bearer stored-one", "Bearer stored-two"]);
+});
+
 test("Smart Match separates failed searches from empty results and keeps cached widening", async t => {
-  const proxy = await handler("github-data", { getCorsHeaders: () => ({}) },
+  const proxy = await handler("github-data", searchFixture(),
     { UPSTASH_REDIS_REST_URL: "https://cache.invalid", UPSTASH_REDIS_REST_TOKEN: "mock" });
   let partial = true;
   let cached = null;
@@ -175,7 +263,7 @@ test("Smart Match separates failed searches from empty results and keeps cached 
     if (url === "https://cache.invalid") return Response.json({ result: JSON.stringify(cached) });
     return Response.json({ items: [], incomplete_results: partial });
   });
-  const run = () => proxy(new Request("https://example.test", { method: "POST",
+  const run = () => proxy(new Request("https://example.test", { method: "POST", headers: { Authorization: "Bearer one" },
     body: JSON.stringify({ action: "fetchIssues", languages: ["Python"] }) }));
   assert.ok((await run()).status >= 400);
   partial = false;

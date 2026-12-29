@@ -1,3 +1,4 @@
+import { useSearchCooldown } from "../../hooks/useSearchCooldown";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useQuery, keepPreviousData } from "@tanstack/react-query";
@@ -105,7 +106,7 @@ function buildBatches(orgs, labelId, language) {
   return batches.map((terms) => terms.join(" "));
 }
 
-const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }) => {
+const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, userId, enabled = true }) => {
   const [searchParams] = useSearchParams();
   const urlView = searchParams.get("view") === "issues" ? "issues" : null;
   const urlOrg = searchParams.get("org") || "";
@@ -195,6 +196,9 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
 
   const {
     data: issuePages,
+    error: issueError,
+    refetch: retryIssues,
+    isFetchNextPageError,
     isLoading: loadingIssues,
     isFetching: fetchingIssues,
     isFetchingNextPage,
@@ -204,13 +208,16 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
     queryKey: [
       "gsoc",
       "issues",
+      userId,
       GSOC_SECTION.year,
       { org: issueOrgSlug, label: issueLabel, language: issueLanguage, batches: batches.length },
     ],
-    queryFn: async ({ pageParam }) => {
+    retry: (count, error) => !error?.retryAt && !error?.authRequired && count < 1,
+    queryFn: async ({ pageParam, signal }) => {
       const singleOrg = Boolean(selectedIssueOrg?.github);
       const keywords = singleOrg ? selectedIssueOrg.github.query : batches[pageParam] || "";
       const result = await fetchIssuesPage({
+        signal,
         pageParam: singleOrg ? pageParam : 1,
         labels: issueLabel ? [issueLabel] : [],
         language: issueLanguage,
@@ -218,7 +225,6 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
         sort: "updated",
         minStarsInt: 0,
         isTrending: false,
-        trustedReposList: [],
       });
       return { ...result, cursor: pageParam, singleOrg };
     },
@@ -236,6 +242,7 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
     refetchOnWindowFocus: false,
   });
 
+  const coolingDown = useSearchCooldown(issueError);
   const issues = useMemo(() => {
     const seen = new Set();
     const items = [];
@@ -260,13 +267,13 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
       !issueOrgSlug &&
       issues.length < MIN_INITIAL_ISSUES &&
       hasNextPage &&
-      !fetchingIssues &&
+      !issueError && !fetchingIssues &&
       loadedBatches > 0 &&
       loadedBatches < MAX_AUTO_BATCHES
     ) {
       fetchNextPage();
     }
-  }, [view, issueOrgSlug, issues.length, hasNextPage, fetchingIssues, loadedBatches, fetchNextPage]);
+  }, [view, issueOrgSlug, issues.length, hasNextPage, issueError, fetchingIssues, loadedBatches, fetchNextPage]);
 
   const issueOrgCount = useMemo(
     () => new Set(issues.map((i) => i._gsocOrg?.slug).filter(Boolean)).size,
@@ -454,13 +461,20 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
             </p>
           )}
 
+          {issueError && (
+            <div role="alert" className="flex items-center gap-3 text-sm text-subtle">
+              {issueError.retryAt || issueError.authRequired ? issueError.message : "GitHub issue search is temporarily unavailable."}
+              <button type="button" disabled={coolingDown || fetchingIssues} className="text-action disabled:opacity-50"
+                onClick={() => isFetchNextPageError ? fetchNextPage() : retryIssues()}>Retry search</button>
+            </div>
+          )}
           {!enabled ? (
             <p className="text-xs text-muted py-10 text-center">Sign in to browse GSoC issues.</p>
           ) : loadingIssues && issues.length === 0 ? (
             <div className="flex items-center gap-2 text-xs text-muted py-10 justify-center">
               <Loader2 className="w-4 h-4 animate-spin text-action" /> Searching GSoC org repositories…
             </div>
-          ) : issues.length === 0 ? (
+          ) : issueError && issues.length === 0 ? null : issues.length === 0 ? (
             <div className="text-center py-14 bg-surface border border-line rounded-[10px]">
               <Search className="w-8 h-8 text-muted mx-auto mb-3" />
               <h3 className="text-base font-semibold text-ink mb-1">No matching issues right now</h3>
@@ -488,7 +502,7 @@ const GsocTab = ({ fetchIssuesPage, renderIssue, dismissedUrls, enabled = true }
             </div>
           )}
 
-          {hasNextPage && issues.length > 0 && (
+          {!issueError && hasNextPage && issues.length > 0 && (
             <div className="flex justify-center pt-4 pb-8">
               <button
                 type="button"

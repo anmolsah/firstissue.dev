@@ -15,7 +15,7 @@ const smartMatchKeys = {
   ],
 };
 
-export const useSmartMatch = (username, token, { userId, preferences, isSupporter = false } = {}) => {
+export const useSmartMatch = (username, { userId, preferences, isSupporter = false } = {}) => {
   const queryClient = useQueryClient();
 
   const queryKey = smartMatchKeys.forUser(username, preferences, userId);
@@ -29,7 +29,7 @@ export const useSmartMatch = (username, token, { userId, preferences, isSupporte
   } = useQuery({
     queryKey,
     queryFn: () =>
-      runSmartMatch(username, token, import.meta.env.VITE_SUPABASE_URL, {
+      runSmartMatch(username, import.meta.env.VITE_SUPABASE_URL, {
         userId,
         preferences,
         isSupporter,
@@ -63,7 +63,7 @@ export const useSmartMatch = (username, token, { userId, preferences, isSupporte
         queryKey: targetKey,
         retry: false,
         queryFn: () =>
-          runSmartMatch(username, token, import.meta.env.VITE_SUPABASE_URL, {
+          runSmartMatch(username, import.meta.env.VITE_SUPABASE_URL, {
             userId,
             preferences: targetPrefs,
             isSupporter,
@@ -76,7 +76,7 @@ export const useSmartMatch = (username, token, { userId, preferences, isSupporte
     } catch {
       // Error state is automatically captured by TanStack Query's queryError
     }
-  }, [username, token, userId, preferences, isSupporter, queryClient]);
+  }, [username, userId, preferences, isSupporter, queryClient]);
 
   const refresh = useCallback((options = {}) => {
     return fetchMatches(true, options);

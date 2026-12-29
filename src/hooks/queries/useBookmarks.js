@@ -25,13 +25,17 @@ async function fetchBookmarks(userId) {
 /**
  * Hook to fetch user bookmarks with TanStack Query caching.
  */
-export function useBookmarks(userId) {
-  return useQuery({
+export function bookmarkQuery(userId) {
+  return {
     queryKey: bookmarkKeys.all(userId),
     queryFn: () => fetchBookmarks(userId),
     enabled: !!userId,
     staleTime: 5 * 60 * 1000, // 5 minutes
-  });
+  };
+}
+
+export function useBookmarks(userId, enabled = true) {
+  return useQuery({ ...bookmarkQuery(userId), enabled: Boolean(userId) && enabled });
 }
 
 /**

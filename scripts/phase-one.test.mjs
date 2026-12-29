@@ -1,3 +1,4 @@
+import { createSearchCache } from "../supabase/functions/_shared/githubSearchCache.ts";
 import * as scope from "../supabase/functions/_shared/firstMateScope.ts";
 import * as rag from "../supabase/functions/_shared/ragHelpers.ts";
 import { test } from "node:test";
@@ -60,6 +61,7 @@ function fixture(name, options = {}) {
     },
   };
   const imports = {
+    createSearchCache: () => createSearchCache(() => undefined),
     ...scope, ...rag,
     serve: fn => {handle=fn;}, AIUsage, getCorsHeaders:()=>({}),
     indexRepoBeginnerIssues:options.index, createAdminClient:()=>options.admin || admin, createUserClient:()=>({auth:{getUser:()=>({data:{user:{id:"owner"}}})}}),

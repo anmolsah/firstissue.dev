@@ -15,15 +15,14 @@ export const supporterKeys = {
 async function fetchSupporterStatus(userId) {
   const { data, error } = await supabase
     .from('supporters')
-    .select('*')
+    .select('status, expires_at')
     .eq('user_id', userId)
     .in('status', ['active', 'cancelled'])
-    .single();
+    .maybeSingle();
 
-  if (error && error.code !== 'PGRST116') {
-    // PGRST116 = no rows found (not an error for us)
-    throw error;
-  }
+  // No matching subscription is normal. Multiple matches and permission
+  // errors must still surface instead of silently classifying a user as free.
+  if (error) throw error;
 
   if (!data) {
     return { isSupporter: false, supporterData: null };

@@ -6,6 +6,7 @@ import IssueDetailPage from "./IssueDetailPage";
 import { parseIssueTarget } from "../utils/issueDeepLink";
 import {
   useBookmarks,
+  bookmarkQuery,
   useAddBookmark,
   useRemoveBookmark,
   bookmarkKeys,
@@ -45,6 +46,9 @@ import {
   clearAllDismissals,
   recordPositiveSignal,
 } from "../services/userSignals";
+import { waitForGitHubConnection } from "../services/sessionObserver";
+import { checkSearchResponse, mapInBatches } from "../utils/searchBackoff";
+import { useSearchCooldown } from "../hooks/useSearchCooldown";
 import { getCache, setCache } from "../utils/cache";
 import {
   Search,
@@ -163,18 +167,19 @@ const defaultSession = {
 };
 let lastSession = defaultSession;
 
-// Shared GitHub credentials stay in github-data. Only the current OAuth
+// Only the current OAuth
 // session may authenticate direct requests to GitHub during an outage.
 async function getClientGithubHeaders() {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.provider_token;
+  if (!token) throw new Error("GitHub live search is unavailable. Please retry later.");
   return {
     Accept: "application/vnd.github+json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    Authorization: `Bearer ${token}`,
   };
 }
 
-const enrichClientIssuesWithRepoMeta = async (rawItems, minStarsInt, trustedReposList = []) => {
+const enrichClientIssuesWithRepoMeta = async (rawItems, minStarsInt, trustedReposList = [], signal) => {
   const trustedStarMap = new Map(
     (trustedReposList || []).map((repo) => [
       repo.full_name || `${repo.owner}/${repo.name}`,
@@ -232,26 +237,27 @@ const enrichClientIssuesWithRepoMeta = async (rawItems, minStarsInt, trustedRepo
 
   if (uncached.length > 0 && minStarsInt > 0) {
     const headers = await getClientGithubHeaders();
-    await Promise.all(
-      uncached.slice(0, 24).map(async (fullName) => {
-        try {
-          const res = await fetch(`https://api.github.com/repos/${fullName}`, {
-            headers,
-          });
-          if (!res.ok) return;
-          const repo = await res.json();
-          const meta = {
-            stars: Number(repo.stargazers_count ?? 0),
-            pushed_at: repo.pushed_at ?? null,
-            archived: Boolean(repo.archived),
-          };
-          metaMap.set(fullName, meta);
-          setCache(`repo_meta_v1_${fullName}`, meta, 6 * 60 * 60 * 1000);
-        } catch {
-          // Keep graceful fallback when GitHub unauthenticated limit is tight
-        }
-      })
-    );
+    let throttled = false;
+    await mapInBatches(uncached.slice(0, 24), 4, async (fullName) => {
+      if (throttled || signal?.aborted) return;
+      try {
+        const res = await fetch(`https://api.github.com/repos/${fullName}`, {
+          headers, signal,
+        });
+        if ([401, 403, 429].includes(res.status)) throttled = true;
+        if (!res.ok) return;
+        const repo = await res.json();
+        const meta = {
+          stars: Number(repo.stargazers_count ?? 0),
+          pushed_at: repo.pushed_at ?? null,
+          archived: Boolean(repo.archived),
+        };
+        metaMap.set(fullName, meta);
+        setCache(`repo_meta_v1_${fullName}`, meta, 6 * 60 * 60 * 1000);
+      } catch {
+        // Metadata is optional. Keep the issue results during an outage.
+      }
+    });
   }
 
   return rawItems.map((item) => {
@@ -269,7 +275,7 @@ const enrichClientIssuesWithRepoMeta = async (rawItems, minStarsInt, trustedRepo
   });
 };
 
-const findClientReposByStars = async (language, minStarsInt) => {
+const findClientReposByStars = async (language, minStarsInt, signal) => {
   const cacheKey = `explore_repos_v2_${language || "all"}_${minStarsInt}`;
   const cached = getCache(cacheKey);
   if (Array.isArray(cached) && cached.length > 0) return cached;
@@ -288,8 +294,9 @@ const findClientReposByStars = async (language, minStarsInt) => {
     try {
       const res = await fetch(
         `https://api.github.com/search/repositories?q=${encodeURIComponent(repoQuery)}&sort=updated&order=desc&per_page=15`,
-        { headers: await getClientGithubHeaders() }
+        { headers: await getClientGithubHeaders(), signal }
       );
+      await checkSearchResponse(res, { directGitHub: true });
       if (!res.ok) continue;
       const data = await res.json();
       const repoItems = (data.items || []).filter((repo) => Boolean(repo?.full_name));
@@ -309,12 +316,29 @@ const findClientReposByStars = async (language, minStarsInt) => {
         setCache(cacheKey, repos, 10 * 60 * 1000);
         return repos;
       }
-    } catch {
+    } catch (error) {
+      if (error.retryAt || error.authRequired || signal?.aborted) throw error;
       // Ignore transient repo lookup failure and fall back to unrestricted issue search
     }
   }
 
   return [];
+};
+
+const trustedRepoQuery = {
+  queryKey: ["explore", "trusted_repos"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("trusted_repos")
+      .select("*")
+      .eq("is_active", true)
+      .order("stars", { ascending: false })
+      .limit(69);
+    if (error) throw error;
+    return data || [];
+  },
+  staleTime: EXPLORE_STALE_TIME,
+  gcTime: EXPLORE_GC_TIME,
 };
 
 const fetchExploreIssuesPage = async ({
@@ -326,14 +350,17 @@ const fetchExploreIssuesPage = async ({
   sort,
   minStarsInt,
   isTrending,
-  trustedReposList,
+  getTrustedRepos,
 }) => {
   let rawItems = [];
   let rawCount = 0;
   let rawTotalCount = 0;
   let loadedViaEdge = false;
+  let stale = false;
 
-  // 1. Try Supabase Edge Function (`exploreSearch`) for server-token GraphQL stars + Redis caching
+  // The Edge Function authenticates the caller and retrieves their saved GitHub connection.
+  await waitForGitHubConnection();
+  signal?.throwIfAborted();
   try {
     const { data: edgeData, error: edgeError } = await supabase.functions.invoke("github-data", {
       signal,
@@ -348,22 +375,28 @@ const fetchExploreIssuesPage = async ({
         page: pageParam,
       },
     });
+    await checkSearchResponse(edgeError?.context);
     if (!edgeError && !edgeData?.incomplete_results && Array.isArray(edgeData?.items)) {
       rawItems = edgeData.items;
       rawCount = Number(edgeData.raw_count ?? edgeData.items.length);
       rawTotalCount = Number(edgeData.total_count ?? edgeData.items.length);
       loadedViaEdge = true;
+      stale = Boolean(edgeData.stale);
     }
-  } catch {
+  } catch (error) {
+    if (error.retryAt || error.authRequired || signal?.aborted) throw error;
+    await checkSearchResponse(error.context);
     // Fallback smoothly to direct GitHub Search API when Edge Function is unavailable
   }
 
   // 2. Direct GitHub Search API fallback
   if (!loadedViaEdge) {
-    signal.throwIfAborted();
+    signal?.throwIfAborted();
+    // Only the direct fallback needs trusted stars. Fetch in parallel with GitHub.
+    const trusted = getTrustedRepos?.().catch(() => []) ?? [];
     let extraRepoQualifiers = [];
     if (minStarsInt > 0 && !keywords.trim()) {
-      extraRepoQualifiers = await findClientReposByStars(language, minStarsInt);
+      extraRepoQualifiers = await findClientReposByStars(language, minStarsInt, signal);
     }
 
     const query = buildGitHubIssueSearchQuery({
@@ -388,6 +421,7 @@ const fetchExploreIssuesPage = async ({
       { headers: await getClientGithubHeaders(), signal }
     );
 
+    await checkSearchResponse(response, { directGitHub: true });
     if (!response.ok) {
       if (response.status === 403 || response.status === 429) {
         throw new Error("GitHub limited this search. Please try again in a few minutes.");
@@ -401,7 +435,7 @@ const fetchExploreIssuesPage = async ({
     }
     rawCount = data.items.length;
     rawTotalCount = Number(data.total_count ?? rawCount);
-    rawItems = await enrichClientIssuesWithRepoMeta(data.items, minStarsInt, trustedReposList);
+    rawItems = await enrichClientIssuesWithRepoMeta(data.items, minStarsInt, await trusted, signal);
   }
 
   const hasResolvedStars = rawItems.some((item) => typeof item.repo_stars === "number");
@@ -412,6 +446,7 @@ const fetchExploreIssuesPage = async ({
 
   return {
     items: filteredIssues,
+    stale,
     rawCount,
     cappedTotal: Math.min(rawTotalCount, 1000),
     page: pageParam,
@@ -587,10 +622,13 @@ const ExploreResults = ({ user }) => {
     return () => clearTimeout(timer);
   }, [filters.keywords, filters.minStars, debouncedInput.keywords, debouncedInput.minStars]);
 
+  const needsIssues = ["all", "trending", "smart", GSOC_TAB_ID].includes(selectedTab);
   // Cached user affinity & dismissed URLs (keyed on userId, never refetches on tab focus)
   const { data: affinityData } = useQuery({
     queryKey: ["explore", "affinity", userId],
-    queryFn: () => fetchUserAffinitySignals(userId),
+    enabled: needsIssues,
+    queryFn: () => fetchUserAffinitySignals(userId,
+      queryClient.fetchQuery(bookmarkQuery(userId)).then(data => ({ data }))),
     staleTime: EXPLORE_STALE_TIME,
     gcTime: EXPLORE_GC_TIME,
     refetchOnWindowFocus: false,
@@ -621,27 +659,16 @@ const ExploreResults = ({ user }) => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Trusted Repositories via TanStack Query (5m staleTime, keepPreviousData, no window-focus refetch)
   const { data: trustedRepos = [], isLoading: loadingTrustedRepos } = useQuery({
-    queryKey: ["explore", "trusted_repos"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("trusted_repos")
-        .select("*")
-        .eq("is_active", true)
-        .order("stars", { ascending: false })
-        .limit(69);
-      if (error) throw error;
-      return data || [];
-    },
-    staleTime: EXPLORE_STALE_TIME,
-    gcTime: EXPLORE_GC_TIME,
+    ...trustedRepoQuery,
+    enabled: selectedTab === "trusted",
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
   });
 
   // Community Submitted Projects (Supabase approved + PR registry fallback)
-  const { data: communityProjects = [] } = useQuery({
+  const { data: communityProjects = [], isLoading: loadingCommunityProjects } = useQuery({
+    enabled: selectedTab === "community" || selectedTab === "trusted",
     queryKey: ["explore", "community_projects"],
     queryFn: async () => {
       const normalizedPr = (Array.isArray(prCommunityProjects) ? prCommunityProjects : []).map((p) => {
@@ -663,7 +690,7 @@ const ExploreResults = ({ user }) => {
 
       const { data, error } = await supabase
         .from("community_projects")
-        .select("*")
+        .select("id, repo_full_name, html_url, description, language, category, stars, good_first_issue_count")
         .eq("status", "approved")
         .order("stars", { ascending: false })
         .limit(100);
@@ -684,10 +711,11 @@ const ExploreResults = ({ user }) => {
   // Startup Orgs via TanStack Query (.limit(200) for newly added + weekly discovered startups)
   const { data: startupOrgs = [], isLoading: loadingStartupOrgs } = useQuery({
     queryKey: ["explore", "startup_orgs"],
+    enabled: selectedTab === "startups",
     queryFn: async () => {
       const { data, error } = await supabase
         .from("startup_orgs")
-        .select("*")
+        .select("id, github_name, github_url, display_name, category, description, stars, country, website, founded_year")
         .eq("is_active", true)
         .eq("is_startup", true)
         .order("stars", { ascending: false })
@@ -726,6 +754,7 @@ const ExploreResults = ({ user }) => {
     queryKey: [
       "explore",
       "issues",
+      userId,
       {
         mode: issueTabMode,
         language: filters.language,
@@ -745,7 +774,7 @@ const ExploreResults = ({ user }) => {
         sort: filters.sort,
         minStarsInt: effectiveMinStarsInt,
         isTrending: issueTabMode === "trending",
-        trustedReposList: queryClient.getQueryData(["explore", "trusted_repos"]) || [],
+        getTrustedRepos: () => queryClient.fetchQuery(trustedRepoQuery),
       }),
     initialPageParam: 1,
     retry: false,
@@ -754,7 +783,7 @@ const ExploreResults = ({ user }) => {
       return more ? lastPage.page + 1 : undefined;
     },
     enabled: Boolean(userId) && isIssueTabActive,
-    staleTime: EXPLORE_STALE_TIME,
+    staleTime: query => query.state.data?.pages.some(page => page.stale) ? 30_000 : EXPLORE_STALE_TIME,
     gcTime: EXPLORE_GC_TIME,
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
@@ -939,11 +968,12 @@ const ExploreResults = ({ user }) => {
   );
 
   const totalCount = issuesInfiniteData?.pages?.[0]?.cappedTotal ?? 0;
-  const hasMore = Boolean(hasNextPage);
+  const coolingDown = useSearchCooldown(liveError);
+  const hasMore = Boolean(hasNextPage) && !coolingDown;
   const indexFailed = selectedTab === "all" && communityError;
   const searching = isIssuesFetching || (selectedTab === "all" && fetchingCommunity);
   const retrySearch = () => {
-    if (liveError) {
+    if (liveError && !coolingDown) {
       if (isFetchNextPageError) fetchNextPage();
       else retryLive();
     }
@@ -951,7 +981,7 @@ const ExploreResults = ({ user }) => {
   };
 
   const loadMore = () => {
-    if (!loadingMore && hasNextPage) {
+    if (!coolingDown && !loadingMore && hasNextPage) {
       fetchNextPage();
     }
   };
@@ -1155,20 +1185,16 @@ const ExploreResults = ({ user }) => {
                 ? "bug fix"
                 : "";
 
-      const query = buildGitHubIssueSearchQuery({
+      const { items: remoteItems } = await fetchExploreIssuesPage({
         labels: ["good first issue", "help wanted"],
         language: filters.language || "",
         keywords: taskKeywords,
+        sort: "updated",
+        minStarsInt: 0,
+        isTrending: false,
       });
 
-      const res = await fetch(
-        `https://api.github.com/search/issues?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=12`,
-        { headers: await getClientGithubHeaders() }
-      );
-
-      if (res.ok) {
-        const data = await res.json();
-        const remoteItems = filterStaleIssues(data.items || []);
+      if (remoteItems.length) {
         const combined = [...localSimilar];
         const seenIds = new Set([sourceIssue.id, ...combined.map((i) => i.id)]);
 
@@ -1189,7 +1215,7 @@ const ExploreResults = ({ user }) => {
   };
 
   // Shared TanStack Query bookmarks cache (no redundant Supabase fetch on tab/filter switch)
-  const { data: userBookmarks = [] } = useBookmarks(userId);
+  const { data: userBookmarks = [] } = useBookmarks(userId, needsIssues);
   const bookmarkedIssues = useMemo(
     () => new Set(userBookmarks.map((b) => b.issue_url).filter(Boolean)),
     [userBookmarks]
@@ -1764,7 +1790,6 @@ const ExploreResults = ({ user }) => {
               onDismiss={handleDismissIssue}
               onUndoDismissal={handleUndoDismissal}
               username={user?.user_metadata?.user_name || user?.user_metadata?.preferred_username}
-              token={null}
               userId={user?.id}
               bookmarkedIssues={bookmarkedIssues}
               onToggleBookmark={(issue) => {
@@ -1943,7 +1968,9 @@ const ExploreResults = ({ user }) => {
                 </button>
               </div>
 
-              {communityProjects.length > 0 ? (
+              {loadingCommunityProjects ? (
+                <p role="status" className="text-sm text-subtle">Loading community projects…</p>
+              ) : communityProjects.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {communityProjects.map((proj) => (
                     <div
@@ -2027,6 +2054,7 @@ const ExploreResults = ({ user }) => {
               }
             >
               <GsocTab
+                userId={userId}
                 enabled={Boolean(userId)}
                 dismissedUrls={dismissedUrls}
                 fetchIssuesPage={fetchExploreIssuesPage}
@@ -2106,13 +2134,16 @@ const ExploreResults = ({ user }) => {
             </div>
           ) : (
             <>
+              {issuesInfiniteData?.pages.some(page => page.stale) && (
+                <p role="status" className="mb-3 text-xs text-subtle">Showing recently cached GitHub results. Check availability before starting an issue.</p>
+              )}
               {(liveError || indexFailed) && (
                 <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-line bg-surface p-4 text-sm text-ink">
                   <span>
                     {liveError && (liveError.message?.startsWith("GitHub") ? liveError.message : "Live issue search is unavailable.")}
                     {indexFailed && " Community issues are temporarily unavailable."}
                   </span>
-                  <button type="button" disabled={searching} onClick={retrySearch} className="font-semibold text-action disabled:opacity-50">
+                  <button type="button" disabled={searching || (coolingDown && !indexFailed)} onClick={retrySearch} className="font-semibold text-action disabled:opacity-50">
                     Retry search
                   </button>
                 </div>
