@@ -1,3 +1,5 @@
+import { readFirstMateResponse } from "../src/services/firstMateResponse.js";
+import * as performanceHelpers from "../supabase/functions/_shared/firstMatePerformance.ts";
 import { createSearchCache } from "../supabase/functions/_shared/githubSearchCache.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +15,7 @@ function handler(name, { db, fetch, paid=false, authenticated=true, github="owne
   let handle;
   const imports = {
     createSearchCache: () => createSearchCache(() => undefined),
-    ...rag, ...scope, ...feeds, AIUsage, serve: fn => { handle=fn; },
+    ...rag, ...scope, ...performanceHelpers, ...feeds, AIUsage, serve: fn => { handle=fn; },
     createUserClient: () => ({ ...db, auth:{ getUser:()=>({data:{user:authenticated ? {id:"owner"} : null}}) } }),
     storedGitHubToken: async (_, id) => { assert.equal(id, "owner"); return github; },
     createAdminClient: () => db, getCorsHeaders:()=>({}), isActiveSupporter:()=>paid,
@@ -137,6 +139,97 @@ function chat({github, down="", completion="Read CONTRIBUTING and run one test."
   }});
   return {run,requests,meters,indices};
 }
+
+function streamFixture() {
+  const settled = [];
+  const db = { rpc(name, args) {
+    if (name === "reserve_ai_usage") return { data: { allowed: true, used: 1, daily_limit: 10 } };
+    if (name === "finish_ai_usage") { settled.push(args.p_success); return { data: 1 }; }
+    return { data: [] };
+  } };
+  let upstream;
+  const run = handler("kb-query", { db, fetch: async (url, options) => {
+    if (url.includes("/embeddings")) return Response.json({ data: [{ embedding: [1] }] });
+    if (!JSON.parse(options.body).stream) return Response.json({choices:[{message:{content:"I can't help with that."}}]});
+    const stream = new ReadableStream({ start(controller) { upstream = controller; } });
+    return new Response(stream, { headers: { "Content-Type": "text/event-stream; charset=utf-8" } });
+  } });
+  function send(data) {
+    const bytes = new TextEncoder().encode(data);
+    for (const byte of bytes) upstream.enqueue(Uint8Array.of(byte));
+  }
+  return {
+    settled, send, close: () => upstream.close(),
+    delta: content => send("data: " + JSON.stringify({choices:[{delta:{content}}]}) + "\r\n\r\n"),
+    run: () => run({ message: "How do I rebase a Git branch?", stream: true }),
+  };
+}
+
+test("FirstMate streams UTF-8 incrementally and charges only after the final validated frame", {timeout:4000}, async () => {
+  const f = streamFixture();
+  const response = await f.run();
+  const first = Promise.withResolvers();
+  const result = readFirstMateResponse(response, first.resolve);
+  f.send(": heartbeat\n\n");
+  f.delta("Check the branch 🧭. ");
+  assert.equal(await first.promise, "Check the branch 🧭.");
+  assert.deepEqual(f.settled, []);
+  f.delta("Run git status.");
+  f.send("data: [DONE]\n\n");
+  const final = await result;
+  assert.equal(final.answer, "Check the branch 🧭. Run git status.");
+  assert.deepEqual(final.sources, []);
+  assert.equal(final.quota.remaining, 9);
+  assert.deepEqual(f.settled,[true]);
+  const json = Response.json({answer:"Compatible"});
+  assert.equal((await readFirstMateResponse(json, assert.fail)).answer,"Compatible");
+});
+
+test("interrupted, cancelled and rejected FirstMate streams each release exactly once", {timeout:8000}, async () => {
+  for (const kind of ["eof", "error", "cancel", "blocked"]) {
+    const f = streamFixture();
+    const response = await f.run();
+    if (kind === "cancel") {
+      await response.body.cancel();
+    } else {
+      const draft = [];
+      const result = readFirstMateResponse(response, text => draft.push(text));
+      if (kind === "blocked") {
+        f.delta("OUT_OF_");
+        f.delta("SCOPE\n");
+        assert.equal((await result).out_of_scope, true);
+        assert.deepEqual(draft, []);
+      } else {
+        f.delta("Incomplete answer. ");
+        if (kind === "error") f.send('data: {"error":{"message":"provider detail"}}\n\n');
+        else f.close();
+        await assert.rejects(result, /interrupted/);
+      }
+    }
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepEqual(f.settled,[false],kind);
+  }
+});
+
+test("only public examples reuse embeddings, including concurrent calls and invalid Redis entries", async () => {
+  let calls = 0;
+  const writes = [];
+  const cache = performanceHelpers.publicEmbeddings({
+    read: async () => [[1]], write: entries => writes.push(entries),
+  });
+  const load = async () => Array(1536).fill(++calls);
+  const sample = "What is Git?";
+  await Promise.all([cache(sample, load), cache(sample, load)]);
+  await cache(sample, load);
+  assert.equal(calls, 1);
+  await cache("Git error in private/repo", load);
+  await cache("Git error in private/repo", load);
+  assert.equal(calls, 3);
+  assert.equal(writes.length,1);
+  assert.doesNotMatch(JSON.stringify(writes), /private/);
+  const other = performanceHelpers.publicEmbeddings({ read: async () => [writes[0][0][1]], write: assert.fail });
+  assert.equal((await other(sample, assert.fail))[0],1);
+});
 
 test("a new contributor gets all five feeds without a language or embedding call",async()=>{
   const {run,requests,indices,meters}=chat();

@@ -1,3 +1,4 @@
+import * as performanceHelpers from "../supabase/functions/_shared/firstMatePerformance.ts";
 import { createSearchCache } from "../supabase/functions/_shared/githubSearchCache.ts";
 import * as scope from "../supabase/functions/_shared/firstMateScope.ts";
 import * as rag from "../supabase/functions/_shared/ragHelpers.ts";
@@ -62,7 +63,7 @@ function fixture(name, options = {}) {
   };
   const imports = {
     createSearchCache: () => createSearchCache(() => undefined),
-    ...scope, ...rag,
+    ...scope, ...performanceHelpers, ...rag,
     serve: fn => {handle=fn;}, AIUsage, getCorsHeaders:()=>({}),
     indexRepoBeginnerIssues:options.index, createAdminClient:()=>options.admin || admin, createUserClient:()=>({auth:{getUser:()=>({data:{user:{id:"owner"}}})}}),
     FREE_DAILY_COPILOT_MESSAGES:10, FREE_MONTHLY_KITS:5, FREE_SMART_MATCH_RUNS:2,

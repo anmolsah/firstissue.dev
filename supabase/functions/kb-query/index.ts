@@ -1,3 +1,4 @@
+import { publicEmbeddings, streamAnswer } from "../_shared/firstMatePerformance.ts";
 import { searchIssues } from "../_shared/firstMateIssues.ts";
 import { conversationReply, guidanceTopics, requestsGuidance, inScope, unsafeTopic, createScopeResponder, coachingNotes } from "../_shared/firstMateScope.ts";
 import { AIUsage } from "../_shared/aiUsage.ts";
@@ -136,10 +137,10 @@ async function searchStartupOrgs(
     }
 
     if (rpcError) {
-      console.warn("[kb-query] search_startup_orgs RPC fallback:", rpcError.message);
+      console.warn("[kb-query] search_startup_orgs RPC fallback");
     }
-  } catch (err) {
-    console.warn("[kb-query] search_startup_orgs RPC threw, falling back:", err);
+  } catch {
+    console.warn("[kb-query] search_startup_orgs RPC threw, falling back");
   }
 
   // Fallback path (pre-migration safety)
@@ -200,8 +201,8 @@ async function searchStartupOrgs(
     }
 
     return selected;
-  } catch (err) {
-    console.warn("[kb-query] startup_orgs fallback lookup skipped:", err);
+  } catch {
+    console.warn("[kb-query] startup_orgs fallback lookup skipped");
     return [];
   }
 }
@@ -259,10 +260,7 @@ async function retrieveKbChunks(
     return { chunks: hybridData, error: null };
   }
 
-  console.warn(
-    "[kb-query] match_kb_chunks_hybrid unavailable, falling back to match_kb_chunks:",
-    hybridError?.message
-  );
+  console.warn("[kb-query] match_kb_chunks_hybrid unavailable, falling back to match_kb_chunks");
 
   const { data: vecData, error: vecError } = await supabaseClient.rpc("match_kb_chunks", {
     query_embedding: queryEmbedding,
@@ -299,10 +297,7 @@ async function retrieveLearnedSolutions(
     }
 
     if (rpcError) {
-      console.warn(
-        "[kb-query] match_learned_solutions unavailable, falling back to keyword filter:",
-        rpcError.message
-      );
+      console.warn("[kb-query] match_learned_solutions unavailable, falling back to keyword filter");
     }
 
     // Pre-migration fallback: fetch recent validated entries and filter strictly by query keywords
@@ -316,8 +311,8 @@ async function retrieveLearnedSolutions(
     if (Array.isArray(fallbackRows) && fallbackRows.length > 0) {
       return filterLearnedSolutionsByKeywords(message, fallbackRows, 3);
     }
-  } catch (err) {
-    console.warn("[kb-query] Learned solutions lookup skipped:", err);
+  } catch {
+    console.warn("[kb-query] Learned solutions lookup skipped");
   }
 
   return [];
@@ -384,8 +379,8 @@ async function backfillUnembeddedLearnedSolutions(
     }
 
     console.log(`[kb-query] Backfilled embeddings for ${validRows.length} learned solution(s)`);
-  } catch (err) {
-    console.warn("[kb-query] Lazy learned-solution embedding backfill skipped:", err);
+  } catch {
+    console.warn("[kb-query] Lazy learned-solution embedding backfill skipped");
   }
 }
 
@@ -571,10 +566,18 @@ function buildStartupOrgsPromptBlock(orgs: StartupOrgMatch[]): string {
   return `\n\nMatched Open-Source Startup Orgs from FirstIssue.dev Directory (Verified Live DB):\n${lines.join("\n")}`;
 }
 
+const getEmbedding = publicEmbeddings(searchCache);
 const decline = createScopeResponder(fetch);
 
 serve(async (req: Request) => {
   const usage = new AIUsage();
+  const requestStart = performance.now();
+  const timings: Record<string, number> = {};
+  let stage = "request";
+  let transferred = false;
+  const report = (outcome: string, firstTextMs?: number) => {
+    console.info("[kb-query]", JSON.stringify({ stage, outcome, ...timings, firstTextMs, totalMs: Math.round(performance.now() - requestStart) }));
+  };
   let discoveryFallback: (() => Response) | undefined;
   const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
@@ -617,8 +620,8 @@ serve(async (req: Request) => {
         throw new Error(userError?.message || "Invalid session");
       }
       user = supabaseUser;
-    } catch (authErr: any) {
-      console.warn(`[kb-query] Access denied: ${authErr.message}`);
+    } catch {
+      console.warn("[kb-query] Access denied");
       return new Response(
         JSON.stringify({ error: "Unauthorized. Please log in to use FirstMate." }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -651,6 +654,7 @@ serve(async (req: Request) => {
     // supporters are unlimited. Reserve before any user-specific inference.
     // Generic refusal wording never consumes a user message.
     const adminClient = createAdminClient();
+    stage = "quota";
     const supporter = await isActiveSupporter(adminClient, user.id, true);
     let quota: { limited: boolean; used?: number; limit?: number; remaining?: number } = {
       limited: false,
@@ -662,7 +666,7 @@ serve(async (req: Request) => {
       const limit = result?.daily_limit ?? FREE_DAILY_COPILOT_MESSAGES;
 
       if (!result?.allowed) {
-        console.log(`[kb-query] Daily limit reached for user ${user.id} (${used}/${limit})`);
+        console.info("[kb-query] Daily limit reached");
         return new Response(
           JSON.stringify({
             error: `You've used all ${limit} free FirstMate messages for today. Become a supporter for unlimited chat, or come back tomorrow.`,
@@ -683,6 +687,7 @@ serve(async (req: Request) => {
     if (/\b(more|another|different|other|next)\b/i.test(message) && Array.isArray(body.previousIssues)) {
       for (const url of body.previousIssues.slice(-36)) if (typeof url === "string") exclude.add(url.toLowerCase());
     }
+    stage = "issue-search";
     const { issues: matchedIssues, partial } = issueIntent.isIssueDiscovery
       ? await searchIssues(adminClient, issueIntent, resolveGitHubToken(adminClient, user.id),
         fetchLiveGitHubIssues.bind(null, user.id), normalizeIndexedIssueRow, exclude)
@@ -706,46 +711,46 @@ serve(async (req: Request) => {
     let dbLearned: LearnedSolutionItem[] = [];
     let matchedStartupOrgs: StartupOrgMatch[] = [];
     if (!issueIntent.isIssueDiscovery) {
-      const embeddingResponse = await fetch("https://openrouter.ai/api/v1/embeddings", {
-        signal: AbortSignal.timeout(9000),
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "https://firstissue.dev",
-          "X-Title": "FirstIssue RAG Assistant"
-        },
-        body: JSON.stringify({
-          model: "openai/text-embedding-3-small",
-          input: message
-        })
+      stage = "embedding";
+      const embeddingStart = performance.now();
+      const queryEmbedding = await getEmbedding(message, async () => {
+        const embeddingResponse = await fetch("https://openrouter.ai/api/v1/embeddings", {
+          signal: AbortSignal.timeout(9000),
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://firstissue.dev",
+            "X-Title": "FirstIssue RAG Assistant"
+          },
+          body: JSON.stringify({
+            model: "openai/text-embedding-3-small",
+            input: message
+          })
+        });
+        if (!embeddingResponse.ok) {
+          timings.providerStatus = embeddingResponse.status;
+          throw new Error("Embedding unavailable");
+        }
+        const vector = (await embeddingResponse.json()).data?.[0]?.embedding;
+        if (!Array.isArray(vector) || !vector.length || !vector.every(Number.isFinite)) {
+          throw new Error("Invalid embedding");
+        }
+        return vector;
       });
-
-      if (!embeddingResponse.ok) {
-        console.error("[kb-query] Embedding generation failed:", embeddingResponse.status);
-        return new Response(
-          JSON.stringify({ error: "Failed to generate question embedding" }),
-          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-
-      const embeddingJson = await embeddingResponse.json();
-      const queryEmbedding = embeddingJson.data?.[0]?.embedding;
-
-      if (!Array.isArray(queryEmbedding) || !queryEmbedding.length || !queryEmbedding.every(Number.isFinite)) {
-        return new Response(
-          JSON.stringify({ error: "Embedding data was empty from API response" }),
-          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-
-      const [kbResult, learned, orgs] = await Promise.all([
-        retrieveKbChunks(supabaseClient, message, queryEmbedding),
+      timings.embeddingMs = Math.round(performance.now() - embeddingStart);
+      stage = "retrieval";
+      const retrievalStart = performance.now();
+      const [documents, learned, orgs] = await Promise.all([
+        retrieveKbChunks(supabaseClient, message, queryEmbedding).then(result => {
+          if (result.error) throw new Error("Could not retrieve documentation");
+          return includeCommandOptions(supabaseClient, message, result.chunks);
+        }),
         retrieveLearnedSolutions(adminClient, message, queryEmbedding),
         startupIntent ? searchStartupOrgs(adminClient, message, queryEmbedding) : Promise.resolve([] as StartupOrgMatch[]),
       ]);
-      if (kbResult.error) throw new Error("Could not retrieve documentation");
-      chunks = await includeCommandOptions(supabaseClient, message, kbResult.chunks);
+      timings.retrievalMs = Math.round(performance.now() - retrievalStart);
+      chunks = documents;
       dbLearned = learned;
       matchedStartupOrgs = orgs.filter(org => !unsafeTopic(JSON.stringify(org)));
       // Schedule non-blocking lazy embedding backfill for any recently added learned solutions
@@ -819,6 +824,10 @@ CRITICAL INSTRUCTIONS & RESPONSE STRUCTURE:
       content: h.content || ""
     }));
 
+    // Issue recommendations must pass the full link check before display.
+    const streaming = body.stream === true && !issueIntent.isIssueDiscovery;
+    stage = "generation";
+    const generationStart = performance.now();
     const completionResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       signal: AbortSignal.timeout(30000),
       method: "POST",
@@ -830,6 +839,7 @@ CRITICAL INSTRUCTIONS & RESPONSE STRUCTURE:
       },
       body: JSON.stringify({
         model: completionModel,
+        ...(streaming && { stream: true }),
         messages: [
           { role: "system", content: systemPrompt },
           ...formattedHistory,
@@ -841,47 +851,64 @@ CRITICAL INSTRUCTIONS & RESPONSE STRUCTURE:
     });
 
     if (!completionResponse.ok) {
+      timings.providerStatus = completionResponse.status;
+      report("provider-failed");
       if (discoveryFallback) return discoveryFallback();
-      console.error("[kb-query] Completion generation failed:", completionResponse.status);
       return new Response(
         JSON.stringify({ error: "Failed to generate AI response" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
+    const blocked = (text: string) => /OUT_OF_SCOPE/i.test(text) || unsafeTopic(text);
+    const finalize = async (answer: string) => {
+      if (typeof answer !== "string" || !answer.trim()) throw new Error("Empty response");
+
+      if (blocked(answer)) return redirect();
+      // The app owns links to matching issues. Never display invented GitHub
+      // targets or link around FirstIssue's exact-issue attribution flow.
+      if (discoveryFallback && /https?:\/\//i.test(answer)) return discoveryFallback();
+
+      // 6. Gather sources/citations for the frontend
+      const sources = issueIntent.isIssueDiscovery ? [] : extractCitationSources(diversifiedChunks);
+
+      await usage.finish(true, quota);
+      return new Response(
+        JSON.stringify({
+          answer,
+          sources,
+          startup_orgs: matchedStartupOrgs,
+          ...cards,
+          quota,
+          learned_applied: learnedApplied,
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    };
+    const generated = (outcome: string, firstTextMs?: number) => {
+      timings.generationMs = Math.round(performance.now() - generationStart);
+      report(outcome, firstTextMs);
+    };
+    if (streaming && completionResponse.body && completionResponse.headers.get("content-type")?.includes("text/event-stream")) {
+      const result = streamAnswer(completionResponse.body, corsHeaders, {
+        requestStart, blocked, finalize, release: () => usage.finish(false), report: generated,
+      });
+      transferred = true;
+      return result;
+    }
     const completionJson = await completionResponse.json();
-    const answer = completionJson.choices?.[0]?.message?.content;
-    if (typeof answer !== "string" || !answer.trim()) throw new Error("Empty response");
-
-    if (/OUT_OF_SCOPE/i.test(answer) || unsafeTopic(answer)) return redirect();
-    // The app owns links to matching issues. Never display invented GitHub
-    // targets or link around FirstIssue's exact-issue attribution flow.
-    if (discoveryFallback && /https?:\/\//i.test(answer)) return discoveryFallback();
-
-    // 6. Gather sources/citations for the frontend
-    const sources = issueIntent.isIssueDiscovery ? [] : extractCitationSources(diversifiedChunks);
-
-    await usage.finish(true, quota);
-    return new Response(
-      JSON.stringify({
-        answer,
-        sources,
-        startup_orgs: matchedStartupOrgs,
-        ...cards,
-        quota,
-        learned_applied: learnedApplied,
-      }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    const response = await finalize(completionJson.choices?.[0]?.message?.content);
+    generated("complete");
+    return response;
 
   } catch (error) {
-    if (discoveryFallback) return discoveryFallback();
-    console.error("[kb-query] Request failed");
+    if (discoveryFallback) { report("cards-only"); return discoveryFallback(); }
+    report(error instanceof Error && error.name === "TimeoutError" ? "timeout" : "failed");
     return new Response(
       JSON.stringify({ error: "FirstMate is temporarily unavailable. Please retry." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } finally {
-    await usage.finish(false);
+    if (!transferred) await usage.finish(false);
   }
 });

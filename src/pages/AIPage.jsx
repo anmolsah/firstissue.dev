@@ -1,3 +1,4 @@
+import { readFirstMateResponse } from "../services/firstMateResponse";
 import { issuePath } from "../utils/issueDeepLink";
 import { badgeSummaryKey } from "../services/badgeCredentials";
 import { Companion } from "../components/Valley";
@@ -375,12 +376,16 @@ const ChatWorkspace = () => {
   // A new conversation needs its own identity even before the insert returns.
   const active = useRef(null);
   const pending = useRef(new Map());
+  const [draftAnswer, setDraftAnswer] = useState("");
+  const scrollPanel = useRef(null);
   const [loadingStatus, setLoadingStatus] = useState("");
   const isLoading = Boolean(loadingStatus);
   const switchChat = (id) => {
     active.current = id;
     setCurrentChatId(id);
-    setLoadingStatus(pending.current.get(id) || "");
+    const request = pending.current.get(id);
+    setLoadingStatus(request?.status || "");
+    setDraftAnswer(request?.draft || "");
   };
   const [renamingChatId, setRenamingChatId] = useState(null);
   const [renameInput, setRenameInput] = useState("");
@@ -619,6 +624,13 @@ const ChatWorkspace = () => {
     }
   }, [messages, isLoading]);
 
+  useEffect(() => {
+    const panel = scrollPanel.current;
+    if (draftAnswer && panel && panel.scrollHeight - panel.scrollTop - panel.clientHeight < 160) {
+      panel.scrollTop = panel.scrollHeight;
+    }
+  }, [draftAnswer]);
+
   const handleSuggestionClick = (text) => {
     if (isLoading || outOfMessages) return;
     sendMessage(text);
@@ -653,7 +665,9 @@ const ChatWorkspace = () => {
       status = "Thinking...";
     }
 
-    pending.current.set(key, status);
+    const request = { status, draft: "" };
+    pending.current.set(key, request);
+    setDraftAnswer("");
     setLoadingStatus(status);
     const userMessage = { role: "user", content: text };
     const baseMessages =
@@ -675,7 +689,7 @@ const ChatWorkspace = () => {
       if (created) {
         chatId = created.id;
         pending.current.delete(key);
-        pending.current.set(chatId, status);
+        pending.current.set(chatId, request);
         if (active.current === key) switchChat(chatId);
         key = chatId;
         setChatHistory((prev) => [created, ...prev]);
@@ -694,7 +708,13 @@ const ChatWorkspace = () => {
     const finish = async (reply) => {
       if (!pending.current.has(key)) return; // Deleted while waiting.
       const finalMessages = [...newMessages, reply];
-      if (active.current === key) setMessages(finalMessages);
+      request.draft = "";
+      request.status = "Saving conversation…";
+      if (active.current === key) {
+        setLoadingStatus(request.status);
+        setDraftAnswer("");
+        setMessages(finalMessages);
+      }
       if (!chatId) return;
       setChatHistory(prev => prev.map(chat => chat.id === chatId
         ? { ...chat, messages: finalMessages, updated_at: new Date().toISOString() }
@@ -723,6 +743,7 @@ const ChatWorkspace = () => {
           headers,
           signal: AbortSignal.timeout(65000),
           body: JSON.stringify({
+            stream: true,
             message: text,
             previousIssues: messages.slice(-12).flatMap(m => m.matchedIssues?.map(i => i.issue_url) || []),
             history: messages
@@ -750,7 +771,11 @@ const ChatWorkspace = () => {
         throw new Error(errorJson.error || `Server responded with ${response.status}`);
       }
 
-      const data = await response.json();
+      const data = await readFirstMateResponse(response, draft => {
+        if (pending.current.get(key) !== request) return;
+        request.draft = draft;
+        if (active.current === key) setDraftAnswer(draft);
+      });
       if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Empty answer. Please try again.");
       applyServerQuota(data.quota);
 
@@ -988,7 +1013,7 @@ const ChatWorkspace = () => {
         )}
 
         {/* Chat Message Panel */}
-        <div className="flex-1 overflow-y-auto w-full pb-36 pt-6">
+        <div ref={scrollPanel} className="flex-1 overflow-y-auto w-full pb-36 pt-6">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 md:px-8 space-y-5">
             {/* Empty Chat Welcome State */}
             {messages.length === 1 && !isLoading && (
@@ -1555,7 +1580,13 @@ const ChatWorkspace = () => {
             })}
 
             {/* Chatbot Generation Indicator */}
-            {isLoading && (
+            {isLoading && draftAnswer && (
+              <div aria-busy="true" className="flex items-start gap-3.5 rounded-[10px] border border-line bg-surface p-4">
+                <Bot aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-action" />
+                <div className="min-w-0 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink">{draftAnswer}</div>
+              </div>
+            )}
+            {isLoading && !draftAnswer && (
               <div className="flex items-center gap-3.5 p-4 rounded-[10px] bg-surface border border-line">
                 <div className="p-1.5 rounded-[10px] border shrink-0 bg-well text-action border-line">
                   <Bot className="w-4 h-4" />
