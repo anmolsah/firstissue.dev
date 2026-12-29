@@ -70,5 +70,11 @@
     "category": "DevTools",
     "language": "JavaScript",
     "description": "Test translated layouts for clipped text and compare JSON dictionaries for missing keys and placeholders. Run focused tests locally with Node.js."
+  },
+  {
+    "repo": "human-in-command/visum",
+    "category": "DevTools",
+    "language": "Go",
+    "description": "Single-binary AGPL-3.0 Go CLI for local SQLite memory and a code-enforced human send gate across mail, calendar, Teams, and messaging, with pure offline unit tests."
   }
 ]
