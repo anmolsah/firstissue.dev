@@ -70,5 +70,11 @@
     "category": "DevTools",
     "language": "JavaScript",
     "description": "Test translated layouts for clipped text and compare JSON dictionaries for missing keys and placeholders. Run focused tests locally with Node.js."
+  },
+  {
+    "repo": "chronostrophe/ctxbuf",
+    "category": "DevTools",
+    "language": "Rust",
+    "description": "Local indexed context buffer and MCP server for AI coding agents (SQLite FTS5/zstd, tree-sitter chunking, secret/SSRF guards). 18 beginner-friendly Rust, doc, and packaging issues with offline cargo test."
   }
 ]
