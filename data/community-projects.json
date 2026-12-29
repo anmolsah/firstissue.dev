@@ -72,6 +72,18 @@
     "description": "Test translated layouts for clipped text and compare JSON dictionaries for missing keys and placeholders. Run focused tests locally with Node.js."
   },
   {
+    "repo": "chronostrophe/ctxbuf",
+    "category": "DevTools",
+    "language": "Rust",
+    "description": "Local indexed context buffer and MCP server for AI coding agents (SQLite FTS5/zstd, tree-sitter chunking, secret/SSRF guards). 18 beginner-friendly Rust, doc, and packaging issues with offline cargo test."
+  },
+  {
+    "repo": "human-in-command/odea",
+    "category": "DevTools",
+    "language": "Go",
+    "description": "Self-hosted AGPL-3.0 workspace where people and AI agents work in shared threads with one-click human decision cards. Go server/connector and TypeScript UI, with reserved good first issues."
+  },
+  {
     "repo": "human-in-command/visum",
     "category": "DevTools",
     "language": "Go",
