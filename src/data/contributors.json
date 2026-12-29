@@ -580,5 +580,16 @@
     "diff": "+6 / -0 lines",
     "joinedAt": "2026-12-29",
     "branch": "right"
+  },
+  {
+    "id": "54",
+    "name": "Loudsi",
+    "github": "Loudsi",
+    "avatar": "https://github.com/Loudsi.png?size=150",
+    "role": "Contributor",
+    "message": "PR #209: Add Odea to community projects",
+    "diff": "+7 / -1 lines",
+    "joinedAt": "2026-12-29",
+    "branch": "right"
   }
 ]
