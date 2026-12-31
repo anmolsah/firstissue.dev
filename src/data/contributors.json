@@ -591,5 +591,16 @@
     "diff": "+7 / -1 lines",
     "joinedAt": "2026-12-29",
     "branch": "right"
+  },
+  {
+    "id": "55",
+    "name": "Zero (Rajesh Bhanushali)",
+    "github": "turfin-logic",
+    "avatar": "https://github.com/turfin-logic.png?size=150",
+    "role": "Contributor",
+    "message": "PR #207: fix(badges): label credential issue date as UTC",
+    "diff": "+1 / -1 lines",
+    "joinedAt": "2026-12-31",
+    "branch": "left"
   }
 ]
