@@ -149,7 +149,11 @@ const BadgesSection = ({ summary }) => {
 
       {!isCollapsed && (
         <>
-          <div className="px-3 sm:px-5 pt-3 pb-1 flex flex-wrap gap-1.5 border-b border-hairline bg-paper">
+          <div
+            role="group"
+            aria-label="Filter achievements by status"
+            className="px-3 sm:px-5 pt-3 pb-1 flex flex-wrap gap-1.5 border-b border-hairline bg-paper"
+          >
             {known && FILTER_TABS.map((tab) => {
               const count =
                 tab.key === 'all'
@@ -163,6 +167,7 @@ const BadgesSection = ({ summary }) => {
                 <button
                   key={tab.key}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => setActiveFilter(tab.key)}
                   className={`px-3 py-1.5 rounded-[10px] text-xs font-mono transition-colors cursor-pointer ${
                     isActive
