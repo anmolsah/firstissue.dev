@@ -8,6 +8,8 @@ order: 1
 ---
 Every open source contribution follows a similar workflow. Understanding this process will make you a confident contributor to any project.
 
+![Open source contribution workflow showing all 12 steps from finding an issue to getting a pull request merged](/docs-images/contribution-guide/contribution-workflow.png)
+
 ## The Complete Workflow
 
 1. Find an issue on FirstIssue.dev
