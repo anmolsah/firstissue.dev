@@ -8,6 +8,8 @@ order: 2
 ---
 A well-written pull request is your chance to clearly communicate your changes and make a great impression on maintainers.
 
+![Anatomy of a great GitHub pull request showing its title, description, linked issue, changed files, testing, screenshots, risks, and CI checks](/docs-images/contribution-guide/pull-request-anatomy.png)
+
 ## PR Title Best Practices
 
 - Be specific and descriptive
