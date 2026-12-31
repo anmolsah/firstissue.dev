@@ -613,5 +613,16 @@
     "diff": "+4 / -0 lines",
     "joinedAt": "2026-12-31",
     "branch": "right"
+  },
+  {
+    "id": "57",
+    "name": "Zaz1324",
+    "github": "Zaz1324",
+    "avatar": "https://github.com/Zaz1324.png?size=150",
+    "role": "Contributor",
+    "message": "PR #213: docs(contribution-guide): add a GitLab merge request and glab guide",
+    "diff": "+149 / -0 lines",
+    "joinedAt": "2026-12-31",
+    "branch": "right"
   }
 ]
