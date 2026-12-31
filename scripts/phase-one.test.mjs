@@ -10,6 +10,7 @@ import { transformSync } from "esbuild";
 import { AIUsage } from "../supabase/functions/_shared/aiUsage.ts";
 import { indexRepoBeginnerIssues } from "../supabase/functions/_shared/issueIndexer.ts";
 import { loadUserDiscoverySignals } from "../supabase/functions/_shared/attribution.ts";
+import { syncIndexedIssues } from "./sync-indexed-issues.mjs";
 
 test("a partial history read reports unavailable instead of erasing evidence", async () => {
   const client = { from(table) {
@@ -155,12 +156,8 @@ test("a failed settlement retries the same ID without a second charge", async()=
   assert.deepEqual(attempts[0],attempts[1]);
 });
 
-test("scheduled indexing rotates all 60 projects, excludes duplicates and reports complete failure", async()=>{
-  const rows = Array.from({length:60},(_,i)=>({id:i,repo_full_name:"example/r"+i}));
-  const trusted = [{id:101,github_url:"example/r59"},{id:102,github_url:"example/trusted"}];
-  const seen = new Set();
-  let fail=false;
-  const admin={from(table){
+function indexingQueue(rows, trusted) {
+  return {from(table){
     const list=table==="trusted_repos"?trusted:rows;
     return {
       select(){return this;},order(){return this;},eq(_,value){if(this.change)Object.assign(list.find(r=>r.id===value),this.change);return this;},
@@ -168,6 +165,36 @@ test("scheduled indexing rotates all 60 projects, excludes duplicates and report
       then(resolve){resolve({data:list});},update(change){this.change=change;return this;},in(){return {};},
     };
   }};
+}
+
+test("scheduled batches use the real handler to rotate 20 community and 5 trusted repos", async () => {
+  const rows = Array.from({length:30}, (_, i) => ({id:i, repo_full_name:"example/r"+i}));
+  const trusted = Array.from({length:8}, (_, i) => ({id:i, github_url:"example/t"+i}));
+  const seen = [];
+  const {run} = fixture("sync-indexed-issues", {
+    admin: indexingQueue(rows, trusted),
+    index: async ({repoFullName, sourceType}) => {
+      seen.push({repoFullName, sourceType});
+      return {indexed: 2};
+    },
+  });
+  const totals = await syncIndexedIssues({
+    baseUrl:"https://example.invalid", key:"mock",
+    projects:Array.from({length:15}, () => ({repo:"invalid"})),
+    request: (_, init) => run(JSON.parse(init.body)),
+    wait: () => assert.fail("Unexpected retry"),
+  });
+  assert.equal(new Set(seen.map(row => row.repoFullName)).size, 25);
+  assert.equal(seen.filter(row => row.sourceType === "trusted").length, 5);
+  assert.equal(totals.issuesIndexed, 50);
+});
+
+test("scheduled indexing rotates all 60 projects, excludes duplicates and reports complete failure", async()=>{
+  const rows = Array.from({length:60},(_,i)=>({id:i,repo_full_name:"example/r"+i}));
+  const trusted = [{id:101,github_url:"example/r59"},{id:102,github_url:"example/trusted"}];
+  const seen = new Set();
+  let fail=false;
+  const admin=indexingQueue(rows, trusted);
   const {run}=fixture("sync-indexed-issues",{admin,index:async({repoFullName,sourceType})=>{
     if(sourceType==="trusted") assert.equal(repoFullName,"example/trusted");
     seen.add(repoFullName);
