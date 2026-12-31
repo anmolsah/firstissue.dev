@@ -602,5 +602,16 @@
     "diff": "+1 / -1 lines",
     "joinedAt": "2026-12-31",
     "branch": "left"
+  },
+  {
+    "id": "56",
+    "name": "SHOBANA RAJENDRAN",
+    "github": "24it364",
+    "avatar": "https://github.com/24it364.png?size=150",
+    "role": "Contributor",
+    "message": "PR #212: docs: add contribution guide workflow visuals",
+    "diff": "+4 / -0 lines",
+    "joinedAt": "2026-12-31",
+    "branch": "right"
   }
 ]

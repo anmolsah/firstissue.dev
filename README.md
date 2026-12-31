@@ -98,6 +98,7 @@ Thank you to everyone who has contributed code, documentation, and ideas to Firs
   <a href="https://github.com/chronostrophe"><img src="https://github.com/chronostrophe.png?size=96" width="48" height="48" alt="@chronostrophe" title="@chronostrophe"></a>
   <a href="https://github.com/Loudsi"><img src="https://github.com/Loudsi.png?size=96" width="48" height="48" alt="@Loudsi" title="@Loudsi"></a>
   <a href="https://github.com/turfin-logic"><img src="https://github.com/turfin-logic.png?size=96" width="48" height="48" alt="@turfin-logic" title="@turfin-logic"></a>
+  <a href="https://github.com/24it364"><img src="https://github.com/24it364.png?size=96" width="48" height="48" alt="@24it364" title="@24it364"></a>
 </p>
 <!-- contributors:end -->
 
