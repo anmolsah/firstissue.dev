@@ -1,7 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { X, Send, Mail, User, MessageSquare } from "lucide-react";
 import toast from "react-hot-toast";
 import emailjs from "@emailjs/browser";
+
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 const ContactFormModal = ({ isOpen, onClose }) => {
   const [formData, setFormData] = useState({
@@ -10,6 +13,55 @@ const ContactFormModal = ({ isOpen, onClose }) => {
     message: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const dialogRef = useRef(null);
+  const nameInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const opener = document.activeElement;
+    nameInputRef.current?.focus();
+
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus();
+      }
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        if (event.defaultPrevented || isSubmitting) return;
+        event.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (event.key !== "Tab" || !dialogRef.current) return;
+
+      const focusable = dialogRef.current.querySelectorAll(FOCUSABLE_SELECTOR);
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      const insideDialog = dialogRef.current.contains(active);
+
+      if (event.shiftKey && (active === first || !insideDialog)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !insideDialog)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, isSubmitting, onClose]);
 
   const handleChange = (e) => {
     setFormData({
@@ -71,6 +123,7 @@ const ContactFormModal = ({ isOpen, onClose }) => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="contact-support-title"
+      ref={dialogRef}
     >
       <div className="relative w-full max-w-md bg-surface border border-line rounded-[10px] shadow-2xl">
         <button
@@ -113,6 +166,7 @@ const ContactFormModal = ({ isOpen, onClose }) => {
                 type="text"
                 id="contact-name"
                 name="name"
+                ref={nameInputRef}
                 value={formData.name}
                 onChange={handleChange}
                 required
