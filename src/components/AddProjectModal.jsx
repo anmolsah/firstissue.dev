@@ -305,9 +305,16 @@ const AddProjectModal = ({ isOpen, onClose, user, onSubmitted }) => {
                   maxLength={300}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
+                  aria-describedby="submit-repo-note-count"
                   placeholder="e.g., Great TypeScript starter issues in packages/cli"
                   className="w-full px-3 py-2 bg-well border border-line rounded-[10px] text-ink placeholder-muted focus:outline-none focus:border-action transition-colors resize-none"
                 />
+                <p
+                  id="submit-repo-note-count"
+                  className="text-[11px] text-muted mt-1 font-mono tabular-nums"
+                >
+                  {note.length}/300 characters
+                </p>
               </div>
 
               <div className="p-3 bg-well border border-hairline rounded-[10px] text-muted space-y-1">
