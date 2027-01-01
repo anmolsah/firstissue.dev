@@ -285,9 +285,13 @@ const EditProfileModal = ({ isOpen, onClose, user, githubProfile, onSave }) => {
                 placeholder="Short engineering bio"
                 rows={3}
                 maxLength={160}
+                aria-describedby="edit-profile-bio-count"
                 className="w-full px-3 py-2 bg-well border border-line rounded-[10px] text-ink placeholder-muted focus:outline-none focus:border-action transition-colors resize-none text-xs"
               />
-              <p className="text-xs text-muted mt-1 font-mono tabular-nums">
+              <p
+                id="edit-profile-bio-count"
+                className="text-xs text-muted mt-1 font-mono tabular-nums"
+              >
                 {formData.bio.length}/160 characters
               </p>
             </div>
